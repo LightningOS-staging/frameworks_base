@@ -1,5 +1,7 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2015 The CyanogenMod Project
+ * Copyright (C) 2017 The LineageOS Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -92,6 +94,9 @@ import com.android.server.EventLogTags;
 import com.android.server.LocalServices;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
+
+import org.lineageos.internal.notification.LedValues;
+import org.lineageos.internal.notification.LineageNotificationLights;
 import com.android.server.modes.ZenLog;
 
 import java.io.PrintWriter;
@@ -285,6 +290,7 @@ public final class NotificationAttentionHelper {
     private final AudioAttributes mInCallNotificationAudioAttributes;
     private final float mInCallNotificationVolume;
     private Binder mCallNotificationToken = null;
+    private LineageNotificationLights mLineageNotificationLights;
 
     // Settings flags
     private boolean mNotificationCooldownEnabled;
@@ -373,6 +379,27 @@ public final class NotificationAttentionHelper {
                 .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                 .build();
         mInCallNotificationVolume = resources.getFloat(R.dimen.config_inCallNotificationVolume);
+
+        mLineageNotificationLights = new LineageNotificationLights(mContext,
+                 new LineageNotificationLights.LedUpdater() {
+            public void update() {
+                updateLightsLocked(LIGHT_REASON_OK);
+            }
+        });
+
+        final ContentObserver zenModeObserver = new ContentObserver(null) {
+            @Override
+            public void onChange(boolean selfChange) {
+                Binder.withCleanCallingIdentity(() -> {
+                    mLineageNotificationLights.setZenMode(Settings.Global.getInt(
+                            mContext.getContentResolver(), Settings.Global.ZEN_MODE,
+                            Settings.Global.ZEN_MODE_OFF));
+                });
+            }
+        };
+        mContext.getContentResolver().registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ZEN_MODE), false, zenModeObserver);
+        zenModeObserver.onChange(true);
 
         mStrategy = createPolitenessStrategy();
 
@@ -1194,10 +1221,12 @@ public final class NotificationAttentionHelper {
     }
 
     private void clearLightsLocked() {
-        // light
-        mNotificationLightKey = null;
-        mPriorityNotificationLightKey = null;
-        updateLightsLocked(LIGHT_REASON_CLEAR_EFFECTS_ALL);
+        // clear only if lockscreen is not active
+        if (!mLineageNotificationLights.isKeyguardLocked()) {
+            mNotificationLightKey = null;
+            mPriorityNotificationLightKey = null;
+            updateLightsLocked(LIGHT_REASON_CLEAR_EFFECTS_ALL);
+        }
     }
 
     public void clearEffectsLocked(String key) {
@@ -1281,7 +1310,7 @@ public final class NotificationAttentionHelper {
             return;
         }
 
-        if (mNotificationLightKey == null || isInCall() || mScreenOn) {
+        if (mNotificationLightKey == null) {
             mNotificationLight.turnOff();
             return;
         }
@@ -1293,11 +1322,39 @@ public final class NotificationAttentionHelper {
         }
 
         NotificationRecord.Light light = ledNotification.getLight();
-        if (light != null && mNotificationPulseEnabled) {
-            // pulse repeatedly
-            mNotificationLight.setFlashing(
-                    light.color, LogicalLight.LIGHT_FLASH_TIMED, light.onMs, light.offMs);
+        if (mLineageNotificationLights == null || light == null) {
+            mNotificationLight.turnOff();
+            return;
         }
+
+        int ledColor = light.color;
+        if (isLedForcedOn(ledNotification) && ledColor == 0) {
+            // User has requested color 0.  However, lineage-sdk interprets
+            // color 0 as "supply a default" therefore adjust alpha to make
+            // the color still black but non-zero.
+            ledColor = 0x01000000;
+        }
+
+        LedValues ledValues = new LedValues(ledColor, light.onMs, light.offMs);
+        mLineageNotificationLights.calcLights(ledValues, ledNotification.getSbn().getPackageName(),
+                ledNotification.getSbn().getNotification(), mScreenOn || isInCall(),
+                ledNotification.getSuppressedVisualEffects());
+
+        if (!ledValues.isEnabled()) {
+            mNotificationLight.turnOff();
+        } else {
+            // we are using 1:0 to indicate LED should stay always on
+            if (ledValues.getOnMs() == 1 && ledValues.getOffMs() == 0) {
+                mNotificationLight.setColor(ledValues.getColor());
+            } else {
+                mNotificationLight.setFlashing(ledValues.getColor(),
+                        LogicalLight.LIGHT_FLASH_TIMED, ledValues.getOnMs(), ledValues.getOffMs());
+            }
+        }
+    }
+
+    private boolean isLedForcedOn(NotificationRecord nr) {
+        return nr != null && mLineageNotificationLights.isForcedOn(nr.getSbn().getNotification());
     }
 
     void updateLightsLocked(@LightReason int possibleReason) {
@@ -1393,6 +1450,12 @@ public final class NotificationAttentionHelper {
         if (!mHasNotificationLight && mPriorityNotificationLight == null) {
             return LIGHT_REASON_NO_LIGHT_AVAILABLE;
         }
+        // Forced on
+        // Used by LineageParts light picker
+        // eg to allow selecting battery light color when notification led is turned off.
+        if (isLedForcedOn(record)) {
+            return LIGHT_REASON_OK;
+        }
 
         if (!favoritesIncomingCallLights() && !messagingLights()) {
             // User turned LED lights off globally. Does not apply to incoming call lights.
@@ -1405,17 +1468,9 @@ public final class NotificationAttentionHelper {
         if (!aboveThreshold) {
             return LIGHT_REASON_NOTIFICATION_BELOW_THRESHOLD;
         }
-        // suppressed due to DND
-        if ((record.getSuppressedVisualEffects() & SUPPRESSED_EFFECT_LIGHTS) != 0) {
-            return LIGHT_REASON_SUPPRESSED_EFFECT;
-        }
         // Suppressed because another notification in its group handles alerting
         if (record.getSbn().isGroup() && record.getNotification().suppressAlertingDueToGrouping()) {
             return LIGHT_REASON_SUPPRESSED_BY_GROUPING;
-        }
-        // not if in call
-        if (isInCall()) {
-            return LIGHT_REASON_IN_CALL;
         }
         // check current user
         if (!isNotificationForCurrentUser(record, signals)) {
@@ -1433,6 +1488,9 @@ public final class NotificationAttentionHelper {
         }
         if (!mHasNotificationLight) {
             return LIGHT_REASON_NO_LIGHT_AVAILABLE;
+        }
+        if (isLedForcedOn(record)) {
+            return LIGHT_REASON_OK;
         }
         if (!mNotificationPulseEnabled) {
             return LIGHT_REASON_PULSE_DISABLED;
@@ -2210,8 +2268,10 @@ public final class NotificationAttentionHelper {
             } else if (action.equals(Intent.ACTION_USER_PRESENT)) {
                 mUserPresent = true;
                 // turn off LED when user passes through lock screen
-                stopNotificationLight();
-                stopPriorityNotificationLight(LIGHT_REASON_USER_PRESENT);
+                if (!mLineageNotificationLights.showLightsScreenOn()) {
+                    stopNotificationLight();
+                    stopPriorityNotificationLight(LIGHT_REASON_USER_PRESENT);
+                }
             } else if (action.equals(Intent.ACTION_USER_ADDED)
                         || action.equals(Intent.ACTION_USER_REMOVED)
                         || action.equals(Intent.ACTION_USER_SWITCHED)
