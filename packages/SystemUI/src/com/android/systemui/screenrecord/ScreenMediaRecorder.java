@@ -84,6 +84,8 @@ public class ScreenMediaRecorder {
     private static final int AUDIO_BIT_RATE = 196000;
     private static final int AUDIO_SAMPLE_RATE = 44100;
     private static final int MAX_DURATION_MS = (int) DateUtils.HOUR_IN_MILLIS;
+    private static final int LOW_VIDEO_FRAME_RATE = 25;
+    private static final int LOW_VIDEO_BIT_RATE = 1750000;
     private static final long MAX_FILESIZE_BYTES = 5000000000L;
 
     private static final String TAG = "ScreenMediaRecorder";
@@ -108,6 +110,8 @@ public class ScreenMediaRecorder {
     private int mMaxRefreshRate;
     private String mAvcProfileLevel;
 
+    private boolean mLowQuality;
+
     private final Context mContext;
     private final ScreenMediaRecorderListener mListener;
     private final MediaProjectionCallback mMediaProjectionCallback;
@@ -122,6 +126,20 @@ public class ScreenMediaRecorder {
             int displayId,
             @Nullable Uri outputUri,
             ScreenMediaRecorderListener listener) {
+        this(context, handler, uid, audioSource, captureRegion,
+                displayId, outputUri, listener, false);
+    }
+
+    public ScreenMediaRecorder(
+            Context context,
+            Handler handler,
+            int uid,
+            ScreenRecordingAudioSource audioSource,
+            MediaProjectionCaptureTarget captureRegion,
+            int displayId,
+            @Nullable Uri outputUri,
+            ScreenMediaRecorderListener listener,
+            boolean lowQuality) {
         mContext = context;
         mHandler = handler;
         mUid = uid;
@@ -130,6 +148,7 @@ public class ScreenMediaRecorder {
         mAudioSource = audioSource;
         mDisplayId = displayId;
         mOutputUri = outputUri;
+        mLowQuality = lowQuality;
         mMediaProjectionCallback = new MediaProjectionCallback(
                 mListener, mHandler, mContext.getUserId());
         AudioManager audioManager = context.getSystemService(AudioManager.class);
@@ -138,6 +157,10 @@ public class ScreenMediaRecorder {
                 com.android.systemui.res.R.integer.config_screenRecorderMaxFramerate);
         mAvcProfileLevel = mContext.getResources().getString(
                 com.android.systemui.res.R.string.config_screenRecorderAVCProfileLevel);
+    }
+
+    public void setLowQuality(boolean low) {
+        mLowQuality = low;
     }
 
     private void prepare() throws IOException, RemoteException, RuntimeException {
@@ -181,17 +204,19 @@ public class ScreenMediaRecorder {
         DisplayManager dm = mContext.getSystemService(DisplayManager.class);
         Display display = dm.getDisplay(mDisplayId);
         display.getRealMetrics(metrics);
-        int refreshRate = (int) display.getRefreshRate();
+        int refreshRate = mLowQuality ? LOW_VIDEO_FRAME_RATE : (int) display.getRefreshRate();
         if (mMaxRefreshRate != 0 && refreshRate > mMaxRefreshRate) refreshRate = mMaxRefreshRate;
         VideoParameters videoParameters = getSupportedSize(metrics.widthPixels,
                 metrics.heightPixels, refreshRate);
         mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
         mMediaRecorder.setVideoEncodingProfileLevel(
                 MediaCodecInfo.CodecProfileLevel.AVCProfileMain,
-                getAvcProfileLevelCodeByName(mAvcProfileLevel));
+                mLowQuality ? MediaCodecInfo.CodecProfileLevel.AVCLevel32
+                : getAvcProfileLevelCodeByName(mAvcProfileLevel));
         mMediaRecorder.setVideoSize(videoParameters.mWidth, videoParameters.mHeight);
         mMediaRecorder.setVideoFrameRate(videoParameters.mRefreshRate);
-        mMediaRecorder.setVideoEncodingBitRate(videoParameters.bitrate());
+        mMediaRecorder.setVideoEncodingBitRate(mLowQuality ? (videoParameters.bitrate() / 3)
+                : videoParameters.bitrate());
         mMediaRecorder.setMaxDuration(MAX_DURATION_MS);
         mMediaRecorder.setMaxFileSize(MAX_FILESIZE_BYTES);
 
