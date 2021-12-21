@@ -75,6 +75,8 @@ interface UdfpsController : Dumpable {
     /** Returns true if a finger is currently held down on the UDFPS sensor area. */
     fun isFingerDown(): Boolean
 
+    fun isAnimationEnabled(): Boolean = false
+
     /**
      * Called when the AOD interrupt (long press or double tap while dozing/AOD) triggers
      * fingerprint scan.
