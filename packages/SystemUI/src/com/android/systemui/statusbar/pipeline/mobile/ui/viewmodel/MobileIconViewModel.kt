@@ -66,6 +66,7 @@ interface MobileIconViewModelCommon {
     val roaming: Flow<Boolean>
     /** [Context] to use for loading [networkTypeIcon] with mcc-mnc tuple overlays */
     val mobileContext: Context
+    val isRoamingVisible: Flow<Boolean>
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
     val networkTypeIcon: Flow<NetworkType?>
     /** The slice attribution. Drawn as a background layer */
@@ -156,6 +157,9 @@ class MobileIconViewModel(
     }
 
     override val roaming: Flow<Boolean> = vmProvider.flatMapLatest { it.roaming }
+
+    override val isRoamingVisible: Flow<Boolean> =
+        vmProvider.flatMapLatest { it.isRoamingVisible }
 
     // In order to use the same context across cell / sat, just use the provider defined above
     override val mobileContext: Context by contextProvider
@@ -270,6 +274,7 @@ private class CarrierBasedSatelliteViewModelImpl(
 
     /** These fields are not used for satellite icons currently */
     override val roaming: Flow<Boolean> = flowOf(false)
+    override val isRoamingVisible: Flow<Boolean> = flowOf(false)
     override val networkTypeBackground: StateFlow<Icon.Resource?> = MutableStateFlow(null)
     override val activityInVisible: Flow<Boolean> = flowOf(false)
     override val activityOutVisible: Flow<Boolean> = flowOf(false)
@@ -438,6 +443,18 @@ private class CellularIconViewModel(
                 columnName = "roaming",
                 initialValue = false,
             )
+            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
+
+    override val isRoamingVisible: StateFlow<Boolean> =
+        combine(
+                roaming,
+                iconInteractor.isRoamingForceHidden
+            ) { isRoaming, isHidden ->
+                // If it's force hidden, just hide.
+                // Otherwise follow roaming state
+                isRoaming && !isHidden
+            }
+            .distinctUntilChanged()
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     private val activity: Flow<DataActivityModel?> =
