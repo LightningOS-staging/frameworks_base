@@ -19,6 +19,10 @@ package android.content.pm;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
+import android.app.compat.gms.GmsCompat;
+
+import com.android.internal.gmscompat.GmsCompatConfig;
+import com.android.internal.gmscompat.GmsHooks;
 
 @SystemApi
 public class AppPermissionUtils {
@@ -30,6 +34,13 @@ public class AppPermissionUtils {
     // android.permission.PermissionManager#checkPermissionUncached
     @Hide
     public static boolean shouldSpoofSelfCheck(String permName) {
+        if (GmsCompat.isEnabled()) {
+            GmsCompatConfig config = GmsHooks.config();
+            if (config != null && config.shouldSpoofSelfPermissionCheck(permName)) {
+                return true;
+            }
+        }
+
         return false;
     }
 

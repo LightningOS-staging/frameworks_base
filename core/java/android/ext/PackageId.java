@@ -54,4 +54,11 @@ public interface PackageId {
 
     @Hide String BUGLE_NAME = "com.google.android.apps.messaging";
     @Hide int BUGLE = 14;
+
+    @Hide String SYSTEM_KEYBOARD = "com.android.inputmethod.latin";
+
+    // These ids are used for GmsCompat testing on dev builds
+    @Hide int GMSCOMPAT_TEST_PACKAGE_1 = 15;
+    @Hide int GMSCOMPAT_TEST_PACKAGE_2 = 16;
+    @Hide int GMSCOMPAT_TEST_PACKAGE_3 = 17;
 }
