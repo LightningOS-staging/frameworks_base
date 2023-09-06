@@ -8,6 +8,9 @@
   { "name": "sans-serif-light", "to": "sans-serif", "weight": "300" },
   { "name": "sans-serif-medium", "to": "sans-serif", "weight": "500" },
   { "name": "sans-serif-thin", "to": "sans-serif", "weight": "100" },
+  { "name": "sans-serif-book", "to": "sans-serif", "weight": "400" },
+  { "name": "sans-serif-regular", "to": "sans-serif", "weight": "400" },
+  { "name": "sans-serif-bold", "to": "sans-serif", "weight": "700" },
 
   // sans-serif-condensed aliases
   { "name": "sans-serif-condensed-light", "to": "sans-serif-condensed", "weight": "300" },
