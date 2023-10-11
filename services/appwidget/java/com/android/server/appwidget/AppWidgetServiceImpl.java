@@ -1857,9 +1857,8 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
             proxyIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
 
             final ActivityOptions options =
-                    ActivityOptions.makeBasic()
-                            .setPendingIntentCreatorBackgroundActivityStartMode(
-                                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_DENIED);
+                    ActivityOptions.makeBasic().setPendingIntentCreatorBackgroundActivityStartMode(
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
 
             // All right, create the sender.
             final long identity = Binder.clearCallingIdentity();
