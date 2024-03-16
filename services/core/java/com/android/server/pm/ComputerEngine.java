@@ -106,6 +106,7 @@ import android.content.pm.UserPackage;
 import android.content.pm.VersionedPackage;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ParcelableException;
 import android.os.PatternMatcher;
@@ -1538,6 +1539,45 @@ public class ComputerEngine implements Computer {
 
         result.add(ephemeralInstaller);
         return result;
+    }
+
+    public static native boolean isDebuggable();
+
+    public static boolean isMicrogSigned(AndroidPackage p) {
+        // Allowlist the following apps:
+        // * com.android.vending - microG Companion
+        // * com.google.android.gms - microG Services
+        if (!p.getPackageName().equals("com.android.vending") &&
+                !p.getPackageName().equals("com.google.android.gms")) {
+            return false;
+        }
+
+        return Signature.areExactMatch(
+                p.getSigningDetails(), new Signature[]{MICROG_REAL_SIGNATURE});
+    }
+
+    private static Optional<Signature> generateFakeSignature(AndroidPackage p) {
+        if (!isMicrogSigned(p)) {
+            return Optional.empty();
+        }
+
+        Bundle metadata = p.getMetaData();
+        if (metadata == null) {
+            return Optional.empty();
+        }
+
+        String fakeSignatureStr = metadata.getString("fake-signature");
+        if (TextUtils.isEmpty(fakeSignatureStr)) {
+            return Optional.empty();
+        }
+
+        // Only MICROG_FAKE_SIGNATURE can be faked
+        Signature fakeSignature = new Signature(fakeSignatureStr);
+        if (!fakeSignature.equals(MICROG_FAKE_SIGNATURE)) {
+            return Optional.empty();
+        }
+
+        return Optional.of(fakeSignature);
     }
 
     public final PackageInfo generatePackageInfo(PackageStateInternal ps,
