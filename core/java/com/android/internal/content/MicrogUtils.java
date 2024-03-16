@@ -34,7 +34,9 @@ public final class MicrogUtils {
 
     private MicrogUtils() {}
 
-    public static native boolean isDebuggable();
+    public static boolean isDebuggable() {
+        return true;
+    }
 
     private static boolean isMicrogPackageName(@Nullable String packageName) {
         return COMPANION_PACKAGE_NAME.equals(packageName)
@@ -42,8 +44,7 @@ public final class MicrogUtils {
     }
 
     /**
-     * Whether the package is a microG package signed with the real microG key. Always false on
-     * non-debuggable builds.
+     * Whether the package is a microG package signed with the real microG key.
      */
     public static boolean isMicrogSigned(@NonNull AndroidPackage pkg) {
         SigningDetails signingDetails = pkg.getSigningDetails();
