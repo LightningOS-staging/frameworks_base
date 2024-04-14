@@ -3044,7 +3044,8 @@ class ContextImpl extends Context {
         }
 
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
-            Slog.w(TAG, "Calling a method in the system process without a qualified user: "
+           if (DEBUG) {
+	      Slog.w(TAG, "Calling a method in the system process without a qualified user: "
                     + Debug.getCallers(5));
             return;
         }
@@ -3056,6 +3057,7 @@ class ContextImpl extends Context {
         if (um != null) {
             um.logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
                     USER_LOCK_LOGGING_STATUS_UNKNOWN, getUserId(), getPackageName(), caller);
+           }
         }
     }
 
