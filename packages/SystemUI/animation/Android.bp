@@ -50,6 +50,7 @@ android_library {
         "com.android.systemui.util.dimens_api",
         "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
+        "com.google.android.material_material",
     ],
 
     manifest: "AndroidManifest.xml",
