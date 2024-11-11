@@ -64,6 +64,7 @@ private val Kosmos.alternateBouncerDependencies by
             messageAreaViewModel = mock<AlternateBouncerMessageAreaViewModel>(),
             powerInteractor = powerInteractor,
             touchLogBuffer = logcatLogBuffer(),
+            applicationScope = applicationCoroutineScope,
         )
     }
 
