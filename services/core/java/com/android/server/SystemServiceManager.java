@@ -433,6 +433,13 @@ public final class SystemServiceManager implements Dumpable {
     }
 
     private @NonNull TargetUser newTargetUser(@UserIdInt int userId) {
+        if (mUserManagerInternal == null) {
+            // see https://github.com/GrapheneOS/os-issue-tracker/issues/4510
+            var um = LocalServices.getService(UserManagerInternal.class);
+            if (um != null) {
+                mUserManagerInternal = um;
+            }
+        }
         final UserManagerInternal umi = getUserManagerInternal();
         Preconditions.checkState(umi != null, "UserManagerInternal is not initialized yet");
         final UserInfo userInfo = umi.getUserInfo(userId);
