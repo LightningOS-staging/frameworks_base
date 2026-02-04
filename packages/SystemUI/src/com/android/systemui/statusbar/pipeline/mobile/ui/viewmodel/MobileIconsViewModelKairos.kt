@@ -199,6 +199,7 @@ constructor(
             override val contentDescription: State<MobileContentDescription?> =
                 latest(null) { contentDescription }
             override val roaming: State<Boolean> = latest(false) { roaming }
+            override val isRoamingVisible: State<Boolean> = stateOf(false)
             override val mobileContext by lazy {
                 mobileContextProvider.getMobileContextForSub(subId, context)
             }
