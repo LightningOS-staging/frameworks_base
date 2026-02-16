@@ -690,6 +690,7 @@ android_library {
         "wm_shell_protolog-groups",
         "vendor.lineage.powershare-V1-java",
         "ax_compose",
+        "axquicklook-client",
     ],
     enable_ksp: true,
     // Declares the relative path containing checked-in historical Room schemas,
