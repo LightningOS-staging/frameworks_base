@@ -543,6 +543,7 @@ android_library {
         "SystemUI-shared-utils",
         "SystemUI-statsd",
         "SystemUI-tags",
+        "ax_platform_hooks",
         "SystemUI_tunable",
         "SystemUIClocks-CommonLib",
         "SystemUICommon",
