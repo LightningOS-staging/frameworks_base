@@ -689,6 +689,7 @@ android_library {
         "wifi_aconfig_flags_lib",
         "wm_shell_protolog-groups",
         "vendor.lineage.powershare-V1-java",
+        "ax_compose",
     ],
     enable_ksp: true,
     // Declares the relative path containing checked-in historical Room schemas,
