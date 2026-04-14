@@ -162,4 +162,8 @@
     <string name="onthego_restart_summary">Briefly restart the preview when the camera changes</string>
     <string name="onthego_front_camera_title">Front camera</string>
     <string name="onthego_front_camera_summary">Use the front camera instead of the rear</string>
+    
+
+    <!-- Screenshot -->
+    <string name="quick_settings_screenshot_label">Screenshot</string>
 </resources>
