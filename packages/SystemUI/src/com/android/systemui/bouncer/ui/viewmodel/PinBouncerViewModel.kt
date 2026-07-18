@@ -261,7 +261,9 @@ constructor(
         val maxInputLength = hintedPinLength.value ?: Int.MAX_VALUE
         if (pinInput.getPin().size < maxInputLength) {
             mutablePinInput.value = pinInput.append(input)
-            tryAuthenticate(useAutoConfirm = true)
+            if (!isSimAreaVisible) {
+                tryAuthenticate(useAutoConfirm = true)
+            }
         }
     }
 
@@ -446,7 +448,7 @@ constructor(
     }
 
     private fun confirmButtonAppearance(isAutoConfirmEnabled: Boolean): ActionButtonAppearance {
-        return if (isAutoConfirmEnabled) {
+        return if (isAutoConfirmEnabled && !isSimAreaVisible) {
             ActionButtonAppearance.Hidden
         } else {
             ActionButtonAppearance.Shown
