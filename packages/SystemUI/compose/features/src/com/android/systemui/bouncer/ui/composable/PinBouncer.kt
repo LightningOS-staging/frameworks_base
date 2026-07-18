@@ -122,6 +122,7 @@ import kotlinx.coroutines.launch
 fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifier = Modifier) {
     val isDigitButtonAnimationEnabled: Boolean by
         viewModel.isDigitButtonAnimationEnabled.collectAsStateWithLifecycle()
+    val digitOrder: List<Int> by viewModel.digitOrder.collectAsStateWithLifecycle()
 
     val buttonScaleAnimatables = remember { List(12) { Animatable(1f) } }
     LaunchedEffect(viewModel.animateFailure) {
@@ -163,7 +164,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
     ) {
         repeat(9) { index ->
             DigitButton(
-                digit = index + 1,
+                digit = digitOrder[index],
                 isInputEnabled = viewModel.isInputEnabled(),
                 onClicked = { digit ->
                     sendAccessibilityEvent(
@@ -249,16 +250,16 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
         )
 
         DigitButton(
-            digit = 0,
+            digit = digitOrder[9],
             isInputEnabled = viewModel.isInputEnabled(),
             onClicked = {
                 sendAccessibilityEvent(view = view, accessibilityManager = accessibilityManager) {
                     PinAccessibilityEvent.DigitAdded(
                         pinLengthBeforeChange = viewModel.enteredPinLength,
-                        digitAdded = 0,
+                        digitAdded = digitOrder[9],
                     )
                 }
-                viewModel.onPinButtonClicked(0)
+                viewModel.onPinButtonClicked(digitOrder[9])
             },
             scaling = buttonScaleAnimatables[10]::value,
             isAnimationEnabled = isDigitButtonAnimationEnabled,
