@@ -475,6 +475,9 @@ class ActivityClientController extends IActivityClientController.Stub {
         mService.mAmInternal.addCreatorToken(destIntent, r.packageName);
         mService.mAmInternal.addCreatorToken(resultData, r.packageName);
 
+        mService.mAmInternal.addCreatorToken(destIntent, r.packageName);
+        mService.mAmInternal.addCreatorToken(resultData, r.packageName);
+
         synchronized (mGlobalLock) {
             return r.getRootTask().navigateUpTo(r, destIntent, resolvedType,
                     destGrants, resultCode, resultData, resultGrants, resultCallerInfo);
