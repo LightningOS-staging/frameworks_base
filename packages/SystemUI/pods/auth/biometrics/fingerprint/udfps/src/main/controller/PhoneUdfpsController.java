@@ -1092,7 +1092,12 @@ public class PhoneUdfpsController implements UdfpsController {
                 }
             }
 
-            final boolean removed = mOverlay.hide();
+            boolean removed = false;
+            try {
+                removed = mOverlay.hide();
+            } catch (IllegalArgumentException e) {
+                Log.w(TAG, "hideUdfpsOverlay | view already detached", e);
+            }
             mKeyguardViewManager.hideAlternateBouncer(
                     /* updateScrim */ true,
                     /* clearDismissAction */ false
