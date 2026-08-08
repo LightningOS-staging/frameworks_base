@@ -154,7 +154,7 @@ constructor(
 
             // Let's now initialize this view, which also creates the host view for us.
             mediaHost.init(MediaHierarchyManager.LOCATION_LOCKSCREEN)
-            listenForLockscreenSettingChanges(applicationScope)
+            listenForLockscreenMediaAllowedChanges(applicationScope)
         } else {
             applicationScope.launch {
                 combine(
@@ -190,6 +190,15 @@ constructor(
             }
         )
         updateResources()
+    }
+
+    @VisibleForTesting
+    internal fun listenForLockscreenMediaAllowedChanges(scope: CoroutineScope): Job {
+        return scope.launch {
+            mediaCarouselInteractor.allowMediaOnLockscreen.collect {
+                refreshMediaPosition(reason = "lockscreen media allowed changed")
+            }
+        }
     }
 
     private fun setComposeContent(composeView: ComposeView) {
@@ -374,7 +383,8 @@ constructor(
             if (MediaControlsInComposeFlag.isEnabled) {
                 isMediaVisibleOnLockscreen
             } else {
-                mediaHost.visible && allowMediaPlayerOnLockScreen
+                val allowedOnLockscreen = mediaCarouselInteractor.allowMediaOnLockscreen.value
+                mediaHost.visible && allowedOnLockscreen
             }
         val isBypassNotEnabled = !bypassController.bypassEnabled
         val useSplitShade = useSplitShade
