@@ -360,6 +360,8 @@ import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 
+import com.android.server.LightningSystemExService;
+
 /**
  * Entry point to {@code system_server}.
  */
@@ -1838,6 +1840,10 @@ public final class SystemServer implements Dumpable {
 
             t.traceBegin("StartGameSpaceService");
             mSystemServiceManager.startService(GameSpaceService.class);
+            t.traceEnd();
+
+            t.traceBegin("StartLightningSystemExService");
+            mSystemServiceManager.startService(LightningSystemExService.class);
             t.traceEnd();
 
             // Start receiving calls from SensorManager services. Start in a separate thread
