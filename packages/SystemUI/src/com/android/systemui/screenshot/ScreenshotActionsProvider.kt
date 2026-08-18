@@ -17,7 +17,10 @@
 package com.android.systemui.screenshot
 
 import android.app.assist.AssistContent
+import android.content.Context
 import android.net.Uri
+import android.os.UserHandle
+import android.provider.Settings
 import android.util.Log
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
@@ -63,6 +66,7 @@ interface ScreenshotActionsProvider {
 class DefaultScreenshotActionsProvider
 @AssistedInject
 constructor(
+    private val context: Context,
     actionsFactory: DefaultScreenshotActions.Factory,
     screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     @param:Application private val applicationScope: CoroutineScope,
@@ -78,13 +82,34 @@ constructor(
     private val actions: DefaultScreenshotActions =
         actionsFactory.create(actionExecutor, request, this::defer)
 
+    private val isClipboardOnly: Boolean
+        get() =
+            Settings.System.getIntForUser(
+                context.contentResolver,
+                Settings.System.SCREENSHOT_CLIPBOARD_ONLY,
+                0,
+                UserHandle.USER_CURRENT,
+            ) == 1
+
     val scrollAppearance =
         actions.resolveIds(R.drawable.ic_screenshot_scroll, null, R.string.screenshot_scroll_label)
 
     init {
         actionsCallback.providePreviewAction(actions.previewAction())
         actionsCallback.provideActionButton(actions.shareButton())
-        if (screenCaptureRecordFeaturesInteractor.isLargeScreen) {
+        if (isClipboardOnly) {
+            actionsCallback.provideActionButton(
+                ActionButton(
+                    actions.resolveIds(
+                        R.drawable.ic_screenshot_save,
+                        null,
+                        R.string.screenshot_save_to_storage_label,
+                    )
+                ) {
+                    actionsCallback.saveToStorage()
+                }
+            )
+        } else if (screenCaptureRecordFeaturesInteractor.isLargeScreen) {
             actionsCallback.provideActionButton(actions.copyButton())
             if (actions.hasImageViewer()) {
                 // Check if there is an appropriate package to open up the screenshot's directory
@@ -121,11 +146,11 @@ constructor(
 
     override fun setCompletedScreenshot(result: ScreenshotSavedResult) {
         if (this.result != null) {
-            Log.e(TAG, "Got a second completed screenshot for existing request!")
-            return
+            debugLog(LogConfig.DEBUG_ACTIONS) { "Replacing completed screenshot result" }
         }
         this.result = result
         pendingAction?.also { applicationScope.launch { it.invoke(result) } }
+        pendingAction = null
     }
 
     override fun onAssistContent(assistContent: AssistContent?) {
