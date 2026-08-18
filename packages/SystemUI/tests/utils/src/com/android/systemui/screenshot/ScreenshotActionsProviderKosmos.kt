@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenshot
 
+import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
@@ -30,6 +31,7 @@ val Kosmos.screenshotActionsProviderFactory by Kosmos.Fixture {
             actionsCallback: ScreenshotActionsController.ActionsCallback,
         ): ScreenshotActionsProvider {
             return DefaultScreenshotActionsProvider(
+                context = applicationContext,
                 actionsFactory = defaultScreenshotActionsFactory,
                 screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
                 applicationScope = applicationCoroutineScope,
