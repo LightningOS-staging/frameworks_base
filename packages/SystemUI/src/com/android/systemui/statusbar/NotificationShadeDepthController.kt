@@ -692,13 +692,13 @@ constructor(
 
     private fun scheduleUpdate() {
         if (DepthControllerCleanupFlag.isEnabled) return
-        val (blur, zoomOutFromShadeRadius) = computeBlurAndZoomOut()
-        zoomOutCalculatedFromShadeRadius = zoomOutFromShadeRadius
-
         // Do not blur or zoom out the wallpaper if the blurred wallpaper is not supported.
         if (!windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported) {
             return
         }
+
+        val (blur, zoomOutFromShadeRadius) = computeBlurAndZoomOut()
+        zoomOutCalculatedFromShadeRadius = zoomOutFromShadeRadius
 
         if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
             updateScheduled =
