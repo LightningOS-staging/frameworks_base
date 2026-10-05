@@ -212,7 +212,7 @@ public class ActionChain {
      */
     void collectClose(@NonNull WindowContainer<?> wc) {
         final Transition transition = expectCollecting();
-        if (Transition.allowsInvisibleExistenceChange(wc) || wc.isVisibleRequested()) {
+        if (transition != null && (Transition.allowsInvisibleExistenceChange(wc) || wc.isVisibleRequested())) {
             if (transition == null) return;
             transition.collectExistenceChange(wc);
         } else {
