@@ -46,7 +46,7 @@ static const CacheLimits& getLimits() {
     namespace hwui_flags = com::android::graphics::hwui::flags;
     static const CacheLimits limits = hwui_flags::bigger_shader_cache()
                                               ? CacheLimits{4096, 8 * 1024 * 1024, 16 * 1024 * 1024}
-                                              : CacheLimits{1024, 2 * 1024 * 1024, 4 * 1024 * 1024};
+                                              : CacheLimits{1024, 4 * 1024 * 1024, 32 * 1024 * 1024};
     return limits;
 }
 
