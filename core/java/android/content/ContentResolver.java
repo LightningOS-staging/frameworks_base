@@ -2888,7 +2888,7 @@ public abstract class ContentResolver implements ContentInterface {
             return;
         }
         if (GmsCompat.isEnabled()) {
-            if (GmsCompatApp.registerObserver(uri, observer)) {
+            if (GmcPrivSettingsHooks.maybeRegisterObserver(uri, observer)) {
                 return;
             }
         }
@@ -2919,9 +2919,7 @@ public abstract class ContentResolver implements ContentInterface {
         }
 
         if (GmsCompat.isEnabled()) {
-            if (GmsCompatApp.unregisterObserver(observer)) {
-                return;
-            }
+            GmcPrivSettingsHooks.unregisterObserver(observer);
         }
 
         try {
