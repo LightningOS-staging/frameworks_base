@@ -62,6 +62,7 @@ constructor(
     val credentialKind: Flow<CredentialKind> = promptSelectorInteractor.credentialKind
 
     val isAnyKeyboardConnected: Flow<Boolean> = keyguardKeyboardInteractor.isAnyKeyboardConnected
+    val patternSize: Flow<Byte> = promptSelectorInteractor.patternSize
 
     /**
      * Whether credential is allowed in the prompt True if bp caller requested credential and
