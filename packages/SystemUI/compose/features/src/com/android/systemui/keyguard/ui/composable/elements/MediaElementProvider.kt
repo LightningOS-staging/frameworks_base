@@ -75,7 +75,9 @@ constructor(
                 }
 
             AnimatedVisibility(
-                viewModel.isMediaVisible && !viewModel.isDozing,
+                viewModel.isMediaVisible &&
+                    !viewModel.isDozing &&
+                    !viewModel.isNotificationPreviewVisible,
                 enter =
                     if (!isOrientationChanged) {
                         expandVertically(expandFrom = Alignment.Top)
