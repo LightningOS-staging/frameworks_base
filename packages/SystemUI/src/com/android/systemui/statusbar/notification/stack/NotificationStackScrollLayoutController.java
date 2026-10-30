@@ -163,6 +163,8 @@ import javax.inject.Provider;
 public class NotificationStackScrollLayoutController implements Dumpable {
     private static final String TAG = "StackScrollerController";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
+    private static final String LOCKSCREEN_NOTIFICATION_ANCHOR_POSITION =
+            "system:" + Settings.System.LOCK_SCREEN_NOTIFICATIONS_ANCHOR_POSITION;
     /** Delay in milli-seconds before shade closes for clear all. */
     private static final int DELAY_BEFORE_SHADE_CLOSE = 200;
 
@@ -228,6 +230,24 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             mSensitiveNotificationProtectionController;
 
     private View mLongPressedView;
+    private boolean mStackedNotificationsEnabled;
+    private boolean mCompactNotificationsEnabled = true;
+
+    private final TunerService.Tunable mLockscreenStackTunable = (key, value) -> {
+        if (Settings.Secure.LOCK_SCREEN_STACKED_NOTIFICATIONS.equals(key)) {
+            mStackedNotificationsEnabled = TunerService.parseIntegerSwitch(value, false);
+        } else if (Settings.Secure.LOCK_SCREEN_NOTIFICATION_MINIMALISM.equals(key)) {
+            mCompactNotificationsEnabled = TunerService.parseIntegerSwitch(value, true);
+        } else if (Settings.Secure.LOCK_SCREEN_NOTIFICATIONS_BOTTOM_ANCHORED.equals(key)) {
+            mView.setLockscreenNotificationsBottomAnchored(
+                    TunerService.parseIntegerSwitch(value, false));
+        } else if (LOCKSCREEN_NOTIFICATION_ANCHOR_POSITION.equals(key)) {
+            mView.setLockscreenNotificationAnchorPosition(TunerService.parseInteger(value,
+                    LockscreenNotificationStack.DEFAULT_ANCHOR_POSITION));
+        }
+        mView.setLockscreenNotificationStackEnabled(mStackedNotificationsEnabled
+                && !mCompactNotificationsEnabled);
+    };
 
     @Nullable
     private Job mIsLargeScreenJob;
@@ -243,6 +263,11 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 public void onViewAttachedToWindow(View v) {
                     mColorUpdateLogger.logTriggerEvent("NSSLC.onViewAttachedToWindow()");
                     mConfigurationController.addCallback(mConfigurationListener);
+                    mTunerService.addTunable(mLockscreenStackTunable,
+                            Settings.Secure.LOCK_SCREEN_NOTIFICATION_MINIMALISM,
+                            Settings.Secure.LOCK_SCREEN_STACKED_NOTIFICATIONS,
+                            Settings.Secure.LOCK_SCREEN_NOTIFICATIONS_BOTTOM_ANCHORED,
+                            LOCKSCREEN_NOTIFICATION_ANCHOR_POSITION);
                     final int newBarState = mStatusBarStateController.getState();
                     if (newBarState != mBarState) {
                         mStateListener.onStateChanged(newBarState);
@@ -266,6 +291,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                         mIsLargeScreenJob.cancel(null);
                         mIsLargeScreenJob = null;
                     }
+                    mTunerService.removeTunable(mLockscreenStackTunable);
+                    mView.resetLockscreenNotificationStack();
                 }
             };
 
@@ -401,6 +428,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private final UserChangedListener mLockscreenUserChangeListener = new UserChangedListener() {
         @Override
         public void onUserChanged(int userId) {
+            mView.resetLockscreenNotificationStack();
             updateSensitivenessWithAnimation(false);
             mHistoryEnabled = null;
         }
@@ -1222,6 +1250,10 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         if (cuj != null) {
             mJankMonitor.cancel(cuj);
         }
+    }
+
+    boolean isFalseStackTap() {
+        return mFalsingManager.isFalseTap(FalsingManager.LOW_PENALTY);
     }
 
     public void setApplyHunTranslation(boolean apply) {
