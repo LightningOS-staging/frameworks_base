@@ -37,6 +37,7 @@ import com.android.settingslib.Utils;
 import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.StatusBarIconView;
+import com.android.systemui.statusbar.notification.shared.NotificationMinimalism;
 import com.android.systemui.statusbar.notification.stack.AnimationFilter;
 import com.android.systemui.statusbar.notification.stack.AnimationProperties;
 import com.android.systemui.statusbar.notification.stack.ViewState;
@@ -114,6 +115,9 @@ public class NotificationIconContainer extends ViewGroup {
     private int mAddAnimationStartIndex = -1;
     private int mCannedAnimationStartIndex = -1;
     private int mIconSize;
+    private int mIconSpacing;
+    private boolean mUseVisibleIconCount;
+    private boolean mAlignToCenter = false;
     private boolean mDisallowNextAnimation;
     private boolean mAnimationsEnabled = true;
     private ArrayMap<String, StatusBarIcon> mReplacingIcons;
@@ -208,6 +212,9 @@ public class NotificationIconContainer extends ViewGroup {
             // so we only measure up to maxVisibleIcons items
             int maxIconsToMeasure = mEnableOverflowDot ? maxVisibleIcons : maxVisibleIcons - 1;
             if (i <= maxIconsToMeasure) {
+                if (i > 0) {
+                    totalWidth += mIconSpacing;
+                }
                 totalWidth += child.getMeasuredWidth();
             }
         }
@@ -420,7 +427,8 @@ public class NotificationIconContainer extends ViewGroup {
         if (numIcons == 0) {
             return 0f;
         }
-        final float contentWidth = mIconSize * numIcons;
+        final float contentWidth = mIconSize * numIcons
+                + mIconSpacing * Math.max(0f, numIcons - 1f);
         return getActualPaddingStart() + contentWidth + getActualPaddingEnd();
     }
 
@@ -453,13 +461,25 @@ public class NotificationIconContainer extends ViewGroup {
         mIsShowingOverflowDot = false;
         mWasOverflowForced = false;
         int childCount = getChildCount();
-        int maxVisibleIcons = mMaxIcons;
+        int maxVisibleIcons = mUseVisibleIconCount ? Integer.MAX_VALUE : mMaxIcons;
+        int lastVisibleIndex = childCount - 1;
+        if (mUseVisibleIconCount) {
+            while (lastVisibleIndex >= 0) {
+                IconState state = mIconStates.get(getChildAt(lastVisibleIndex));
+                if (!state.hidden && state.iconAppearAmount > 0f) break;
+                lastVisibleIndex--;
+            }
+        }
         float layoutRight = getRightBound();
         mVisualOverflowStart = 0;
         mFirstVisibleIconState = null;
         for (int i = 0; i < childCount; i++) {
             View view = getChildAt(i);
             IconState iconState = mIconStates.get(view);
+            if (mUseVisibleIconCount && (iconState.hidden || iconState.iconAppearAmount == 0f)) {
+                iconState.visibleState = StatusBarIconView.STATE_HIDDEN;
+                continue;
+            }
             if (iconState.iconAppearAmount == 1.0f) {
                 // We only modify the xTranslation if it's fully inside of the container
                 // since during the transition to the shelf, the translations are controlled
@@ -476,7 +496,8 @@ public class NotificationIconContainer extends ViewGroup {
             final boolean forceOverflow =
                     shouldForceOverflow(i, iconState.iconAppearAmount, maxVisibleIcons);
             final boolean isOverflowing = forceOverflow || isOverflowing(
-                    /* isLastChild= */ i == childCount - 1, translationX, layoutRight, mIconSize);
+                    /* isLastChild= */ i == lastVisibleIndex, translationX,
+                    layoutRight + mIconSpacing, mIconSize + mIconSpacing);
 
             // First icon to overflow.
             if (mFirstOverflowIndex == -1 && isOverflowing) {
@@ -486,17 +507,21 @@ public class NotificationIconContainer extends ViewGroup {
             }
 
             final float drawingScale = getDrawingScale(view);
-            translationX += iconState.iconAppearAmount * view.getWidth() * drawingScale;
+            translationX += iconState.iconAppearAmount
+                    * (view.getWidth() * drawingScale + mIconSpacing);
         }
         if (mFirstOverflowIndex != -1) {
             translationX = mVisualOverflowStart;
             for (int i = mFirstOverflowIndex; i < childCount; i++) {
                 View view = getChildAt(i);
                 IconState iconState = mIconStates.get(view);
+                if (mUseVisibleIconCount && (iconState.hidden || iconState.iconAppearAmount == 0f)) {
+                    continue;
+                }
                 int dotWidth = mStaticDotDiameter + mDotPadding;
                 iconState.setXTranslation(translationX);
                 if (mEnableOverflowDot) {
-                    boolean isLastChild = i == childCount - 1;
+                    boolean isLastChild = i == lastVisibleIndex;
                     if (!mIsShowingOverflowDot) {
                         if (iconState.iconAppearAmount < 0.8f && isLastChild) {
                             iconState.visibleState = StatusBarIconView.STATE_ICON;
@@ -527,10 +552,12 @@ public class NotificationIconContainer extends ViewGroup {
                     mFirstVisibleIconState = null;
                 }
             }
-        } else if (childCount > 0) {
-            View lastChild = getChildAt(childCount - 1);
+        } else if (lastVisibleIndex >= 0) {
+            View lastChild = getChildAt(lastVisibleIndex);
             mLastVisibleIconState = mIconStates.get(lastChild);
-            mFirstVisibleIconState = mIconStates.get(getChildAt(0));
+            if (!mUseVisibleIconCount) {
+                mFirstVisibleIconState = mIconStates.get(getChildAt(0));
+            }
         }
         if (isLayoutRtl()) {
             for (int i = 0; i < childCount; i++) {
@@ -560,13 +587,56 @@ public class NotificationIconContainer extends ViewGroup {
      * @return The right boundary (not the RTL compatible end) of the area that icons can be added.
      */
     protected float getRightBound() {
+        if (mAlignToCenter && NotificationMinimalism.isEnabled()) {
+            float contentWidth = computeVisibleIconsWidth();
+            float blockLeft = centeredBlockLeft(contentWidth);
+            return blockLeft + contentWidth - getActualPaddingEnd();
+        }
         return getActualWidth() - getActualPaddingEnd();
+    }
+
+    public void setAlignToCenter(boolean alignToCenter) {
+        if (mAlignToCenter == alignToCenter) return;
+        mAlignToCenter = alignToCenter;
+        if (mIsStaticLayout) {
+            updateState();
+        } else {
+            calculateIconXTranslations();
+            applyIconStates();
+        }
+    }
+
+    public boolean isAlignToCenter() {
+        return mAlignToCenter;
+    }
+
+    private float computeVisibleIconsWidth() {
+        if (mIconSize == 0) return 0f;
+        float weightedWidth = 0f;
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            IconState state = mIconStates.get(child);
+            if (state != null && !state.hidden && state.iconAppearAmount > 0f) {
+                weightedWidth += state.iconAppearAmount * mIconSize;
+            }
+        }
+        if (weightedWidth == 0f) return 0f;
+        return getActualPaddingStart() + weightedWidth + getActualPaddingEnd();
+    }
+
+    private float centeredBlockLeft(float contentWidth) {
+        return Math.max((getActualWidth() - contentWidth) / 2f, 0f);
     }
 
     /**
      * @return The left boundary (not the RTL compatible start) of the area that icons can be added.
      */
     protected float getLeftBound() {
+        if (mAlignToCenter && NotificationMinimalism.isEnabled()) {
+            float contentWidth = computeVisibleIconsWidth();
+            float blockLeft = centeredBlockLeft(contentWidth);
+            return blockLeft + getActualPaddingStart();
+        }
         return getActualPaddingStart();
     }
 
@@ -666,6 +736,19 @@ public class NotificationIconContainer extends ViewGroup {
             mEnableOverflowDot = enableOverflowDot;
             requestLayout();
         }
+    }
+
+    /** Extra space between icons, without changing the size of their drawables. */
+    public void setIconSpacing(int iconSpacing) {
+        if (mIconSpacing != iconSpacing) {
+            mIconSpacing = iconSpacing;
+            requestLayout();
+        }
+    }
+
+    /** Pack only participating icons, for a shelf grouped by app rather than notification. */
+    public void setUseVisibleIconCount(boolean useVisibleIconCount) {
+        mUseVisibleIconCount = useVisibleIconCount;
     }
 
     public int getIconSize() {
