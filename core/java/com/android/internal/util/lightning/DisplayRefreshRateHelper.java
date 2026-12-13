@@ -8,6 +8,7 @@ package com.android.internal.util.lightning;
 import static android.provider.Settings.System.MIN_REFRESH_RATE;
 import static android.provider.Settings.System.PEAK_REFRESH_RATE;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -18,7 +19,7 @@ import com.android.internal.R;
 import java.util.ArrayList;
 import java.util.Comparator;
 
-/** @hide */
+@Hide
 public class DisplayRefreshRateHelper {
 
     private static final float DEFAULT_REFRESH_RATE = 60f;

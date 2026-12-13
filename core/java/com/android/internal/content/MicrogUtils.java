@@ -5,6 +5,7 @@
 
 package com.android.internal.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -20,9 +21,8 @@ import com.android.server.pm.pkg.AndroidPackage;
 
 /**
  * Helpers for microG signature spoofing.
- *
- * @hide
  */
+@Hide
 public final class MicrogUtils {
     public static final String COMPANION_PACKAGE_NAME = "com.android.vending";
     public static final String SERVICES_PACKAGE_NAME = "com.google.android.gms";
