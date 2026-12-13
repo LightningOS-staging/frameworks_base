@@ -118,12 +118,12 @@ public class AmbientDisplayConfiguration {
                 && pulseOnNotificationAvailable();
     }
 
-    /** @hide */
+    @Hide
     public boolean isAmbientTickerEnabled(int user) {
         return boolSettingDefaultOff(Settings.Secure.PULSE_ON_NEW_TRACKS, user);
     }
 
-    /** @hide */
+    @Hide
     public boolean pickupGestureEnabled(int user) {
         return boolSetting(Settings.Secure.DOZE_PICK_UP_GESTURE, user,
                 mPickupGestureEnabledByDefault ? 1 : 0)
@@ -136,13 +136,13 @@ public class AmbientDisplayConfiguration {
                 && pickupGestureEnabled(user);
     }
 
-    /** @hide */
+    @Hide
     public boolean pickupGestureVibrate(int user) {
         return boolSettingDefaultOff(Settings.Secure.DOZE_PICK_UP_GESTURE_VIBRATE, user)
                 && pickupGestureEnabled(user);
     }
 
-    /** @hide */
+    @Hide
     public boolean dozePickupSensorAvailable() {
         return mContext.getResources().getBoolean(R.bool.config_dozePulsePickup);
     }
@@ -153,7 +153,7 @@ public class AmbientDisplayConfiguration {
             Settings.System.EDGE_LIGHT_ENABLED, 0, user) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean tapGestureEnabled(int user) {
         return boolSetting(Settings.Secure.DOZE_TAP_SCREEN_GESTURE, user,
                 mTapGestureEnabledByDefault ? 1 : 0)
@@ -166,7 +166,7 @@ public class AmbientDisplayConfiguration {
                 && tapGestureEnabled(user);
     }
 
-    /** @hide */
+    @Hide
     public boolean tapSensorAvailable() {
         for (String tapType : tapSensorTypeMapping()) {
             if (!TextUtils.isEmpty(tapType)) {
@@ -194,13 +194,13 @@ public class AmbientDisplayConfiguration {
                 && tapGestureEnabled(user);
     }
 
-    /** @hide */
+    @Hide
     public boolean doubleTapGestureVibrate(int user) {
         return boolSettingDefaultOff(Settings.Secure.DOZE_DOUBLE_TAP_GESTURE_VIBRATE, user)
                 && doubleTapGestureEnabled(user);
     }
 
-    /** @hide */
+    @Hide
     public boolean quickPickupSensorEnabled(int user) {
         return boolSettingDefaultOn(Settings.Secure.DOZE_QUICK_PICKUP_GESTURE, user)
                 && !TextUtils.isEmpty(quickPickupSensorType())

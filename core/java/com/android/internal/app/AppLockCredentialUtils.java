@@ -5,6 +5,7 @@
 
 package com.android.internal.app;
 
+import android.annotation.Hide;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.provider.Settings;
@@ -18,9 +19,8 @@ import java.util.HexFormat;
 /**
  * Helper utility class for managing custom App Lock credentials (PIN, Password, Pattern)
  * independent of system device lock screen settings.
- *
- * @hide
  */
+@Hide
 public class AppLockCredentialUtils {
 
     public static final int CREDENTIAL_TYPE_DEVICE = 0;

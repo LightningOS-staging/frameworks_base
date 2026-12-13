@@ -161,9 +161,8 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * "opengl", will use the existing OpenGL renderer
      * "skiagl", will use Skia's OpenGL renderer
      * "skiavk", will use Skia's Vulkan renderer
-     *
-     * @hide
      */
+    @Hide
     public static final String DEBUG_RENDERER_PROPERTY = "debug.hwui.renderer";
 
     /**

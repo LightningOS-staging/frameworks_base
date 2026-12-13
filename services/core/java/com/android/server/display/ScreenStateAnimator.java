@@ -17,11 +17,12 @@
 
 package com.android.server.display;
 
+import android.annotation.Hide;
 import java.io.PrintWriter;
 
 import android.content.Context;
 
-/** @hide */
+@Hide
 public interface ScreenStateAnimator {
     public static final int MODE_WARM_UP = 0;
     public static final int MODE_COOL_DOWN = 1;
