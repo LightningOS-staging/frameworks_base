@@ -16,6 +16,7 @@
 package com.android.server.pocket;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
@@ -60,8 +61,8 @@ import static android.provider.Settings.System.POCKET_JUDGE;
  * pocket -related information.
  *
  * @author Carlo Savignano
- * @hide
  */
+@Hide
 public class PocketService extends SystemService implements IBinder.DeathRecipient {
 
     private static final String TAG = PocketService.class.getSimpleName();

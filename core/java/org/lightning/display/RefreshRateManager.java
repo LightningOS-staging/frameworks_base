@@ -5,6 +5,7 @@
 
 package org.lightning.display;
 
+import android.annotation.Hide;
 import android.annotation.SystemService;
 import android.content.Context;
 import android.os.RemoteException;
@@ -13,7 +14,7 @@ import android.util.Slog;
 import com.android.internal.util.lightning.DisplayRefreshRateHelper;
 import com.android.internal.util.lightning.Utils;
 
-/** @hide */
+@Hide
 @SystemService(Context.REFRESH_RATE_MANAGER_SERVICE)
 public class RefreshRateManager {
 

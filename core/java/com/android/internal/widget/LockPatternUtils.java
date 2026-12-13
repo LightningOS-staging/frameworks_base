@@ -28,6 +28,7 @@ import static com.android.internal.widget.flags.Flags.enableDefaultVisibilityFor
 
 import static java.util.Objects.requireNonNullElse;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1311,7 +1312,7 @@ public class LockPatternUtils {
         return lockoutEndTime;
     }
 
-    /** @hide */
+    @Hide
     protected boolean getBoolean(String secureSettingKey, boolean defaultValue, int userId) {
         try {
             return getLockSettings().getBoolean(secureSettingKey, defaultValue, userId);
@@ -1320,7 +1321,7 @@ public class LockPatternUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     protected void setBoolean(String secureSettingKey, boolean enabled, int userId) {
         try {
             getLockSettings().setBoolean(secureSettingKey, enabled, userId);
@@ -1330,7 +1331,7 @@ public class LockPatternUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     protected long getLong(String secureSettingKey, long defaultValue, int userHandle) {
         try {
             return getLockSettings().getLong(secureSettingKey, defaultValue, userHandle);
@@ -1339,7 +1340,7 @@ public class LockPatternUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     protected void setLong(String secureSettingKey, long value, int userHandle) {
         try {
@@ -1350,7 +1351,7 @@ public class LockPatternUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     protected String getString(String secureSettingKey, int userHandle) {
         try {
@@ -1360,7 +1361,7 @@ public class LockPatternUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     protected void setString(String secureSettingKey, String value, int userHandle) {
         try {

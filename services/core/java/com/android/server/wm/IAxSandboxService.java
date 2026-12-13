@@ -15,6 +15,7 @@
  */
 package com.android.server.wm;
 
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -28,9 +29,7 @@ import com.android.server.LocalServices;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public interface IAxSandboxService {
 
     IAxSandboxService DEFAULT = new IAxSandboxService() {};
