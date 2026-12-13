@@ -3205,9 +3205,8 @@ public final class Settings {
      * Input: Nothing
      * <p>
      * Output: Nothing
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_PRIVATE_DNS_SETTING =
             "com.android.settings.PRIVATE_DNS_SETTINGS";
@@ -6218,8 +6217,8 @@ public final class Settings {
          * 4 = 180 degrees (inverted portrait)
          * 8 = 270 degrees (right)
          * Setting to 0 is effectively orientation lock
-         * @hide
          */
+        @Hide
         public static final String ACCELEROMETER_ROTATION_ANGLES = "accelerometer_rotation_angles";
 
         /**
@@ -6863,8 +6862,8 @@ public final class Settings {
          * 0 - Disabled
          * 1 - Volume up/down moves cursor left/right
          * 2 - Volume up/down moves cursor right/left
-         * @hide
          */
+        @Hide
         @Readable
         public static final String VOLUME_KEY_CURSOR_CONTROL = "volume_key_cursor_control";
 
@@ -6877,68 +6876,60 @@ public final class Settings {
 
         /**
          * Navbar style
-         * @hide
          */
+        @Hide
         public static final String NAVBAR_STYLE = "navbar_style";
 
         /**
          * Defines the screen-off animation to display
-         * @hide
          */
+        @Hide
         public static final String SCREEN_OFF_ANIMATION = "screen_off_animation";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String WIFI_STANDARD_ICON = "wifi_standard_icon";
 
         /**
          * Whether to display cross sign for a data disabled connection
-         * @hide
          */
+        @Hide
         public static final String DATA_DISABLED_ICON = "data_disabled_icon";
 
         /**
          * Whether to display 4G icon instead LTE
-         * @hide
          */
+        @Hide
         public static final String SHOW_FOURG_ICON = "show_fourg_icon";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SCREENSHOT_SHUTTER_SOUND = "screenshot_shutter_sound";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SCREENSHOT_CLIPBOARD_ONLY = "screenshot_clipboard_only";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String HIDE_STATUS_BAR_IN_SCREENSHOT = "hide_status_bar_in_screenshot";
 
         /**
          * Whether allowing pocket service to register sensors and dispatch informations.
          *   0 = disabled
          *   1 = enabled
-         * @hide
          */
+        @Hide
         public static final String POCKET_JUDGE = "pocket_judge";
 
         /**
          * Enable/disable Bluetooth Battery bar
-         * @hide
          */
+        @Hide
         public static final String BLUETOOTH_SHOW_BATTERY = "bluetooth_show_battery";
 
         /**
          * Network traffic indicator
          * 0 = Disabled
          * 1 = Enabled
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_ENABLED = "network_traffic_enabled";
 
         /**
@@ -6946,79 +6937,79 @@ public final class Settings {
          * 0 = Display both up- and down-stream traffic
          * 1 = Display up-stream traffic only
          * 2 = Display down-stream traffic only
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_MODE = "network_traffic_mode";
 
         /**
          * Whether or not to hide the network traffic indicator when there is no activity
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_AUTOHIDE = "network_traffic_autohide";
 
         /**
          * Threshold below which network traffic would be hidden
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_AUTOHIDE_THRESHOLD = "network_traffic_autohide_threshold";
 
         /**
          * Measurement unit preference for network traffic
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_UNITS = "network_traffic_units";
 
         /**
          * Specify refresh duration for network traffic
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_REFRESH_INTERVAL = "network_traffic_refresh_interval";
 
         /**
          * Whether to hide arrows for network traffic
-         * @hide
          */
+        @Hide
         public static final String NETWORK_TRAFFIC_HIDEARROW = "network_traffic_hidearrow";
 
         /**
          * Whether to show the carrier name on the lockscreen
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_SHOW_CARRIER = "lockscreen_show_carrier";
 
         /**
          * Whether to override carrier text with custom text
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_SHOW_CUSTOM_CARRIER_TEXT = "lockscreen_show_custom_carrier_text";
 
         /**
          * Whether to show power menu on Lock screen
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_ENABLE_POWER_MENU = "lockscreen_enable_power_menu";
 
-        /** @hide */
+        @Hide
         public static final String BACK_GESTURE_HEIGHT = "back_gesture_height";
 
         /**
          * Whether to show the battery info on the lockscreen while charging
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_BATTERY_INFO = "lockscreen_battery_info";
 
         /**
          * Haptic feedback on brightness slider
-         * @hide
          */
+        @Hide
         public static final String QS_BRIGHTNESS_SLIDER_HAPTIC = "qs_brightness_slider_haptic";
 
         /**
          * Whether to show seconds next to clock in status bar
          * 0 - hide (default)
          * 1 - show
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CLOCK_SECONDS = "status_bar_clock_seconds";
 
         /**
@@ -7026,8 +7017,8 @@ public final class Settings {
          * 0 - No Date
          * 1 - Small Date
          * 2 - Normal Date
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CLOCK_DATE_DISPLAY = "status_bar_clock_date_display";
 
         /**
@@ -7035,48 +7026,48 @@ public final class Settings {
          * 0 - Regular style
          * 1 - Lowercase
          * 2 - Uppercase
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CLOCK_DATE_STYLE = "status_bar_clock_date_style";
 
         /**
          * Position of date
          * 0 - Left of clock
          * 1 - Right of clock
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CLOCK_DATE_POSITION = "status_bar_clock_date_position";
 
         /**
          * Stores the java DateFormat string for the date
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CLOCK_DATE_FORMAT = "status_bar_clock_date_format";
 
         /**
          * Show app volume rows in volume panel
-         * @hide
          */
+        @Hide
         public static final String SHOW_APP_VOLUME = "show_app_volume";
 
         /**
          * Whether the phone vibrates on call connect
-         * @hide
          */
+        @Hide
         @Readable
         public static final String VIBRATE_ON_CONNECT = "vibrate_on_connect";
 
         /**
          * Whether the phone vibrates on call waiting
-         * @hide
          */
+        @Hide
         @Readable
         public static final String VIBRATE_ON_CALLWAITING = "vibrate_on_callwaiting";
 
         /**
          * Whether the phone vibrates on disconnect
-         * @hide
          */
+        @Hide
         @Readable
         public static final String VIBRATE_ON_DISCONNECT = "vibrate_on_disconnect";
 
@@ -7088,94 +7079,82 @@ public final class Settings {
          * 3: da-da-dzzz
          * 4: da-dzzz-da
          * 5: custom
-         * @hide
          */
+        @Hide
         @Readable
         public static final String RINGTONE_VIBRATION_PATTERN = "ringtone_vibration_pattern";
 
         /**
          * Custom vibration pattern
          * format: ms,ms,ms each a range from 0 to 1000 ms
-         * @hide
          */
+        @Hide
         @Readable
         public static final String CUSTOM_RINGTONE_VIBRATION_PATTERN = "custom_ringtone_vibration_pattern";
 
         /**
          * Whether to enable smart 5G mode
-         * @hide
          */
+        @Hide
         public static final String SMART_5G = "smart_5g";
 
         /**
          * Lockscreen Media Art
-         * @hide
          */
+        @Hide
         public static final String LS_MEDIA_ART_ENABLED = "ls_media_art_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LS_MEDIA_ART_FILTER = "ls_media_art_filter";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LS_MEDIA_ART_FADE_LEVEL = "ls_media_art_fade_level";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LS_MEDIA_ART_BLUR_LEVEL = "ls_media_art_blur_level";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LS_MEDIA_ART_PIXEL_SIZE = "ls_media_art_pixel_size";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LS_MEDIA_ART_AOD_ENABLED = "ls_media_art_aod_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LS_MEDIA_ART_AOD_DIM_LEVEL = "ls_media_art_aod_dim_level";
 
         /**
          * Whether to control brightness from status bar
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_BRIGHTNESS_CONTROL = "status_bar_brightness_control";
 
         /**
          * Whether to control brightness from status bar on lockscreen
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_BRIGHTNESS_CONTROL_LOCKSCREEN = "status_bar_brightness_control_lockscreen";
 
         /**
          * Whether the compact lock screen notification icons are centered instead of aligned to
          * the start of the screen.
-         * @hide
          */
+        @Hide
         public static final String NOTIFICATION_ICONS_CENTER_ALIGNED = "notification_icons_center_aligned";
 
         /**
          * Whether to enable the ripple animation on fingerprint unlock
-         * @hide
          */
+        @Hide
         public static final String ENABLE_RIPPLE_EFFECT = "enable_ripple_effect";
 
         /**
          * Use the water ripple for fingerprint unlock instead of the default ripple.
          * Per-user opt-in: 0 (default) uses the platform animation; 1 uses water ripple.
          * ENABLE_RIPPLE_EFFECT remains the master switch for authentication ripples.
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_WATER_RIPPLE_ENABLED =
                 "lockscreen_water_ripple_enabled";
 
@@ -7184,552 +7163,480 @@ public final class Settings {
          * 3 = glow ripple wave, 4 = rainbow glow with micro particles.
          * If unset, SystemUI honors the legacy LOCKSCREEN_WATER_RIPPLE_ENABLED preference.
          * ENABLE_RIPPLE_EFFECT remains the master switch.
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_UNLOCK_ANIMATION = "lockscreen_unlock_animation";
 
         /**
          * Animate custom unlock effects at the display cadence. Default is 0 (60 Hz).
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_UNLOCK_EFFECT_HFR = "lockscreen_unlock_effect_hfr";
 
         /**
          * Let water waves cross the screen and dissipate beyond its edges. Default is 0.
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_WATER_RIPPLE_FULLSCREEN =
                 "lockscreen_water_ripple_fullscreen";
 
         /**
          * Whether to vibrate on succesful fingerprint authentication
-         * @hide
          */
+        @Hide
         public static final String FP_SUCCESS_VIBRATE = "fp_success_vibrate";
 
         /**
          * Whether to vibrate on unsuccesful fingerprint authentication
-         * @hide
          */
+        @Hide
         public static final String FP_ERROR_VIBRATE = "fp_error_vibrate";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String UDFPS_ANIM_STYLE = "udfps_anim_style";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String UDFPS_ICON = "udfps_icon";
 
         /**
          * User definable value of pulse notification screen brightness
-         * @hide
          */
+        @Hide
         public static final String PULSE_BRIGHTNESS = "pulse_brightness";
 
         /**
          * User definable value of aod screen brightness
-         * @hide
          */
+        @Hide
         public static final String DOZE_BRIGHTNESS = "doze_brightness";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String DOZE_BRIGHTNESS_FORCE = "doze_brightness_force";
 
         /**
          * Per-app refresh rate config
-         * @hide
          */
+        @Hide
         public static final String REFRESH_RATE_CONFIG_CUSTOM = "refresh_rate_config_custom";
 
         /**
          * Force highest refresh rate in all apps
-         * @hide
          */
+        @Hide
         public static final String EXTREME_REFRESH_RATE = "extreme_refresh_rate";
 
         /**
          * If On-The-Go should be displayed at the power menu.
-         * @hide
          */
+        @Hide
         public static final String GLOBAL_ACTIONS_ONTHEGO = "global_actions_onthego";
 
         /**
          * The alpha value of the On-The-Go overlay.
-         * @hide
          */
+        @Hide
         public static final String ON_THE_GO_ALPHA = "on_the_go_alpha";
 
         /**
          * Whether the service should restart itself or not.
-         * @hide
          */
+        @Hide
         public static final String ON_THE_GO_SERVICE_RESTART = "on_the_go_service_restart";
 
         /**
          * The camera instance to use.
          * 0 = Rear Camera
          * 1 = Front Camera
-         * @hide
          */
+        @Hide
         public static final String ON_THE_GO_CAMERA = "on_the_go_camera";
 
         /**
          * Media seekbar style: 0 for default, 1 for waveform, 2 for glowing, 3 for gradient wave,
          * 4 for COS.
-         * @hide
          */
+        @Hide
         public static final String MEDIA_WAVEFORM_SEEKBAR = "media_waveform_seekbar";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_EXTRA_PADDING_START = "statusbar_extra_padding_start";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_EXTRA_PADDING_TOP = "statusbar_extra_padding_top";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_EXTRA_PADDING_END = "statusbar_extra_padding_end";
 
         /**
          * Statusbar clock background
          * 0 - hide accented chip  (default)
          * 1 - show accented chip
-         * @hide
          */
+        @Hide
         public static final String STATUSBAR_CLOCK_CHIP = "statusbar_clock_chip";
 
         /**
          * Clock chip custom gradient – start
-         * @hide
          */
+        @Hide
         public static final String STATUSBAR_CLOCK_CHIP_GRADIENT_START_COLOR = "statusbar_clock_chip_gradient_start_color";
 
         /**
          * Clock chip custom gradient – end
-         * @hide
          */
+        @Hide
         public static final String STATUSBAR_CLOCK_CHIP_GRADIENT_END_COLOR = "statusbar_clock_chip_gradient_end_color";
 
         /**
          * Clock chip custom gradient – angle
-         * @hide
          */
+        @Hide
         public static final String STATUSBAR_CLOCK_CHIP_GRADIENT_ANGLE = "statusbar_clock_chip_gradient_angle";
 
         /**
          * Clock chip custom gradient – angle
-         * @hide
          */
+        @Hide
         public static final String STATUSBAR_CLOCK_CHIP_GRADIENT_MASK_TEXT = "statusbar_clock_chip_gradient_mask_text";
 
         /**
          * Whether now playing is enabled
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_ENABLED = "nowplaying_enabled";
 
         /**
          * 0 = White (default), 1 = Accent color 2 = Album art
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_COLOR_MODE = "nowplaying_color_mode";
 
         /**
          * Whether to show app icon above track title.
          * Shows music app icon or default music note icon.
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_ICON_STYLE = "nowplaying_icon_style";
 
         /**
          * Now playing track icon size
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_ICON_SIZE = "nowplaying_icon_size";
 
         /**
          * Whether to use compact single-line style.
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_USE_COMPACT_STYLE = "nowplaying_use_compact_style";
 
         /**
          * Now playing vertical position (0.0 - 1.0)
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_VERTICAL_POSITION = "nowplaying_vertical_position";
 
         /**
          * Now playing track text size
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_TRACK_TEXT_SIZE = "nowplaying_track_text_size";
 
         /**
          * Now playing artist text size
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_ARTIST_TEXT_SIZE = "nowplaying_artist_text_size";
 
         /**
          * Whether to show now playing on AOD
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_SHOW_ON_AOD = "nowplaying_show_on_aod";
 
         /**
          * Whether to show now playing on lockscreen
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_SHOW_ON_LOCKSCREEN = "nowplaying_show_on_lockscreen";
 
         /**
          * Whether to show expanded dialog
-         * @hide
          */
+        @Hide
         public static final String NOWPLAYING_TAP_TO_EXPAND = "nowplaying_tap_to_expand";
 
         /**
          * Whether to show the battery bar
-         * @hide
          */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR = "statusbar_battery_bar";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_COLOR = "statusbar_battery_bar_color";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_THICKNESS =
                 "statusbar_battery_bar_thickness";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_STYLE = "statusbar_battery_bar_style";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_ANIMATE = "statusbar_battery_bar_animate";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_CHARGING_COLOR =
                 "statusbar_battery_bar_charging_color";
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_BATTERY_LOW_COLOR =
                 "statusbar_battery_bar_battery_low_color";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_ENABLE_CHARGING_COLOR =
                 "statusbar_battery_bar_enable_charging_color";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_BLEND_COLOR = "statusbar_battery_bar_blend_color";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUSBAR_BATTERY_BAR_BLEND_COLOR_REVERSE =
                 "statusbar_battery_bar_blend_color_reverse";
 
         /**
          * Statusbar logo
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_LOGO = "status_bar_logo";
 
         /**
          * Position of Status bar logo
          * 0 - Left (default)
          * 1 - Right
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_LOGO_POSITION = "status_bar_logo_position";
 
         /**
          * Statusbar logo custom style
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_LOGO_STYLE = "status_bar_logo_style";
 
         /**
          * Statusbar logo custom color
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_LOGO_COLOR = "status_bar_logo_color";
 
         /**
          * Statusbar logo custom color picker
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_LOGO_COLOR_PICKER = "status_bar_logo_color_picker";
 
         /**
          * Statusbar logo custom img
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_LOGO_CUSTOM_IMAGE_URI = "status_bar_logo_custom_image_uri";
 
         /**
          * Whether to use the custom status bar header or not
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CUSTOM_HEADER = "status_bar_custom_header";
 
         /**
          * Whether to apply a shadow on top of the header image
          * value is the alpha value of the shadow image is 0 -> no shadow -> 255 black
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CUSTOM_HEADER_SHADOW = "status_bar_custom_header_shadow";
 
         /**
          * header image package to use for daylight header - package name - null if default
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_DAYLIGHT_HEADER_PACK = "status_bar_daylight_header_pack";
 
         /**
          * Current active provider - available currently "static" "daylight"
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CUSTOM_HEADER_PROVIDER = "status_bar_custom_header_provider";
 
         /**
          * Manual override picture to use
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CUSTOM_HEADER_IMAGE = "status_bar_custom_header_image";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String STATUS_BAR_FILE_HEADER_IMAGE = "status_bar_file_header_image";
 
         /**
          * Header height
-         * @hide
          */
+        @Hide
         public static final String STATUS_BAR_CUSTOM_HEADER_HEIGHT = "status_bar_custom_header_height";
 
         /**
          * Whether edge light is enabled
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_ENABLED = "edge_light_enabled";
 
         /**
          * Color mode of edge light
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_COLOR_MODE = "edge_light_color_mode";
 
         /**
          * Custom color (hex value) for edge light
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_CUSTOM_COLOR = "edge_light_custom_color";
 
         /**
          * Pulse count for edge light
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_PULSE_COUNT = "edge_light_pulse_count";
 
         /**
          * Stroke width for edge light
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_STROKE_WIDTH = "edge_light_stroke_width";
 
         /**
          * Edge light style
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_STYLE = "edge_light_style";
 
         /** 
          * Edge light glow spread
-         * @hide 
         */
+        @Hide
         public static final String EDGE_LIGHT_SPREAD = "edge_light_spread";
 
         /**
          * Edge light glow intensity
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_INTENSITY = "edge_light_intensity";
 
         /**
          * Edge light animation effect type
-         * @hide
          */
+        @Hide
         public static final String EDGE_LIGHT_ANIMATION_EFFECT = "edge_light_animation_effect";
 
         /**
          * Use doubletap as doze pulse triggers
-         * @hide
          */
+        @Hide
         public static final String DOZE_TRIGGER_DOUBLETAP = "doze_trigger_doubletap";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCKSCREEN_WEATHER_ENABLED = "lockscreen_weather_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_SCREEN_NOTIFICATIONS_ANCHOR_POSITION =
                 "lock_screen_notifications_anchor_position";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCKSCREEN_WEATHER_LOCATION = "lockscreen_weather_location";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCKSCREEN_WEATHER_TEXT = "lockscreen_weather_text";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCKSCREEN_WEATHER_WIND_INFO = "lockscreen_weather_wind_info";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCKSCREEN_WEATHER_HUMIDITY_INFO = "lockscreen_weather_humidity_info";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_ANIMATION_ENABLED = "charging_animation_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_ANIMATION_STYLE = "charging_animation_style";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_RIPPLE_OPACITY = "charging_ripple_opacity";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_GLOW_INTENSITY = "charging_glow_intensity";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_ARC_COUNT = "charging_arc_count";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_COLOR_MODE = "charging_color_mode";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_SHOW_ON_AOD = "charging_show_on_aod";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String CHARGING_SHOW_ON_LOCKSCREEN = "charging_show_on_lockscreen";
 
         /**
          * Lock Glymps - Dynamic lock screen wallpaper feature
-         * @hide
          */
+        @Hide
         public static final String LOCK_GLYMPS_ENABLED = "lock_glymps_enabled";
 
         /**
          * Lock Glymps wallpaper source (0=Random, 1=Custom URLs)
-         * @hide
          */
+        @Hide
         public static final String LOCK_GLYMPS_SOURCE = "lock_glymps_source";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_GLYMPS_WIFI_ONLY = "lock_glymps_wifi_only";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_GLYMPS_CACHE_SIZE = "lock_glymps_cache_size";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_GLYMPS_CUSTOM_URLS = "lock_glymps_custom_urls";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_GLYMPS_CHANGE_ON = "lock_glymps_change_on";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_GLYMPS_TIMER_INTERVAL = "lock_glymps_timer_interval";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_GLYMPS_WALLPAPER_TARGET = "lock_glymps_wallpaper_target";
 
         /**
          * Whether to show daily/weekly data usage in the QS footer.
-         * @hide
          */
+        @Hide
         public static final String QS_SHOW_DATA_USAGE = "qs_show_data_usage";
 
         /**
          * Persist setting for showing either daily or weekly data usage in the QS footer.
-         * @hide
          */
+        @Hide
         public static final String QS_SHOW_DATA_USAGE_WINDOW = "qs_show_data_usage_window";
 
         /**
          * Whether to show rotation suggestion
-         * @hide
          */
+        @Hide
         @Readable
         public static final String ENABLE_ROTATION_BUTTON = "enable_rotation_button";
 
         /**
          * Whether wallpaper zoom effects are enabled. Defaults to 1 (enabled).
-         * @hide
          */
+        @Hide
         @Readable
         public static final String WALLPAPER_ZOOM_ENABLED = "wallpaper_zoom_enabled";
 
@@ -7936,8 +7843,8 @@ public final class Settings {
 
         /**
          * Enable/Disable fingerprint lockout
-         * @hide
          */
+        @Hide
         public static final String FINGERPRINT_LOCKOUT = "fingerprint_lockout";
 
         /**
@@ -9770,20 +9677,20 @@ public final class Settings {
 
         /**
          * Determines the width and height of the LockPatternView widget
-         * @hide
          */
+        @Hide
         public static final String LOCK_PATTERN_SIZE = "lock_pattern_size";
 
         /**
          * Whether lock pattern will show dots (0 = false, 1 = true)
-         * @hide
          */
+        @Hide
         public static final String LOCK_DOTS_VISIBLE = "lock_pattern_dotsvisible";
 
         /**
          * Whether lockscreen error pattern is visible (0 = false, 1 = true)
-         * @hide
          */
+        @Hide
         public static final String LOCK_SHOW_ERROR_PATH = "lock_pattern_show_error_path";
 
         /**
@@ -12479,9 +12386,7 @@ public final class Settings {
         public static final String LOCK_SCREEN_NOTIFICATION_MINIMALISM =
                 "lock_screen_notification_minimalism";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_SCREEN_STACKED_NOTIFICATIONS =
                 "lock_screen_stacked_notifications";
 
@@ -12489,14 +12394,12 @@ public final class Settings {
          * Whether compact lock screen notifications use the Moto design: up to seven app icons in
          * separate circles, where tapping an icon previews the notifications of that app. Only
          * applies when {@link #LOCK_SCREEN_NOTIFICATION_MINIMALISM} is enabled.
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_MOTO_COMPACT_NOTIFICATIONS =
                 "lock_screen_moto_compact_notifications";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_SCREEN_NOTIFICATIONS_BOTTOM_ANCHORED =
                 "lock_screen_notifications_bottom_anchored";
 
@@ -13149,8 +13052,6 @@ public final class Settings {
          * Timeout to be used to automatically disconnect the configured remote
          * {@link android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService}
          * session. A value of -1 represents to never unbind.
-         *
-         * @hide
          */
         @Hide
         public static final String ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS =
@@ -13264,8 +13165,8 @@ public final class Settings {
 
         /**
          * Control display engine mode.
-         * @hide
          */
+        @Hide
         public static final String DISPLAY_ENGINE_MODE = "display_engine_mode";
 
         /**
@@ -14387,265 +14288,239 @@ public final class Settings {
 
         /**
          * Per-apps device spoofing
-         * @hide
          */
+        @Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF = "per_apps_device_spoof";
 
         /**
          * Custom device spoof profiles for per-app spoofing
-         * @hide
          */
+        @Hide
         @Readable
         public static final String CUSTOM_SPOOF_PROFILES = "custom_spoof_profiles";
 
-        /**
-         * @hide
-         */
+        @Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF_ENABLED = "per_apps_device_spoof_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF_CACHE = "per_apps_device_spoof_cache";
 
         /**
          * Whether to use PixelProps spoof for google apps
-         * @hide
          */
+        @Hide
         @Readable
         public static final String PI_PP_SPOOF = "pi_pp_spoof";
 
         /**
          * Whether to use Tensor spoof for google apps
-         * @hide
          */
+        @Hide
         @Readable
         public static final String PI_TENSOR_SPOOF = "pi_tensor_spoof";
 
         /**
          * Wall-clock deadline (epoch millis) for a timed Tensor spoof session, or 0 when the
          * spoof stays on until it is switched off.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String PI_TENSOR_SPOOF_EXPIRES_AT = "pi_tensor_spoof_expires_at";
 
         /**
          * Whether to use PIF spoof for Play store
-         * @hide
          */
+        @Hide
         @Readable
         public static final String PI_VENDING_SPOOF = "pi_vending_spoof";
 
         /**
          * Whether to use spoof for photos
-         * @hide
          */
+        @Hide
         @Readable
         public static final String PI_PHOTOS_SPOOF = "pi_photos_spoof";
 
         /**
          * Whether to use spoof for snapchat
-         * @hide
          */
+        @Hide
         @Readable
         public static final String PI_SNAPCHAT_SPOOF = "pi_snapchat_spoof";
 
         /**
          * Whether to show privacy indicator for location
-         * @hide
          */
+        @Hide
         public static final String ENABLE_LOCATION_PRIVACY_INDICATOR = "enable_location_privacy_indicator";
 
         /**
          * Whether to show privacy indicator for camera
-         * @hide
          */
+        @Hide
         public static final String ENABLE_CAMERA_PRIVACY_INDICATOR = "enable_camera_privacy_indicator";
 
         /**
          * Whether to show privacy indicator for media projection
-         * @hide
          */
+        @Hide
         public static final String ENABLE_PROJECTION_PRIVACY_INDICATOR = "enable_projection_privacy_indicator";
 
         /**
          * Whether to show ambient instead of waking for the tap gesture
-         * @hide
          */
+        @Hide
         public static final String DOZE_TAP_GESTURE_AMBIENT = "doze_tap_gesture_ambient";
 
         /**
          * Whether to show ambient instead of waking for the pickup gesture
          * Do note quick pickup (device sensor) is already configured to do that
-         * @hide
          */
+        @Hide
         public static final String DOZE_PICK_UP_GESTURE_AMBIENT = "doze_pick_up_gesture_ambient";
 
         /**
          * Whether to pulse ambient on new music tracks
-         * @hide
          */
+        @Hide
         public static final String PULSE_ON_NEW_TRACKS = "pulse_on_new_tracks";
 
         /**
          * Control whether the process CPU info meter should be shown.
-         * @hide
          */
+        @Hide
         public static final String SHOW_CPU_OVERLAY = "show_cpu_overlay";
 
         /**
          * Control whether the process FPS info meter should be shown.
-         * @hide
          */
+        @Hide
         public static final String SHOW_FPS_OVERLAY = "show_fps_overlay";
 
         /**
          * Whether to show or hide the arrow for back gesture
-         * @hide
          */
+        @Hide
         public static final String BACK_GESTURE_ARROW = "back_gesture_arrow";
 
         /**
          * Whether or not to vibrate when back gesture is used
-         * @hide
          */
+        @Hide
         public static final String BACK_GESTURE_HAPTIC = "back_gesture_haptic";
 
         /**
          * Whether to allow swipe down on lockscreen to view Quick Panel
-         * @hide
          */
+        @Hide
         public static final String ENABLE_LOCKSCREEN_QUICK_SETTINGS = "enable_lockscreen_quick_settings";
 
         /**
          * Pulse lockscreen music visualizer
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_PULSE_ENABLED = "lockscreen_pulse_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_BAR_COUNT = "pulse_bar_count";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_ROUNDED_BARS = "pulse_rounded_bars";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_COLOR = "pulse_color";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_RENDERER = "pulse_renderer";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_SHOW_ON_AMBIENT = "pulse_show_on_ambient";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_SHOW_ON_MEDIA_PLAYER = "media_player_pulse_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_HEIGHT_MULTIPLIER = "pulse_height_multiplier";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_CUSTOM_COLOR = "pulse_custom_color";
 
-        /**
-         * @hide
-         */
+        @Hide
 	public static final String PULSE_BASS_HAPTICS = "pulse_bass_haptics";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String PULSE_CAPTURE_MODE = "pulse_capture_mode";
 
         /**
          * Whether to enable Smart Pixels
-         * @hide
          */
+        @Hide
         public static final String SMART_PIXEL_FILTER_ENABLED = "smart_pixel_filter_enabled";
 
         /**
          * Smart Pixels percentage
-         * @hide
          */
+        @Hide
         public static final String SMART_PIXEL_FILTER_PERCENT = "smart_pixel_filter_percent";
 
         /**
          * Whether to use system accent color for lock screen clock text
-         * @hide
          */
+        @Hide
         public static final String CLOCK_TEXT_ACCENT_COLOR = "clock_text_accent_color";
 
         /**
          * Lock screen clock text opacity (0-100)
-         * @hide
          */
+        @Hide
         public static final String CLOCK_TEXT_OPACITY = "clock_text_opacity";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_STYLE = "lock_screen_custom_clock_style";
 
         /**
          * Whether to use default, system accent or custom color for lock screen clock text
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_COLOR_MODE = "lock_screen_custom_clock_color_mode";
 
         /**
          * Custom color for lock screen clock text
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_CUSTOM_COLOR = "lock_screen_custom_clock_custom_color";
 
         /**
          * Lock screen clock text opacity (0-100)
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_OPACITY = "lock_screen_custom_clock_opacity";
 
         /**
          * Adjust top margin for custom clock
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_MARGIN_TOP = "lock_screen_custom_clock_margin_top";
 
         /**
          * Custom clock size
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_SIZE = "lock_screen_custom_clock_size_scale";
 
         /**
          * Custom clock animation
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_AOD_ANIM = "lock_screen_custom_clock_aod_anim";
 
         /**
          * Custom clock animation
-         * @hide
          */
+        @Hide
         public static final String LOCK_SCREEN_CUSTOM_CLOCK_ALBUM_ART_COLOR = "lock_screen_custom_clock_album_art_color";
 
         /**
@@ -14923,8 +14798,8 @@ public final class Settings {
          * Tethering.java
          * packages/modules/Connectivity/Tethering/src/com/android/networkstack/tethering/
          * UpstreamNetworkMonitor.java
-         * @hide
          */
+        @Hide
         public static final String TETHERING_ALLOW_VPN_UPSTREAMS = "tethering_allow_vpn_upstreams";
 
         /**
@@ -15077,20 +14952,20 @@ public final class Settings {
 
         /**
          * Whether to vibrate for the dt2w gesture
-         * @hide
          */
+        @Hide
         public static final String DOZE_DOUBLE_TAP_GESTURE_VIBRATE = "doze_double_tap_gesture_vibrate";
 
         /**
          * Whether to vibrate for the tap gesture
-         * @hide
          */
+        @Hide
         public static final String DOZE_TAP_GESTURE_VIBRATE = "doze_tap_gesture_vibrate";
 
         /**
          * Whether to vibrate for the pickup gesture
-         * @hide
          */
+        @Hide
         public static final String DOZE_PICK_UP_GESTURE_VIBRATE = "doze_pick_up_gesture_vibrate";
 
         /**
@@ -15098,32 +14973,30 @@ public final class Settings {
          * when a VPN is connected
          * <p>
          * Set to 1 for true and 0 for false. Default 0.
-         *
-         * @hide
          */
+        @Hide
         public static final String VPN_ENFORCE_DNS = "vpn_enforce_dns";
 
         /**
          * A setting used to store the last mode of {@link #PRIVATE_DNS_MODE}
          * used for {@link #VPN_ENFORCE_DNS}
          * Not for backup!
-         *
-         * @hide
          */
+        @Hide
         public static final String VPN_ENFORCE_DNS_STORE = "vpn_enforce_dns_store";
 
         /**
          * Whether to show QS without unlocks
-         * @hide
          */
+        @Hide
         @Readable
         public static final String QSTILE_REQUIRES_UNLOCKING = "qstile_requires_unlocking";
 
         /**
          * Whether to show an overlay in the bottom corner of the screen on copying stuff
          * into the clipboard.
-         * @hide
          */
+        @Hide
         public static final String SHOW_CLIPBOARD_OVERLAY = "show_clipboard_overlay";
 
 
@@ -15539,32 +15412,22 @@ public final class Settings {
         public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
                 "desktop-effects-camera-framing";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SPOOF_PIF_CONFIG = "spoof_pif_config";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SPOOF_GAMEPROPS_CONFIG = "spoof_gameprops_config";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SPOOF_TRICKYSTORE_TARGET = "spoof_trickystore_target";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SPOOF_TRICKYSTORE_KEYBOX = "spoof_trickystore_keybox";
 
-        /** @hide */
+        @Hide
         public static final String SPOOF_DUCK_RKP_ENABLED = "spoof_duck_rkp_enabled";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
         
         /**
@@ -15573,9 +15436,8 @@ public final class Settings {
          *    <li> 0 = disabled </li>
          *    <li> 1 = enabled </li>
          * </ul>
-         *
-         * @hide
          */
+        @Hide
         @Readable
         public static final String STATUS_BAR_SHOW_LYRIC = "status_bar_show_lyric";
     }
@@ -19213,22 +19075,22 @@ public final class Settings {
          * Use FORCE_LTE_CA_1 for SIM slot 1 (second SIM)
          * 
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @Hide
         public static final String FORCE_LTE_CA = "force_lte_ca";
 
         /**
          * Force LTE Carrier Aggregation for SIM slot 0
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @Hide
         public static final String FORCE_LTE_CA_0 = "force_lte_ca_0";
 
         /**
          * Force LTE Carrier Aggregation for SIM slot 1
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @Hide
         public static final String FORCE_LTE_CA_1 = "force_lte_ca_1";
 
         /**
@@ -20742,16 +20604,15 @@ public final class Settings {
 
         /**
          * A list of uids that are allowed to use restricted networks.
-         *
-         * @hide
          */
+        @Hide
         public static final String UIDS_ALLOWED_ON_RESTRICTED_NETWORKS =
                 "uids_allowed_on_restricted_networks";
 
         /**
          * Whether refresh rate should be switched to 60Hz on power save mode.
-         * @hide
          */
+        @Hide
         public static final String LOW_POWER_REFRESH_RATE = "low_power_rr_switch";
 
         /**
@@ -21873,15 +21734,15 @@ public final class Settings {
 
 	/**
          * Control whether FLAG_SECURE is ignored for all windows.
-         * @hide
          */
+	@Hide
         @Readable
         public static final String WINDOW_IGNORE_SECURE = "window_ignore_secure";
 
         /**
          * Control whether application downgrade is allowed.
-         * @hide
          */
+        @Hide
         public static final String PM_DOWNGRADE_ALLOWED = "pm_downgrade_allowed";
 
         /**
@@ -21992,16 +21853,14 @@ public final class Settings {
 
         /**
          * Whether Evolution X should block screenshot detection.
-         * 
-         * @hide
          */
+        @Hide
         public static final String EVOLUTION_WINDOW_BLOCK_SCREENSHOT_DETECTION = "window_block_screenshot_detection";
 
         /**
          * Whether Evolution X should block screen recording detection.
-         * 
-         * @hide
          */
+        @Hide
         public static final String EVOLUTION_WINDOW_BLOCK_SCREENRECORD_DETECTION = "window_block_screenrecord_detection";
 
         /**
@@ -24196,9 +24055,7 @@ public final class Settings {
         public static final String ACTION_VOLUME =
                 "android.settings.panel.action.VOLUME";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String ACTION_APP_VOLUME =
                 "android.settings.panel.action.APP_VOLUME";
     }

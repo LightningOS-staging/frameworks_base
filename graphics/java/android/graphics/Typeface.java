@@ -1455,13 +1455,13 @@ public class Typeface {
         mCleaner.run();
     }
 
-    /** @hide */
+    @Hide
     public static Typeface getOverrideTypeface(@NonNull String familyName) {
         Typeface tf = FontController.getOverrideTypeface(familyName);
         return tf == null ? getSystemDefaultTypeface(familyName) : tf;
     }
 
-    /** @hide */
+    @Hide
     public static Typeface getSystemDefaultTypeface(@NonNull String familyName) {
         Typeface tf = sSystemFontMap.get(familyName);
         return tf == null ? Typeface.DEFAULT : tf;
@@ -1749,12 +1749,12 @@ public class Typeface {
                 Arrays.asList(tf, Typeface.SERIF, Typeface.MONOSPACE));
     }
 
-    /** @hide */
+    @Hide
     public static String getFontName() {
         return sFontName;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static void setSystemFontMap(Map<String, Typeface> systemFontMap,
             List<String> genericFamilyMap) {

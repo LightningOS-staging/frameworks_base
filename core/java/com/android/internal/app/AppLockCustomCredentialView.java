@@ -5,6 +5,7 @@
 
 package com.android.internal.app;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -35,9 +36,8 @@ import java.util.List;
 
 /**
  * Full-screen Monet-themed authentication view for App Lock supporting PIN, Password, and Pattern verification.
- *
- * @hide
  */
+@Hide
 public class AppLockCustomCredentialView extends FrameLayout {
 
     public interface OnUnlockListener {
