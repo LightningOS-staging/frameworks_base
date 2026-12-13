@@ -20,6 +20,7 @@
 
 package com.android.internal.util.lightning;
 
+import android.annotation.Hide;
 import android.app.ActivityTaskManager;
 import android.app.ActivityThread;
 import android.app.Application;
@@ -57,9 +58,7 @@ import java.util.regex.Matcher;
 
 import sun.misc.Unsafe;
 
-/**
- * @hide
- */
+@Hide
 public final class PixelPropsUtils {
 
     private static final String PACKAGE_ARCORE = "com.google.ar.core";
