@@ -16,6 +16,7 @@
 
 package com.android.internal.util.lightning;
 
+import android.annotation.Hide;
 import android.content.res.Resources;
 import android.os.SystemProperties;
 import android.provider.Settings;
@@ -28,9 +29,7 @@ import java.util.Set;
 
 import com.android.internal.util.ArrayUtils;
 
-/**
- * @hide
- */
+@Hide
 public final class DeviceConfigUtils {
 
     private static final String TAG = DeviceConfigUtils.class.getSimpleName();

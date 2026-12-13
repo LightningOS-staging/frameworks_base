@@ -8,6 +8,7 @@ package com.android.internal.util.lightning;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
 import android.app.IActivityTaskManager;
@@ -19,9 +20,8 @@ import android.util.Log;
 
 /**
  * TaskStackListener that ignores freeform / mini-window focuses change
- *
- * @hide
  */
+@Hide
 public abstract class FullscreenTaskStackChangeListener extends TaskStackListener {
 
     private static final String DEFAULT_TAG = "FullscreenTaskStackChangeListener";
