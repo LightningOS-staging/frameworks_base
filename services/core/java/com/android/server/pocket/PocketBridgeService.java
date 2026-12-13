@@ -15,6 +15,7 @@
  */
 package com.android.server.pocket;
 
+import android.annotation.Hide;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 
@@ -40,8 +41,8 @@ import static android.provider.Settings.System.POCKET_JUDGE;
  * It maintains the pocket state by binding to the pocket service.
  *
  * @author Chris Lahaye
- * @hide
  */
+@Hide
 public class PocketBridgeService extends SystemService {
 
     private static final String TAG = PocketBridgeService.class.getSimpleName();
