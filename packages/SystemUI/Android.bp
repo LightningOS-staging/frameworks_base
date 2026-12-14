@@ -468,7 +468,12 @@ java_defaults {
     use_resource_processor: true,
     resource_dirs: [],
     libs: [
+        "SettingsLibCollapsingToolbarBaseActivity",
+        "SettingsLibDisplayUtils",
+        "SettingsLibSettingsTheme",
+        "androidx.fragment_fragment",
         "keepanno-annotations",
+        "org.lineageos.platform.internal",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
