@@ -49,11 +49,14 @@ import android.widget.FrameLayout;
 
 import com.android.systemui.Dependency;
 import com.android.systemui.media.MediaViewController;
+import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.phone.ScrimController;
 import com.android.systemui.statusbar.phone.ScrimState;
+import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.tuner.TunerService;
 import com.android.systemui.res.R;
 
+import dagger.Lazy;
 
 public class WallpaperDepthUtils {
 
@@ -76,7 +79,8 @@ public class WallpaperDepthUtils {
     private FrameLayout mLockScreenSubject;
 
     private final Context mContext;
-    private final ScrimController mScrimController;
+    private final Lazy<ScrimController> mScrimController;
+    private final KeyguardStateController mKeyguardStateController;
     private final TunerService mTunerService;
     private final SpatialEffectController mSpatialEffectController;
 
@@ -102,9 +106,11 @@ public class WallpaperDepthUtils {
     private int mFadeCurvePercent = DEFAULT_FADE_CURVE_PERCENT;
     private int mBottomInsetDp = DEFAULT_BOTTOM_INSET_DP;
 
-    private WallpaperDepthUtils(Context context, ScrimController scrimController) {
+    private WallpaperDepthUtils(Context context, Lazy<ScrimController> scrimController,
+            KeyguardStateController keyguardStateController) {
         mContext = context.getApplicationContext();
         mScrimController = scrimController;
+        mKeyguardStateController = keyguardStateController;
         mTunerService = Dependency.get(TunerService.class);
         mSpatialEffectController = new SpatialEffectController(mContext);
         mTunerService.addTunable(mTunable, WALLPAPER_DEPTH_KEY,
@@ -212,9 +218,11 @@ public class WallpaperDepthUtils {
     }
 
     public static WallpaperDepthUtils getInstance(
-            Context context, ScrimController scrimController) {
+            Context context, Lazy<ScrimController> scrimController,
+            KeyguardStateController keyguardStateController) {
         if (instance == null) {
-            instance = new WallpaperDepthUtils(context, scrimController);
+            instance = new WallpaperDepthUtils(
+                    context, scrimController, keyguardStateController);
         }
         return instance;
     }
@@ -469,7 +477,10 @@ public class WallpaperDepthUtils {
     }
 
     private boolean canShowDepthWallpaper() {
-        ScrimState currentState = mScrimController.getState();
+        boolean onKeyguard = SceneContainerFlag.isEnabled()
+                ? mKeyguardStateController.isShowing()
+                        && !mKeyguardStateController.isOccluded()
+                : mScrimController.get().getState() == ScrimState.KEYGUARD;
         MediaViewController mediaViewController =
                 MediaViewController.getOrNull();
         boolean albumArtVisible = mediaViewController != null
@@ -482,7 +493,7 @@ public class WallpaperDepthUtils {
                 && !mGlanceableHubShowing
                 && !mDynamicBarExpanded
                 && !mUnlocking
-                && currentState == ScrimState.KEYGUARD
+                && onKeyguard
                 && !isLandscape()
                 && !albumArtVisible;
     }

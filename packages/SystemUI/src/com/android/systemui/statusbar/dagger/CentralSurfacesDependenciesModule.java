@@ -279,7 +279,9 @@ public interface CentralSurfacesDependenciesModule {
         @SysUISingleton
         static WallpaperDepthUtils provideWallpaperDepthUtils(
             Context context,
-            Lazy<ScrimController> scrimControllerLazy) {
-        return WallpaperDepthUtils.getInstance(context, scrimControllerLazy.get());
+            Lazy<ScrimController> scrimControllerLazy,
+            KeyguardStateController keyguardStateController) {
+        return WallpaperDepthUtils.getInstance(
+                context, scrimControllerLazy, keyguardStateController);
     }
 }
