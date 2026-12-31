@@ -1,4 +1,7 @@
 /*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ *
  * Copyright (C) 2014 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -89,6 +92,7 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
 
     private static final String TAG = "SystemUIService";
     private static final boolean DEBUG = false;
+    private static final long FONT_RESTART_DELAY_MILLIS = 2000;
 
     private BootCompleteCacheImpl mBootCompleteCache;
 
@@ -98,6 +102,8 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
     private final AtomicReference<CoreStartable[]> mServices = new AtomicReference<>();
     private final AtomicBoolean mServicesStarted = new AtomicBoolean(false);
     private ApplicationContextAvailableCallback mContextAvailableCallback;
+    private final Runnable mRestartForFont = this::restartIfFontChanged;
+    private String mBodyFont;
     private SysUIComponent mSysUIComponent;
     private SystemUIInitializer mInitializer;
     private ProcessWrapper mProcessWrapper;
@@ -133,6 +139,7 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
     @Override
     public void onCreate() {
         super.onCreate();
+        mBodyFont = getString(com.android.internal.R.string.config_bodyFontFamily);
         Log.v(TAG, "SystemUIApplication created.");
         // This line is used to setup Dagger's dependency injection and should be kept at the
         // top of this method.
@@ -541,6 +548,9 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
 
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        Handler main = getMainThreadHandler();
+        main.removeCallbacks(mRestartForFont);
+        main.postDelayed(mRestartForFont, FONT_RESTART_DELAY_MILLIS);
         if (mServicesStarted.get()) {
             ConfigurationForwarder configForwarder = mSysUIComponent.getConfigurationForwarder();
             if (Trace.isEnabled()) {
@@ -550,6 +560,14 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
             }
             configForwarder.onConfigurationChanged(newConfig);
             Trace.endSection();
+        }
+    }
+
+    private void restartIfFontChanged() {
+        String font = getString(com.android.internal.R.string.config_bodyFontFamily);
+        if (mBodyFont != null && !mBodyFont.equals(font)) {
+            Log.i(TAG, "System font changed, restarting");
+            Process.killProcess(Process.myPid());
         }
     }
 
