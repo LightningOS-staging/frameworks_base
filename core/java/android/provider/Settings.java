@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2006 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -6981,6 +6982,12 @@ public final class Settings {
         @Hide
         public static final String SCREEN_OFF_ANIMATION = "screen_off_animation";
 
+        /**
+         * Defines how the app behind the lock screen enters on unlock
+         */
+        @Hide
+        public static final String UNLOCK_ANIMATION = "lightning_unlock_animation";
+
         @Hide
         public static final String WIFI_STANDARD_ICON = "wifi_standard_icon";
 
@@ -7289,6 +7296,9 @@ public final class Settings {
 
         @Hide
         public static final String UDFPS_ANIM_STYLE = "udfps_anim_style";
+
+        @Hide
+        public static final String UDFPS_TOUCH_EFFECT = "udfps_touch_effect";
 
         @Hide
         public static final String UDFPS_ICON = "udfps_icon";
@@ -15108,6 +15118,9 @@ public final class Settings {
          */
         @Hide
         public static final String SHOW_CLIPBOARD_OVERLAY = "show_clipboard_overlay";
+
+        @Hide
+        public static final String LIGHTNING_ISLAND_TARGET = "lightning_island_target";
 
 
 

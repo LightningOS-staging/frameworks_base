@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.keyguard.shared.model
 
@@ -47,6 +51,9 @@ data class KeyguardSurfaceBehindModel(
 
     /** Velocity with which to start the Y-translation spring animation. */
     val startVelocity: Float = 0f,
+
+    /** Entry effect chosen by the user, 0 keeps the platform one. */
+    val style: Int = 0,
 ) {
     fun willAnimateAlpha(): Boolean {
         return animateFromAlpha != alpha

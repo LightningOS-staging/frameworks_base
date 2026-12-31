@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.keyguard.ui.binder
 
@@ -56,6 +60,15 @@ private const val START_SCALE_FACTOR = 0.95f
  */
 private const val SCALE_PIVOT_Y = 0.66f
 
+private const val STYLE_DEFAULT = 0
+private const val STYLE_ZOOM = 1
+private const val STYLE_POP = 2
+private const val STYLE_RISE = 3
+private const val STYLE_DROP = 4
+private const val STYLE_SLIDE = 5
+private const val STYLE_SPIN = 6
+private const val STYLE_UNFOLD = 7
+
 /** Damping ratio to use for animations resulting from touch gesture fling animation. */
 private const val TOUCH_FLING_DAMPING_RATIO = 0.992f
 
@@ -98,6 +111,7 @@ constructor(
      */
     private var animatingFromTranslationY: Float = Float.NaN
     private var animatedTranslationY = FloatValueHolder()
+    private var animatingStyle = STYLE_DEFAULT
     private val translateYSpring =
         SpringAnimation(animatedTranslationY).apply {
             spring = defaultSpring
@@ -202,10 +216,16 @@ constructor(
                 translateYSpring.setStartVelocity(
                     max(FASTEST_SWIPE_VELOCITY, viewParams.startVelocity)
                 )
+                animatingStyle = viewParams.style
                 translateYSpring.setSpring(
                     defaultSpring.apply {
+                        stiffness = if (animatingStyle == STYLE_DEFAULT) 675f else 300f
                         dampingRatio =
-                            if (viewParams.startVelocity > 0f) TOUCH_FLING_DAMPING_RATIO else 1f
+                            when {
+                                animatingStyle != STYLE_DEFAULT -> 0.7f
+                                viewParams.startVelocity > 0f -> TOUCH_FLING_DAMPING_RATIO
+                                else -> 1f
+                            }
                     }
                 )
             }
@@ -255,13 +275,24 @@ constructor(
                         viewParams.alpha
                     }
 
-                matrix.setScale(
-                    scaleFactor,
-                    scaleFactor,
-                    surface.endState.bounds.width() / 2f,
-                    surface.endState.bounds.height() * SCALE_PIVOT_Y,
-                )
-                matrix.postTranslate(translationX, translationY)
+                if (animatingStyle == STYLE_DEFAULT) {
+                    matrix.setScale(
+                        scaleFactor,
+                        scaleFactor,
+                        surface.endState.bounds.width() / 2f,
+                        surface.endState.bounds.height() * SCALE_PIVOT_Y,
+                    )
+                    matrix.postTranslate(translationX, translationY)
+                } else {
+                    var progress = 1f - (baseTranslationY / animatingFromTranslationY)
+                    if (!progress.isFinite()) progress = 1f
+                    setEntryMatrix(
+                        progress,
+                        surface.endState.bounds.width().toFloat(),
+                        surface.endState.bounds.height().toFloat(),
+                    )
+                    matrix.postTranslate(translationX, surface.endState.bounds.top.toFloat())
+                }
 
                 if (
                     keyguardViewController.viewRootImpl.view?.visibility != View.VISIBLE &&
@@ -284,5 +315,26 @@ constructor(
                 }
             }
         }
+    }
+
+    private fun setEntryMatrix(progress: Float, width: Float, height: Float) {
+        val left = 1f - progress
+        matrix.reset()
+        when (animatingStyle) {
+            STYLE_ZOOM -> setCenteredScale(1f + 0.2f * left, width, height)
+            STYLE_POP -> setCenteredScale(1f - 0.4f * left, width, height)
+            STYLE_RISE -> matrix.setTranslate(0f, height * 0.45f * left)
+            STYLE_DROP -> matrix.setTranslate(0f, -height * 0.45f * left)
+            STYLE_SLIDE -> matrix.setTranslate(width * left, 0f)
+            STYLE_SPIN -> {
+                setCenteredScale(1f - 0.4f * left, width, height)
+                matrix.postRotate(-20f * left, width / 2f, height / 2f)
+            }
+            STYLE_UNFOLD -> matrix.setScale(1f, 1f - 0.8f * left, width / 2f, height / 2f)
+        }
+    }
+
+    private fun setCenteredScale(scale: Float, width: Float, height: Float) {
+        matrix.setScale(scale, scale, width / 2f, height / 2f)
     }
 }

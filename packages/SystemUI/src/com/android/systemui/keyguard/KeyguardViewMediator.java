@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.keyguard;
 
@@ -3187,6 +3191,13 @@ public class KeyguardViewMediator implements CoreStartable,
                                 USER_PRESENT_INTENT_OPTIONS);
                     }
                     mLockPatternUtils.userPresent(currentUserId);
+                    if (Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                            "lightning_daily_unlock", 0, currentUserId) == 1) {
+                        mContext.sendBroadcastAsUser(
+                                new Intent("com.android.wallpaper.lightning.UNLOCKED")
+                                        .setPackage("com.android.wallpaper"),
+                                currentUser);
+                    }
                 });
             } else {
                 mBootSendUserPresent = true;

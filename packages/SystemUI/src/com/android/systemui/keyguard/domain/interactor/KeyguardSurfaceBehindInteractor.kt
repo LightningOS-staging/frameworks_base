@@ -13,10 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.keyguard.domain.interactor
 
 import android.content.Context
+import android.os.UserHandle
+import android.provider.Settings
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.data.repository.KeyguardSurfaceBehindRepository
 import com.android.systemui.keyguard.shared.model.Edge
@@ -70,6 +76,13 @@ constructor(
             ) { transitioningToGone, isOnGone, notifAnimationRunning ->
                 // If we're in transition to GONE, special unlock animation params apply.
                 if (transitioningToGone) {
+                    val style =
+                        Settings.System.getIntForUser(
+                            context.contentResolver,
+                            Settings.System.UNLOCK_ANIMATION,
+                            0,
+                            UserHandle.USER_CURRENT,
+                        )
                     if (notifAnimationRunning) {
                         // If the notification launch animation is running, leave the alpha at 0f.
                         // The ActivityLaunchAnimator will morph it from the notification at the
@@ -77,7 +90,8 @@ constructor(
                         return@combine KeyguardSurfaceBehindModel(alpha = 0f)
                     } else if (
                         !repository.isKeyguardSurfaceBehindAnimationEnabled ||
-                        inWindowLauncherUnlockAnimationInteractor.get().isLauncherUnderneath()
+                        (style == 0 &&
+                            inWindowLauncherUnlockAnimationInteractor.get().isLauncherUnderneath())
                     ) {
                         // If the surface behind animation is disabled in config, or if Launcher is
                         // underneath (which handles its own in-window animation), just make the
@@ -94,6 +108,7 @@ constructor(
                             translationY = 0f,
                             startVelocity =
                                 swipeToDismissInteractor.dismissFling.value?.velocity ?: 0f,
+                            style = style,
                         )
                     }
                 }
