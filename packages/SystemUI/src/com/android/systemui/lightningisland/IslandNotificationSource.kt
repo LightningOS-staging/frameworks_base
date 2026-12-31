@@ -12,6 +12,8 @@ import android.app.Person
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
@@ -23,6 +25,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer as WidgetChronometer
 import android.widget.FrameLayout
+import androidx.core.graphics.drawable.toBitmap
 import com.android.internal.statusbar.IStatusBarService
 import com.android.internal.statusbar.NotificationVisibility
 import com.android.systemui.dagger.SysUISingleton
@@ -60,12 +63,13 @@ constructor(
 ) {
     private val notifications = linkedMapOf<String, NotificationEntry>()
 
-    var shownKeys: Set<String> = emptySet()
+    var shown: Map<IslandType, StatusBarNotification> = emptyMap()
         private set
 
     private val claimed = mutableSetOf<String>()
     private var cardKey: String? = null
     private var replying = false
+    private var paused = false
 
     private val dismissCard = Runnable {
         cardKey = null
@@ -83,14 +87,16 @@ constructor(
     }
 
     fun start() {
-        state.holdCard = {
-            handler.removeCallbacks(dismissCard)
-            if (!replying) handler.postDelayed(dismissCard, HELD_CARD_MILLIS)
-        }
+        state.holdCard = { scheduleDismiss(HELD_CARD_MILLIS) }
         state.holdReply = { held ->
             replying = held
-            handler.removeCallbacks(dismissCard)
-            if (!held) handler.postDelayed(dismissCard, HELD_CARD_MILLIS)
+            scheduleDismiss(HELD_CARD_MILLIS)
+        }
+        state.pauseCard = { pause ->
+            if (paused != pause) {
+                paused = pause
+                scheduleDismiss(CARD_MILLIS)
+            }
         }
         protection.registerSensitiveStateListener {
             removeCard()
@@ -137,8 +143,7 @@ constructor(
         cardKey = entry.key
         state.hidden.remove(IslandType.NOTIFICATION)
         state.set(IslandType.NOTIFICATION, card(entry))
-        handler.removeCallbacks(dismissCard)
-        handler.postDelayed(dismissCard, CARD_MILLIS)
+        scheduleDismiss(CARD_MILLIS)
         return true
     }
 
@@ -151,6 +156,17 @@ constructor(
 
     fun ringingScreen(key: String): PendingIntent? =
         notifications[key]?.sbn?.notification?.fullScreenIntent
+
+    private fun scheduleDismiss(millis: Long) {
+        handler.removeCallbacks(dismissCard)
+        if (cardKey != null && !replying && !paused) handler.postDelayed(dismissCard, millis)
+    }
+
+    private fun bitmap(icon: Icon?): Bitmap? =
+        icon
+            ?.loadDrawable(context)
+            ?.takeIf { it.intrinsicWidth > 0 && it.intrinsicHeight > 0 }
+            ?.toBitmap()
 
     private fun removeCard() {
         handler.removeCallbacks(dismissCard)
@@ -180,6 +196,7 @@ constructor(
             dismiss = dismisser(entry),
             open = open?.run,
             icon = notification.smallIcon?.loadDrawable(context),
+            art = if (redacted) null else bitmap(notification.getLargeIcon()),
             title = if (redacted) app else extras.getCharSequence(Notification.EXTRA_TITLE) ?: app,
             subtitle =
                 if (redacted) context.getString(R.string.lightning_island_hidden)
@@ -289,7 +306,13 @@ constructor(
                 it.sbn.notification.category == Notification.CATEGORY_NAVIGATION
             }
         val timer = visible.lastOrNull { it !== call && it !== navigation }
-        shownKeys = setOfNotNull(call?.key, navigation?.key, timer?.key)
+        shown =
+            listOfNotNull(
+                    call?.let { IslandType.CALL to it.sbn },
+                    navigation?.let { IslandType.NAVIGATION to it.sbn },
+                    timer?.let { IslandType.TIMER to it.sbn },
+                )
+                .toMap()
         state.set(IslandType.CALL, call?.let { call(it.sbn, redacted(it)) })
         state.set(IslandType.NAVIGATION, navigation?.let { navigation(it.sbn, redacted(it)) })
         state.set(IslandType.TIMER, timer?.let { timer(it.sbn, redacted(it)) })
@@ -316,7 +339,8 @@ constructor(
             }
         }
         val timed =
-            category == Notification.CATEGORY_ALARM ||
+            extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN) ||
+                category == Notification.CATEGORY_ALARM ||
                 category == Notification.CATEGORY_STOPWATCH ||
                 category == Notification.CATEGORY_CALL
         if (!timed || !extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)) return null
@@ -421,6 +445,7 @@ constructor(
             packageName = sbn.packageName,
             open = opener(notification),
             icon = context.getDrawable(R.drawable.ic_call),
+            art = if (hidden) null else bitmap(person?.icon ?: notification.getLargeIcon()),
             title = title,
             subtitle = text,
             actions = actions,

@@ -22,6 +22,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -44,7 +45,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-private const val WINDOW_HEIGHT_DP = 360
+private const val WINDOW_HEIGHT_DP = 440
 
 @SysUISingleton
 class LightningIslandController
@@ -70,10 +71,12 @@ constructor(
     private val vpnSource: IslandVpnSource,
     private val hotspotSource: IslandHotspotSource,
     private val bluetoothSource: IslandBluetoothSource,
+    private val progressSource: IslandProgressSource,
 ) : CoreStartable {
 
     private var prefs by mutableStateOf(LightningIslandPrefs())
     private var expanded by mutableStateOf(false)
+    private var visible by mutableStateOf(true)
     private var shadeExpanded = false
     private var root: LightningIslandRootView? = null
     private var target: String? = null
@@ -164,6 +167,7 @@ constructor(
         vpnSource.start()
         hotspotSource.start()
         bluetoothSource.start()
+        progressSource.start()
         update()
     }
 
@@ -219,6 +223,7 @@ constructor(
                     keyguardStateController.isPrimaryBouncerShowing)
         val blocked = shadeExpanded || statusBarStateController.isDozing || lockedOut
         if (blocked) expanded = false
+        visible = !blocked
         root?.visibility = if (blocked) View.GONE else View.VISIBLE
         handOffCall()
     }
@@ -259,20 +264,22 @@ constructor(
         view.addView(
             ComposeView(context).apply {
                 setContent {
-                    PlatformTheme {
-                        LightningIsland(
-                            state = state,
-                            prefs = prefs,
-                            expanded = expanded,
-                            onExpandedChange = { expanded = it },
-                            onOpenShade = {
-                                expanded = false
-                                shadeController.animateExpandShade()
-                            },
-                            onReplying = ::setReplying,
-                            onTargetChange = ::publishTarget,
-                            onTouchRect = view::setTouchRect,
-                        )
+                    CompositionLocalProvider(LocalIslandShown provides visible) {
+                        PlatformTheme {
+                            LightningIsland(
+                                state = state,
+                                prefs = prefs,
+                                expanded = expanded,
+                                onExpandedChange = { expanded = it },
+                                onOpenShade = {
+                                    expanded = false
+                                    shadeController.animateExpandShade()
+                                },
+                                onReplying = ::setReplying,
+                                onTargetChange = ::publishTarget,
+                                onTouchRect = view::setTouchRect,
+                            )
+                        }
                     }
                 }
             }

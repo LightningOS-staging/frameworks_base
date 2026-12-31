@@ -212,7 +212,7 @@ fun Modifier.islandContent(style: IslandContentStyle, index: Int): Modifier {
     if (style == IslandContentStyle.NONE) return this
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(if (style == IslandContentStyle.CASCADE) 120L + index * 110L else 150L)
+        delay(120L + index * 90L)
         progress.animateTo(1f, tween(340, easing = SoftEasing))
     }
     val remaining = 1f - progress.value

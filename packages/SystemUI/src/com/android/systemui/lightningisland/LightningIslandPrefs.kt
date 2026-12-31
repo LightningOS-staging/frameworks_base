@@ -23,12 +23,16 @@ data class LightningIslandPrefs(
     val reply: Boolean = true,
     val dismiss: Boolean = true,
     val lockScreen: Boolean = true,
+    val material: Int = 0,
+    val chargingStyle: IslandChargingStyle = IslandChargingStyle.RING,
     val tap: IslandGesture = IslandGesture.TOGGLE,
     val longPress: IslandGesture = IslandGesture.OPEN,
-    val swipeUp: IslandGesture = IslandGesture.NONE,
+    val swipeUp: IslandGesture = IslandGesture.HIDE,
     val swipeSide: IslandGesture = IslandGesture.SWITCH,
 ) {
     companion object {
+        const val CHARGING_STYLE = "lightning_island_charging_style"
+        const val MATERIAL = "lightning_island_material"
         const val ENABLED = "lightning_island_enabled"
         const val OPEN_STYLE = "lightning_island_open_style"
         const val CLOSE_STYLE = "lightning_island_close_style"
@@ -48,6 +52,8 @@ data class LightningIslandPrefs(
 
         val keys =
             listOf(
+                CHARGING_STYLE,
+                MATERIAL,
                 LOCK_SCREEN,
                 DISMISS,
                 REPLY,
@@ -89,9 +95,14 @@ data class LightningIslandPrefs(
                 reply = int(REPLY, 1) != 0,
                 dismiss = int(DISMISS, 1) != 0,
                 lockScreen = int(LOCK_SCREEN, 1) != 0,
+                material = int(MATERIAL, 0),
+                chargingStyle =
+                    IslandChargingStyle.entries.getOrElse(int(CHARGING_STYLE, 0)) {
+                        IslandChargingStyle.RING
+                    },
                 tap = gesture(TAP, IslandGesture.TOGGLE),
                 longPress = gesture(LONG_PRESS, IslandGesture.OPEN),
-                swipeUp = gesture(SWIPE_UP, IslandGesture.NONE),
+                swipeUp = gesture(SWIPE_UP, IslandGesture.HIDE),
                 swipeSide = gesture(SWIPE_SIDE, IslandGesture.SWITCH),
             )
         }

@@ -16,24 +16,27 @@ class LightningIslandChipsRefiner
 constructor(
     private val context: Context,
     private val notificationSource: IslandNotificationSource,
+    private val progressSource: IslandProgressSource,
 ) : OngoingActivityChipsRefiner {
     override fun transform(
         input: MultipleOngoingActivityChipsModel
     ): MultipleOngoingActivityChipsModel {
         val prefs = LightningIslandPrefs.read(context.contentResolver)
         if (!prefs.enabled) return input
+        val shown = notificationSource.shown.filterKeys { it in prefs.types }.values
+        val keys = shown.map { it.key }.toSet()
+        val packages = shown.map { it.packageName }.toSet()
+        val progress =
+            if (IslandType.PROGRESS in prefs.types) progressSource.shownKeys else emptySet()
         fun shownInIsland(chip: OngoingActivityChipModel.Active): Boolean {
             if (chip.key == "ScreenRecord") return IslandType.RECORDING in prefs.types
-            val key = chip.key.removePrefix("callChip-")
-            return key in notificationSource.shownKeys && prefs.types.containsAll(NOTIFICATION_TYPES)
+            return chip.key in progress ||
+                chip.key.removePrefix("callChip-") in keys ||
+                chip.managingPackageName in packages
         }
         return input.copy(
             active = input.active.filterNot(::shownInIsland),
             overflow = input.overflow.filterNot(::shownInIsland),
         )
-    }
-
-    private companion object {
-        val NOTIFICATION_TYPES = setOf(IslandType.CALL, IslandType.NAVIGATION, IslandType.TIMER)
     }
 }
