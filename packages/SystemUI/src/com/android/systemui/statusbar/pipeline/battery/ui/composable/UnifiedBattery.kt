@@ -13,17 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.pipeline.battery.ui.composable
 
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -35,11 +45,14 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
@@ -55,13 +68,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirstOrNull
+import com.android.internal.util.lightning.BatteryStyles
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
-import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryFrame
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
@@ -95,6 +110,7 @@ fun UnifiedBattery(
     isDarkProvider: () -> IsAreaDark,
     modifier: Modifier = Modifier,
     showProtection: Boolean = false,
+    percentBeside: Boolean = false,
 ) {
     var bounds by remember { mutableStateOf(Rect()) }
 
@@ -112,7 +128,13 @@ fun UnifiedBattery(
         levelProvider = { viewModel.level },
         showLevelProvider = { viewModel.isBatteryPercentInsideIconSettingEnabled },
         isFullProvider = { viewModel.isFull },
-        glyphsProvider = { viewModel.glyphList },
+        glyphsProvider = {
+            if (percentBeside && BatteryStyles.isStyle(viewModel.batteryIconStyle)) {
+                emptyList()
+            } else {
+                viewModel.glyphList
+            }
+        },
         colorsProvider = colorProvider,
         modifier =
             modifier.sysuiResTag(BatteryViewModel.TEST_TAG).onLayoutRectChanged {
@@ -138,6 +160,20 @@ fun BatteryLayout(
     contentDescription: String = "",
     showProtection: Boolean = false,
 ) {
+    val style = iconStyleProvider()
+    if (BatteryStyles.isStyle(style)) {
+        StyledBattery(
+            style = style,
+            attribution = attribution,
+            levelProvider = levelProvider,
+            showPercent = glyphsProvider().isNotEmpty(),
+            colorsProvider = colorsProvider,
+            modifier = modifier,
+            contentDescription = contentDescription,
+        )
+        return
+    }
+
     Layout(
         content = {
             val iconStyle = iconStyleProvider()
@@ -191,6 +227,69 @@ fun BatteryLayout(
         // [Offscreen] Enables the BlendMode.Clear usage for the battery attribution
         modifier = modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
     )
+}
+
+@Composable
+private fun StyledBattery(
+    style: Int,
+    attribution: BatteryGlyph?,
+    levelProvider: () -> Int?,
+    showPercent: Boolean,
+    colorsProvider: () -> BatteryColors,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "",
+) {
+    Row(
+        modifier = modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (attribution != null) {
+            BatteryAttribution(
+                attr = attribution,
+                colorsProvider = colorsProvider,
+                modifier =
+                    Modifier.fillMaxHeight(0.8f)
+                        .aspectRatio(
+                            attribution.width / attribution.height,
+                            matchHeightConstraintsFirst = true,
+                        ),
+            )
+        }
+        Canvas(
+            modifier =
+                Modifier.fillMaxHeight()
+                    .aspectRatio(
+                        BatteryStyles.aspectRatio(style),
+                        matchHeightConstraintsFirst = true,
+                    ),
+            contentDescription = contentDescription,
+        ) {
+            val level = levelProvider() ?: 0
+            val color = colorsProvider().fill.toArgb()
+            drawIntoCanvas {
+                BatteryStyles.draw(
+                    it.nativeCanvas,
+                    style,
+                    level,
+                    color,
+                    size.width,
+                    size.height,
+                    showPercent,
+                )
+            }
+        }
+        if (showPercent && !BatteryStyles.showsNumber(style, true)) {
+            levelProvider()?.let {
+                BasicText(
+                    text = it.toString(),
+                    color = { colorsProvider().attribution },
+                    style = BatteryViewModel.getStatusBarBatteryTextStyle(),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
 }
 
 class BatteryMeasurePolicy : MeasurePolicy {
