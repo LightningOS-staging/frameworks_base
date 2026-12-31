@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.doze;
 
@@ -46,6 +50,7 @@ import com.android.internal.logging.UiEvent;
 import com.android.internal.logging.UiEventLogger;
 import com.android.systemui.biometrics.AuthController;
 import com.android.systemui.broadcast.BroadcastDispatcher;
+import com.android.systemui.charging.ChargingAnimationViewController;
 import com.android.systemui.dock.DockManager;
 import com.android.systemui.doze.DozeMachine.State;
 import com.android.systemui.doze.dagger.DozeScope;
@@ -342,6 +347,9 @@ public class DozeTriggers implements DozeMachine.Part {
                     // In pocket, drop event.
                     mDozeLog.traceSensorEventDropped(pulseReason, "prox reporting near");
                     return;
+                }
+                if (isDoubleTap) {
+                    ChargingAnimationViewController.onSensorDoubleTap();
                 }
                 if (isDoubleTap || isTap) {
                     mDozeHost.onSlpiTap(screenX, screenY);

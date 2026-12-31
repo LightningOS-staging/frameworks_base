@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.scene.ui.view
 
@@ -23,11 +27,13 @@ import android.util.AttributeSet
 import android.util.Pair
 import android.view.DisplayCutout
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import androidx.core.view.updateMargins
 import com.android.systemui.Flags
+import com.android.systemui.charging.ChargingAnimationViewController
 import com.android.systemui.compose.ComposeInitializer
 import com.android.systemui.res.R
 import kotlin.coroutines.CoroutineContext
@@ -47,6 +53,11 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
 
     fun setWindowRootViewKeyEventHandler(wrvkeh: WindowRootViewKeyEventHandler) {
         windowRootViewKeyEventHandler = wrvkeh
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        ChargingAnimationViewController.onScreenTouch(ev)
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onAttachedToWindow() {

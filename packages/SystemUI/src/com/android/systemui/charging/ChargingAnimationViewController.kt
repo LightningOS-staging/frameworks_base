@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.android.systemui.charging
 
 import android.content.BroadcastReceiver
@@ -21,9 +25,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.util.Log
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.widget.FrameLayout
 import com.android.settingslib.Utils
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.res.R
 import com.android.systemui.util.ScrimUtils
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -90,6 +97,23 @@ constructor(
     }
 
     fun getChargingView(): FrameLayout = chargingView
+
+    private val tapDetector =
+        GestureDetector(
+            context,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onDoubleTap(e: MotionEvent): Boolean {
+                    dismiss()
+                    return false
+                }
+            },
+        )
+
+    private fun dismiss() {
+        if (!chargingView.visible) return
+        shouldShowAnimation = false
+        updateVisibility()
+    }
 
     private fun observeSettings() {
         settingsJob?.cancel()
@@ -159,6 +183,7 @@ constructor(
         
         batteryLevel = (level * 100 / scale).coerceIn(0, 100)
         chargingView.batteryLevel = batteryLevel
+        chargingView.watts = maxChargingWatts(intent)
         
         if (!wasChargingBefore && isCharging) {
             wasCharging = false
@@ -173,6 +198,16 @@ constructor(
         } else if (isCharging && shouldShowAnimation) {
             updateVisibility()
         }
+    }
+
+    private fun maxChargingWatts(intent: Intent): Int {
+        val current = intent.getIntExtra(BatteryManager.EXTRA_MAX_CHARGING_CURRENT, 0)
+        var voltage = intent.getIntExtra(BatteryManager.EXTRA_MAX_CHARGING_VOLTAGE, 0)
+        if (current <= 0) return 0
+        if (voltage <= 0) voltage = DEFAULT_CHARGING_MICRO_VOLTS
+        val watts = ((current / 1000L) * (voltage / 1000L) / 1_000_000L).toInt()
+        val limit = context.resources.getInteger(R.integer.config_maxShownChargingWatts)
+        return if (watts <= limit) watts else 0
     }
 
     private fun updateVisibility() {
@@ -276,10 +311,21 @@ constructor(
 
     companion object {
         private const val TAG = "ChargingAnimViewController"
+        private const val DEFAULT_CHARGING_MICRO_VOLTS = 5_000_000
         
         @Volatile
         private var INSTANCE: ChargingAnimationViewController? = null
         
+        @JvmStatic
+        fun onScreenTouch(event: MotionEvent) {
+            INSTANCE?.tapDetector?.onTouchEvent(event)
+        }
+
+        @JvmStatic
+        fun onSensorDoubleTap() {
+            INSTANCE?.dismiss()
+        }
+
         @JvmStatic
         fun get(context: Context): ChargingAnimationViewController {
             return INSTANCE ?: throw IllegalStateException(
