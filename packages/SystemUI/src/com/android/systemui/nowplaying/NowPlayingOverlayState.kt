@@ -35,6 +35,9 @@ data class NowPlayingMediaState(
     val outputDeviceName: String = "",
     val albumArt: Bitmap? = null,
     val seekBarStyle: MediaSeekBarStyle = MediaSeekBarStyle.DEFAULT,
+    val previousLyric: String = "",
+    val lyric: String = "",
+    val nextLyric: String = "",
 )
 
 object NowPlayingOverlayState {

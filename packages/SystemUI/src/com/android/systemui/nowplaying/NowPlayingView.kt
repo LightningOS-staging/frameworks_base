@@ -12,6 +12,8 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
  */
 package com.android.systemui.nowplaying
 
@@ -32,6 +34,9 @@ import android.text.TextUtils
 import android.util.Log
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
+import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.systemui.common.ui.view.BackgroundBlurAlphaSync
+import kotlinx.coroutines.DisposableHandle
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.isVisible
@@ -201,6 +206,34 @@ class NowPlayingView(context: Context) : FrameLayout(context) {
     private var needsMarquee: Boolean = false
     private var cachedMaxWidth: Float = 0f
     private var cachedWidth: Int = 0
+    private val card: NowPlayingCard by lazy {
+        NowPlayingCard(
+            resources.displayMetrics.density,
+            ContextCompat.getDrawable(context, R.drawable.ic_music_note_24dp)?.mutate(),
+        )
+    }
+
+    private var backdrop: BackgroundBlurDrawable? = null
+    private val backdropSync = BackgroundBlurAlphaSync(this) { backdrop }
+    private var backdropHandle: DisposableHandle? = null
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        val density = resources.displayMetrics.density
+        backdrop =
+            viewRootImpl?.createBackgroundBlurDrawable()?.apply {
+                setBlurRadius((34 * density).toInt())
+                setCornerRadius(33 * density)
+            }
+        backdropHandle = backdropSync.start()
+    }
+
+    var alwaysOn: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private var contentLeft: Float = 0f
     private var contentTop: Float = 0f
     private var contentRight: Float = 0f
@@ -455,6 +488,9 @@ class NowPlayingView(context: Context) : FrameLayout(context) {
     }
 
     override fun onDetachedFromWindow() {
+        backdropHandle?.dispose()
+        backdropHandle = null
+        backdrop = null
         super.onDetachedFromWindow()
         
         fadeAnimator?.cancel()
@@ -492,7 +528,7 @@ class NowPlayingView(context: Context) : FrameLayout(context) {
         } else if (useCompactStyle) {
             drawCompactStyleWithMarquee(canvas, centerX, yPosition, cachedMaxWidth)
         } else {
-            drawNormalStyle(canvas, centerX, yPosition, cachedMaxWidth)
+            drawCardStyle(canvas)
         }
     }
 
@@ -641,88 +677,25 @@ class NowPlayingView(context: Context) : FrameLayout(context) {
         contentBottom = yPosition + (textH * 0.3f)
     }
 
-    private fun drawNormalStyle(canvas: Canvas, centerX: Float, yPosition: Float, maxWidth: Float) {
-        var currentY = yPosition
-        
-        val iconToDraw = when (iconStyle) {
-            ICON_STYLE_APP -> appIconBitmap
-            ICON_STYLE_MUSIC -> defaultIconTintedBitmap
-            else -> null
-        }
-        
-        if (iconToDraw != null) {
-            val iconX = centerX - (iconSize / 2f)
-            val iconY = currentY - iconSize - iconPaddingNormal
-            canvas.drawBitmap(iconToDraw, iconX, iconY, null)
-        }
-        
-        val trackWidth = trackPaint.measureText(trackTitle)
-        needsMarquee = trackWidth > maxWidth
-        
-        canvas.save()
-        try {
-            if (needsMarquee) {
-                val gapWidth = trackPaint.measureText(" ") * MARQUEE_GAP_MULTIPLIER
-                val totalWidth = trackWidth + gapWidth
-                
-                canvas.clipRect(centerX - maxWidth/2f, 0f, centerX + maxWidth/2f, height.toFloat())
-                
-                val offset1 = centerX - maxWidth/2f - marqueeOffset
-                val offset2 = offset1 + totalWidth
-                
-                compactPaint.textSize = trackPaint.textSize
-                compactPaint.color = trackPaint.color
-                compactPaint.typeface = trackPaint.typeface
-                
-                canvas.drawText(trackTitle, offset1, currentY, compactPaint)
-                canvas.drawText(trackTitle, offset2, currentY, compactPaint)
-                
-                if (visible && marqueeAnimator?.isRunning != true && isAttachedToWindow) {
-                    marqueeStartRunnable?.let { mainHandler.removeCallbacks(it) }
-                    marqueeStartRunnable = Runnable {
-                        if (isAttachedToWindow) {
-                            startMarqueeAnimation()
-                        }
-                        marqueeStartRunnable = null
-                    }
-                    mainHandler.postDelayed(marqueeStartRunnable!!, MARQUEE_DELAY_MS)
-                }
-            } else {
-                stopMarquee()
-                val truncatedTrack = TextUtils.ellipsize(
-                    trackTitle,
-                    trackPaint,
-                    maxWidth,
-                    TextUtils.TruncateAt.END
-                ).toString()
-                
-                canvas.drawText(truncatedTrack, centerX, currentY, trackPaint)
+    private fun drawCardStyle(canvas: Canvas) {
+        stopMarquee()
+        if (alwaysOn) {
+            card.drawAlwaysOn(
+                canvas, width, height, trackTitle, artistName, trackPaint, artistPaint,
+            )
+        } else {
+            card.draw(
+                canvas, width, height, verticalPosition, trackTitle, artistName, trackPaint,
+                artistPaint, backdrop,
+            )
+            if (NowPlayingOverlayState.state.value.isPlaying && isShown) {
+                postInvalidateOnAnimation()
             }
-        } finally {
-            canvas.restore()
         }
-
-        if (artistName.isNotEmpty()) {
-            val truncatedArtist = TextUtils.ellipsize(
-                artistName,
-                artistPaint,
-                maxWidth,
-                TextUtils.TruncateAt.END
-            ).toString()
-            
-            val artistY = currentY + trackPaint.textSize + titleArtistGap
-            canvas.drawText(truncatedArtist, centerX, artistY, artistPaint)
-        }
-
-        val halfW = (maxWidth / 2f).coerceAtLeast(trackPaint.measureText(trackTitle) / 2f)
-        val bottomY = if (artistName.isNotEmpty())
-            currentY + trackPaint.textSize + titleArtistGap + artistPaint.textSize
-        else
-            currentY + trackPaint.textSize
-        contentLeft = centerX - halfW
-        contentRight = centerX + halfW
-        contentTop = yPosition - (if (iconStyle != ICON_STYLE_DISABLED) iconSize + iconPaddingNormal else 0f)
-        contentBottom = bottomY
+        contentLeft = card.bounds.left
+        contentTop = card.bounds.top
+        contentRight = card.bounds.right
+        contentBottom = card.bounds.bottom
     }
 
     fun updateTextSize(trackSize: Float, artistSize: Float) {

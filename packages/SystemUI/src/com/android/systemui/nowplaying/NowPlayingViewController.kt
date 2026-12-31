@@ -74,18 +74,27 @@ constructor(
             nowPlayingView.prevLyric = prevLine ?: ""
             nowPlayingView.currentLyric = currentLine ?: ""
             nowPlayingView.nextLyric = nextLine ?: ""
+            publishLyrics(prevLine ?: "", currentLine ?: "", nextLine ?: "")
         }
 
         override fun onPlainLyricsAvailable(plainLyrics: String) {
             nowPlayingView.prevLyric = ""
             nowPlayingView.currentLyric = plainLyrics
             nowPlayingView.nextLyric = ""
+            publishLyrics("", plainLyrics, "")
         }
 
         override fun onLyricsCleared() {
             nowPlayingView.prevLyric = ""
             nowPlayingView.currentLyric = ""
             nowPlayingView.nextLyric = ""
+            publishLyrics("", "", "")
+        }
+    }
+
+    private fun publishLyrics(previous: String, current: String, next: String) {
+        NowPlayingOverlayState.update {
+            copy(previousLyric = previous, lyric = current, nextLyric = next)
         }
     }
 
@@ -364,6 +373,7 @@ constructor(
                 packageName = currentPackageName,
             )
         }
+        nowPlayingView.invalidate()
         updateState()
     }
 
@@ -481,6 +491,7 @@ constructor(
 
     override fun onDozingChanged(dozing: Boolean) {
         isDozing = dozing
+        nowPlayingView.alwaysOn = dozing
         updateState()
     }
 
