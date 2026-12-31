@@ -11,6 +11,10 @@
  * KIND, either express or implied. See the License for the specific language governing
  * permissions and limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.settingslib.graph;
 
@@ -176,6 +180,13 @@ public class SignalDrawable extends DrawableWrapper {
         } else {
             mHandler.removeCallbacks(mChangeDot);
         }
+    }
+
+    public void reload() {
+        if (!newStatusBarIcons()) return;
+        setDrawable(mContext.getDrawable(mCurrentDrawableResId));
+        setTintList(ColorStateList.valueOf(mForegroundPaint.getColor()));
+        invalidateSelf();
     }
 
     @Override

@@ -13,13 +13,16 @@
   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   See the License for the specific language governing permissions and
   limitations under the License.
+
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
   -->
 
 <resources>
     <dimen name="app_preference_padding_start">20dp</dimen>
     <dimen name="app_icon_min_width">52dp</dimen>
     <dimen name="settingslib_preferred_minimum_touch_target">48dp</dimen>
-    <dimen name="settingslib_dialogCornerRadius">28dp</dimen>
+    <dimen name="settingslib_dialogCornerRadius">@*android:dimen/config_dialogCornerRadius</dimen>
 
     <!-- Left padding of the preference -->
     <dimen name="settingslib_listPreferredItemPaddingStart">24dp</dimen>
