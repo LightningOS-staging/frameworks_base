@@ -13,6 +13,10 @@
   See the License for the specific language governing permissions and
   limitations under the License.
   -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_height="wrap_content"
@@ -34,7 +38,8 @@
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
             android:layout_marginTop="@dimen/dialog_inter_element_margin"
-            android:textAlignment="viewStart"
+            android:gravity="center_horizontal"
+            android:textAlignment="center"
             android:visibility="gone" />
 
         <include layout="@layout/keep_data_option_layout" />

@@ -14,30 +14,66 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/app_snippet"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
+    android:gravity="center_horizontal"
     android:layout_marginTop="@dimen/app_snippet_layout_vertical_margin"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:visibility="gone">
 
-    <ImageView
-        android:id="@+id/app_icon"
-        android:layout_width="@dimen/app_snippet_icon_dimen"
-        android:layout_height="@dimen/app_snippet_icon_dimen"
-        android:layout_marginEnd="@dimen/app_icon_margin"
-        android:layout_marginVertical="@dimen/app_icon_margin" />
+    <FrameLayout
+        android:layout_width="@dimen/sheet_halo_size"
+        android:layout_height="@dimen/sheet_halo_size">
+
+        <ImageView
+            android:id="@+id/app_halo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/sheet_cookie"
+            android:tint="@color/primaryContainerColor"
+            android:importantForAccessibility="no"/>
+
+        <ImageView
+            android:id="@+id/app_icon"
+            android:layout_width="@dimen/app_snippet_icon_dimen"
+            android:layout_height="@dimen/app_snippet_icon_dimen"
+            android:layout_gravity="center" />
+
+        <com.android.packageinstaller.v2.ui.CookieProgressBar
+            android:id="@+id/indeterminate_progress_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:minHeight="@dimen/sheet_halo_size"
+            android:maxHeight="@dimen/sheet_halo_size"
+            android:indeterminate="true"
+            android:visibility="gone"/>
+
+        <com.android.packageinstaller.v2.ui.CookieProgressBar
+            android:id="@+id/progress_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:minHeight="@dimen/sheet_halo_size"
+            android:maxHeight="@dimen/sheet_halo_size"
+            android:max="100"
+            android:visibility="gone"/>
+    </FrameLayout>
 
     <TextView
         android:id="@+id/app_label"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:textAlignment="viewStart"
+        android:layout_marginTop="10dp"
+        android:gravity="center_horizontal"
         style="?attr/textAppearanceInstallerAppLabel"/>
 
 </LinearLayout>

@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller.v2.ui
 
 import android.content.Intent
@@ -70,4 +75,6 @@ interface InstallActionListener {
      * so that future installation requests from this source are automatically approved.
      */
     fun onAlwaysAllowInstallForUnknownSource()
+
+    fun uninstallPackage(packageName: String)
 }

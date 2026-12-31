@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller.v2.ui
 
 import android.app.AppOpsManager
@@ -453,6 +458,14 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         if (intent != null && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
             startActivity(intent)
         }
+    }
+
+    override fun uninstallPackage(packageName: String) {
+        startActivity(
+            Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null))
+                .setPackage(this.packageName)
+        )
+        setResult(RESULT_FIRST_USER, null, true)
     }
 
     override fun sendManageAppsIntent() {

@@ -13,39 +13,32 @@
   See the License for the specific language governing permissions and
   limitations under the License.
   -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/keep_data_layout"
     android:layout_height="wrap_content"
     android:layout_width="match_parent"
-    android:layout_marginTop="8dp"
-    android:paddingTop="8dp"
+    android:layout_marginTop="16dp"
+    android:padding="14dp"
+    android:background="@drawable/sheet_card"
+    android:tag="surface"
     android:clickable="true"
     android:focusable="true"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
     android:visibility="gone" >
 
-    <FrameLayout
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_gravity="center_vertical">
-
-        <CheckBox
-            android:id="@+id/keep_data_checkbox"
-            android:layout_height="wrap_content"
-            android:layout_width="wrap_content"
-            android:layout_gravity="center"
-            android:clickable="false"
-            android:focusable="false" />
-
-    </FrameLayout>
-
     <LinearLayout
         android:layout_height="wrap_content"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
-        android:layout_marginStart="@dimen/dialog_inter_element_vertical_margin">
+        android:layout_marginEnd="@dimen/dialog_inter_element_vertical_margin">
 
         <TextView
             style="?attr/textAppearanceInstallerKeepDataHeading"
@@ -59,4 +52,12 @@
             android:layout_height="wrap_content"
             android:layout_width="match_parent" />
     </LinearLayout>
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/keep_data_checkbox"
+        android:theme="@style/ThemeOverlay.PackageInstaller.Sheet.Colors"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:clickable="false"
+        android:focusable="false" />
 </LinearLayout>

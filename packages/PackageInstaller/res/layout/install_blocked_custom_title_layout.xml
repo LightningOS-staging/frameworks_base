@@ -14,25 +14,43 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center"
-    android:orientation="vertical"
-    android:paddingTop="@dimen/alert_dialog_inner_padding">
+    android:orientation="vertical">
 
-    <ImageView
-        android:layout_width="@dimen/lock_icon_dimen"
-        android:layout_height="@dimen/lock_icon_dimen"
-        android:src="@drawable/lock_24px"/>
+    <FrameLayout
+        android:layout_width="@dimen/sheet_halo_size"
+        android:layout_height="@dimen/sheet_halo_size">
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/sheet_cookie"
+            android:tint="@color/errorContainerColor"
+            android:importantForAccessibility="no"/>
+
+        <ImageView
+            android:layout_width="@dimen/lock_icon_dimen"
+            android:layout_height="@dimen/lock_icon_dimen"
+            android:layout_gravity="center"
+            android:src="@drawable/lock_24px"
+            android:tint="@color/onErrorContainerColor"
+            android:importantForAccessibility="no"/>
+    </FrameLayout>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:text="@string/title_install_failed_blocked"
         style="?attr/textAppearanceInstallerTitle"/>
 

@@ -14,6 +14,10 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 <resources>
 
     <style name="TextAppearance.PackageInstaller.Title" parent="@android:style/TextAppearance.DeviceDefault.Headline">
@@ -129,7 +133,9 @@
         <item name="android:textAllCaps">false</item>
     </style>
 
-    <style name="TextAppearance.PackageInstaller.Material.AppLabel" parent="@style/TextAppearance.PackageInstaller.TitleMedium">
+    <style name="TextAppearance.PackageInstaller.Material.AppLabel" parent="@style/TextAppearance.PackageInstaller.HeadlineSmall">
+        <item name="android:textSize">27sp</item>
+        <item name="android:textFontWeight">700</item>
         <item name="android:textColor">@color/onSurfaceColor</item>
     </style>
 
@@ -159,5 +165,54 @@
         <item name="indicatorColor">@color/primaryColor</item>
         <item name="trackColor">@color/outlineVariantColor</item>
         <item name="trackCornerRadius">4dp</item>
+    </style>
+
+    <style name="TextAppearance.PackageInstaller.Sheet.Title" parent="@style/TextAppearance.PackageInstaller.TitleMedium">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">@color/onSurfaceColor</item>
+    </style>
+
+    <style name="Widget.PackageInstaller.Sheet.Button" parent="@style/Widget.Material3.Button">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.PackageInstaller.TitleMedium</item>
+        <item name="android:textColor">@color/onPrimaryColor</item>
+        <item name="backgroundTint">@color/primaryColor</item>
+        <item name="cornerRadius">32dp</item>
+    </style>
+
+    <style name="Widget.PackageInstaller.Sheet.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:background">@drawable/sheet_card</item>
+        <item name="android:textAppearance">@style/TextAppearance.PackageInstaller.BodyMedium</item>
+        <item name="android:textColor">@color/onSurfaceColor</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <style name="Widget.PackageInstaller.Sheet.Fact" parent="Widget.PackageInstaller.Sheet.Row">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:layout_marginStart">2dp</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="Widget.PackageInstaller.Sheet.Button.Tonal">
+        <item name="android:textColor">@color/onSecondaryContainerColor</item>
+        <item name="backgroundTint">@color/secondaryContainerColor</item>
     </style>
 </resources>

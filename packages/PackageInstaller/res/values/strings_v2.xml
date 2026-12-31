@@ -14,6 +14,10 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Dialog Titles -->
@@ -266,6 +270,28 @@
 
     <!-- Miscellaneous -->
     <string name="string_cloned_app_label"><xliff:g id="package_label">%1$s</xliff:g> Clone</string>
+    <string name="fact_version">Version</string>
+    <string name="fact_size">Size</string>
+    <string name="fact_source">From</string>
+    <string name="fact_version_change">%1$s \u2192 %2$s</string>
+    <plurals name="permissions_asked">
+        <item quantity="one">Asks for %d permission</item>
+        <item quantity="other">Asks for %d permissions</item>
+    </plurals>
+    <plurals name="permissions_added">
+        <item quantity="one">%d new permission</item>
+        <item quantity="other">%d new permissions</item>
+    </plurals>
+    <string name="title_install_failed_downgrade">This is an older version</string>
+    <string name="message_install_failed_downgrade">A newer version is installed. Going back removes the app and its data.</string>
+    <string name="title_install_failed_signature">Signed by someone else</string>
+    <string name="message_install_failed_signature">This file does not match the installed app, so it may not be the same app. To use it, remove the installed one first. Removing erases its data.</string>
+    <string name="error_code">Error code</string>
+    <string name="error_code_copied">Copied</string>
+    <string name="delete_apk">Delete the APK file</string>
+    <string name="delete_apk_frees">Frees %s</string>
+    <string name="delete_apk_done">APK file deleted</string>
+    <string name="delete_apk_failed">Couldn\'t delete the file</string>
     <!-- Miscellaneous end -->
 
     <!-- Package Installer App V2 Strings section end -->

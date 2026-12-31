@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller.v2.ui;
 
 import android.app.AlertDialog;
@@ -38,7 +43,6 @@ import com.android.packageinstaller.v2.model.PackageUtil;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -99,6 +103,8 @@ public class UiUtil {
             return alertDialog.getButton(whichButton);
         } else if (dialog instanceof androidx.appcompat.app.AlertDialog alertDialog) {
             return alertDialog.getButton(whichButton);
+        } else if (dialog instanceof SheetDialog sheetDialog) {
+            return sheetDialog.getButton(whichButton);
         } else {
             return null;
         }
@@ -189,17 +195,19 @@ public class UiUtil {
             @Nullable DialogInterface.OnClickListener positiveBtnListener,
             @Nullable DialogInterface.OnClickListener negativeBtnListener, int themeResId) {
         if (PackageUtil.isMaterialDesignEnabled(context)) {
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context, themeResId)
-                    .setTitle(title)
-                    .setView(contentView);
+            SheetDialog dialog = new SheetDialog(context);
+            dialog.setTitle(title);
+            dialog.setView(contentView);
             if (positiveBtnText != null) {
-                builder.setPositiveButton(positiveBtnText, positiveBtnListener);
+                dialog.setButton(DialogInterface.BUTTON_POSITIVE, positiveBtnText,
+                        positiveBtnListener);
             }
 
             if (negativeBtnText != null) {
-                builder.setNegativeButton(negativeBtnText, negativeBtnListener);
+                dialog.setButton(DialogInterface.BUTTON_NEGATIVE, negativeBtnText,
+                        negativeBtnListener);
             }
-            return builder.create();
+            return dialog;
         } else {
             AlertDialog.Builder builder = new AlertDialog.Builder(context, themeResId)
                     .setTitle(title)
@@ -223,11 +231,12 @@ public class UiUtil {
             @NonNull View contentView, @StringRes int negativeBtnTextResId,
             @Nullable DialogInterface.OnClickListener negativeBtnListener) {
         if (PackageUtil.isMaterialDesignEnabled(context)) {
-            return new MaterialAlertDialogBuilder(context)
-                    .setCustomTitle(titleView)
-                    .setView(contentView)
-                    .setNegativeButton(negativeBtnTextResId, negativeBtnListener)
-                    .create();
+            SheetDialog dialog = new SheetDialog(context);
+            dialog.setCustomTitle(titleView);
+            dialog.setView(contentView);
+            dialog.setButton(DialogInterface.BUTTON_NEGATIVE,
+                    context.getString(negativeBtnTextResId), negativeBtnListener);
+            return dialog;
         } else {
             return new AlertDialog.Builder(context)
                     .setCustomTitle(titleView)
@@ -271,6 +280,10 @@ public class UiUtil {
         return dialog;
     }
 
+    private static boolean isSheetButton(@NonNull Button button) {
+        return button.getId() == R.id.sheet_positive || button.getId() == R.id.sheet_negative;
+    }
+
     /**
      * Apply the filled button style to the {@code button}.
      *
@@ -278,7 +291,7 @@ public class UiUtil {
      */
     public static void applyFilledButtonStyle(@NonNull Context context,
             @NonNull Button button) {
-        if (!PackageUtil.isMaterialDesignEnabled(context)) {
+        if (!PackageUtil.isMaterialDesignEnabled(context) || isSheetButton(button)) {
             return;
         }
         if (button instanceof MaterialButton materialButton) {
@@ -300,7 +313,7 @@ public class UiUtil {
      */
     public static void applyOutlinedButtonStyle(@NonNull Context context,
             @NonNull Button button) {
-        if (!PackageUtil.isMaterialDesignEnabled(context)) {
+        if (!PackageUtil.isMaterialDesignEnabled(context) || isSheetButton(button)) {
             return;
         }
         if (button instanceof MaterialButton materialButton) {
@@ -324,7 +337,7 @@ public class UiUtil {
      */
     public static void applyTextButtonStyle(@NonNull Context context,
             @NonNull Button button) {
-        if (!PackageUtil.isMaterialDesignEnabled(context)) {
+        if (!PackageUtil.isMaterialDesignEnabled(context) || isSheetButton(button)) {
             return;
         }
         if (button instanceof MaterialButton materialButton) {

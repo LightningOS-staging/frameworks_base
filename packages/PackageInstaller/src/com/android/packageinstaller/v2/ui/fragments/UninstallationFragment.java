@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller.v2.ui.fragments;
 
 import static android.text.format.Formatter.formatFileSize;
@@ -21,11 +26,12 @@ import static android.text.format.Formatter.formatFileSize;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -54,7 +60,7 @@ public class UninstallationFragment extends DialogFragment {
     private ImageView mAppIcon = null;
     private TextView mAppLabelTextView = null;
     private View mAppSnippet = null;
-    private CheckBox mKeepDataCheckbox = null;
+    private CompoundButton mKeepDataCheckbox = null;
     private View mKeepDataLayout = null;
     private TextView mCustomMessageTextView = null;
     private TextView mKeepDataBytesTextView = null;
@@ -201,6 +207,11 @@ public class UninstallationFragment extends DialogFragment {
         if (positiveButton != null) {
             positiveButton.setVisibility(View.VISIBLE);
             positiveButton.setText(uninstallStage.getPositiveButtonResId());
+            if (uninstallStage.getPositiveButtonResId() != R.string.button_archive) {
+                positiveButton.setBackgroundTintList(ColorStateList.valueOf(
+                        requireContext().getColor(R.color.errorColor)));
+                positiveButton.setTextColor(requireContext().getColor(R.color.onErrorColor));
+            }
             positiveButton.setOnClickListener(view -> {
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly

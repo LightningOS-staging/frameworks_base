@@ -14,6 +14,10 @@
    See the License for the specific language governing permissions and
    limitations under the License.
   -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 
 <resources>
     <color name="bigIconColor">#C8CCCE</color>
@@ -26,4 +30,12 @@
     <color name="surfaceContainerHighColor">@android:color/system_surface_container_high_light</color>
     <color name="surfaceBrightColor">@android:color/system_surface_bright_light</color>
     <color name="surfaceContainerLowColor">@android:color/system_surface_container_low_light</color>
+    <color name="surfaceContainerColor">@android:color/system_surface_container_light</color>
+    <color name="primaryContainerColor">@android:color/system_primary_container_light</color>
+    <color name="secondaryContainerColor">@android:color/system_secondary_container_light</color>
+    <color name="onSecondaryContainerColor">@android:color/system_on_secondary_container_light</color>
+    <color name="errorColor">@android:color/system_error_light</color>
+    <color name="onErrorColor">@android:color/system_on_error_light</color>
+    <color name="errorContainerColor">@android:color/system_error_container_light</color>
+    <color name="onErrorContainerColor">@android:color/system_on_error_container_light</color>
 </resources>

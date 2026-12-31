@@ -13,6 +13,10 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
 
 <resources>
     <!-- Header sub settings margin start / end -->
@@ -42,7 +46,8 @@
     <dimen name="wear_permission_review_pref_padding">8dp</dimen>
     <dimen name="wear_permission_review_icon_size">24dp</dimen>
 
-    <dimen name="app_snippet_icon_dimen">40dp</dimen>
+    <dimen name="app_snippet_icon_dimen">72dp</dimen>
+    <dimen name="sheet_halo_size">132dp</dimen>
     <dimen name="three_button_screen_icon_dimen">32dp</dimen>
     <dimen name="app_icon_margin">12dp</dimen>
     <dimen name="lock_icon_dimen">32dp</dimen>

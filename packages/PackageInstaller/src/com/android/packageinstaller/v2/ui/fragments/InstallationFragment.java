@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller.v2.ui.fragments;
 
 import static android.content.pm.PackageInstaller.DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED;
@@ -38,10 +43,15 @@ import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_UNKNOWN_S
 import static com.android.packageinstaller.stats.StatsUtil.PIA_UPDATE_STAGE_VERIFICATION_CONFIRMATION_REQUIRED;
 
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.res.ColorStateList;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -55,9 +65,11 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.text.format.Formatter;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.text.style.URLSpan;
 import android.util.Log;
 import android.view.ContextThemeWrapper;
@@ -68,6 +80,7 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -78,12 +91,14 @@ import androidx.lifecycle.ViewModelProvider;
 import com.android.packageinstaller.R;
 import com.android.packageinstaller.stats.StatsUtil;
 import com.android.packageinstaller.v2.model.InstallAborted;
+import com.android.packageinstaller.v2.model.InstallDetails;
 import com.android.packageinstaller.v2.model.InstallFailed;
 import com.android.packageinstaller.v2.model.InstallInstalling;
 import com.android.packageinstaller.v2.model.InstallStage;
 import com.android.packageinstaller.v2.model.InstallSuccess;
 import com.android.packageinstaller.v2.model.InstallUserActionRequired;
 import com.android.packageinstaller.v2.model.InstallVerificationFailure;
+import com.android.packageinstaller.v2.ui.ApkFile;
 import com.android.packageinstaller.v2.ui.InstallActionListener;
 import com.android.packageinstaller.v2.ui.UiUtil;
 import com.android.packageinstaller.v2.viewmodel.InstallViewModel;
@@ -96,12 +111,14 @@ import java.util.List;
 public class InstallationFragment extends DialogFragment {
 
     public static final String LOG_TAG = InstallationFragment.class.getSimpleName();
+    private static final int INSTALL_FAILED_VERSION_DOWNGRADE = -25;
     @NonNull
     private InstallActionListener mInstallActionListener;
     @NonNull
     private Dialog mDialog;
 
     private ImageView mAppIcon = null;
+    private ImageView mAppHalo = null;
     private TextView mAppLabelTextView = null;
     private View mAppSnippet = null;
     private View mAppSnippetWithDevName = null;
@@ -192,6 +209,7 @@ public class InstallationFragment extends DialogFragment {
         if (mAppSnippet != null) {
             mAppIcon = mAppSnippet.findViewById(R.id.app_icon);
             mAppLabelTextView = mAppSnippet.findViewById(R.id.app_label);
+            mAppHalo = mAppSnippet.findViewById(R.id.app_halo);
         }
 
         mAppSnippetWithDevName = dialogView.findViewById(R.id.app_snippet_with_dev_name);
@@ -365,6 +383,21 @@ public class InstallationFragment extends DialogFragment {
         mCustomViewPanel.setPadding(paddingHorizontal, paddingTop,
                 paddingHorizontal, paddingBottom);
 
+        if (mAppHalo != null) {
+            mAppHalo.setImageTintList(ColorStateList.valueOf(
+                    requireContext().getColor(R.color.primaryContainerColor)));
+            mAppIcon.setImageTintList(null);
+            mAppLabelTextView.setVisibility(View.VISIBLE);
+        }
+
+        setDetailsVisibility(View.GONE);
+        final View actionRow = mDialog.findViewById(R.id.action_row);
+        if (actionRow != null) {
+            actionRow.setVisibility(View.GONE);
+            actionRow.setOnClickListener(null);
+            actionRow.setClickable(false);
+        }
+
         // Reset the movement method to avoid unexpected issue
         mCustomMessageTextView.setMovementMethod(null);
 
@@ -403,6 +436,130 @@ public class InstallationFragment extends DialogFragment {
         UiUtil.updateButtonBarLayoutIfNeeded(requireContext(), mDialog);
     }
 
+    private void showBadge(int iconResId, boolean keepLabel) {
+        if (mAppHalo == null) {
+            return;
+        }
+        mAppSnippet.setVisibility(View.VISIBLE);
+        mAppHalo.setImageTintList(ColorStateList.valueOf(
+                requireContext().getColor(R.color.errorContainerColor)));
+        mAppIcon.setImageResource(iconResId);
+        mAppIcon.setImageTintList(ColorStateList.valueOf(
+                requireContext().getColor(R.color.onErrorContainerColor)));
+        mAppLabelTextView.setVisibility(keepLabel ? View.VISIBLE : View.GONE);
+    }
+
+    private void setDetailsVisibility(int visibility) {
+        final View details = mDialog.findViewById(R.id.install_details);
+        if (details != null) {
+            details.setVisibility(visibility);
+        }
+    }
+
+    private void showDetails(InstallUserActionRequired installStage) {
+        final InstallDetails details = installStage.getDetails();
+        if (details == null || mDialog.findViewById(R.id.install_details) == null) {
+            return;
+        }
+        setDetailsVisibility(View.VISIBLE);
+        String version = details.getVersionName();
+        if (version != null && details.getInstalledVersionName() != null) {
+            version = getString(R.string.fact_version_change,
+                    details.getInstalledVersionName(), version);
+        }
+        showFact(R.id.fact_version, R.string.fact_version, version);
+        showFact(R.id.fact_size, R.string.fact_size, details.getSizeBytes() > 0
+                ? Formatter.formatShortFileSize(requireContext(), details.getSizeBytes())
+                : null);
+        showFact(R.id.fact_source, R.string.fact_source, details.getSourceLabel());
+
+        final TextView row = mDialog.findViewById(R.id.permissions_row);
+        final List<CharSequence> permissions = details.getPermissionLabels();
+        if (permissions.isEmpty()) {
+            row.setVisibility(View.GONE);
+            return;
+        }
+        final String heading = getResources().getQuantityString(installStage.isAppUpdating()
+                ? R.plurals.permissions_added : R.plurals.permissions_asked,
+                permissions.size(), permissions.size());
+        row.setText(twoLines(heading, TextUtils.join(", ", permissions)));
+        row.setMaxLines(2);
+        row.setEllipsize(TextUtils.TruncateAt.END);
+        row.setVisibility(View.VISIBLE);
+        row.setOnClickListener(view -> {
+            row.setMaxLines(Integer.MAX_VALUE);
+            row.setText(twoLines(heading, TextUtils.join("\n", permissions)));
+        });
+    }
+
+    private void showFact(int id, int captionResId, CharSequence value) {
+        final TextView fact = mDialog.findViewById(id);
+        if (TextUtils.isEmpty(value)) {
+            fact.setVisibility(View.GONE);
+            return;
+        }
+        fact.setText(twoLines(value, getString(captionResId)));
+        fact.setVisibility(View.VISIBLE);
+    }
+
+    private CharSequence twoLines(CharSequence heading, CharSequence text) {
+        final SpannableStringBuilder builder = new SpannableStringBuilder(heading);
+        builder.setSpan(new StyleSpan(Typeface.BOLD), 0, builder.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return builder.append('\n').append(text);
+    }
+
+    private boolean canUninstall(String packageName, boolean isDowngrade) {
+        try {
+            final ApplicationInfo info = requireContext().getPackageManager()
+                    .getApplicationInfo(packageName, 0);
+            final boolean isSystem = (info.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            final boolean isUpdated =
+                    (info.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+            return !isSystem || (isDowngrade && isUpdated);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private void showErrorCode(InstallFailed installStage) {
+        final TextView row = mDialog.findViewById(R.id.action_row);
+        if (row == null) {
+            return;
+        }
+        final String message = installStage.getMessage();
+        final String code = message != null && message.startsWith("INSTALL_")
+                ? message.split(":", 2)[0] : String.valueOf(installStage.getLegacyCode());
+        row.setText(twoLines(getString(R.string.error_code), code));
+        row.setVisibility(View.VISIBLE);
+        row.setOnClickListener(view -> {
+            requireContext().getSystemService(ClipboardManager.class).setPrimaryClip(
+                    ClipData.newPlainText(getString(R.string.error_code),
+                            message != null ? message : code));
+            Toast.makeText(requireContext(), R.string.error_code_copied, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void showDeleteApk() {
+        final TextView row = mDialog.findViewById(R.id.action_row);
+        if (row == null) {
+            return;
+        }
+        final ApkFile apk = ApkFile.from(requireContext(), requireActivity().getIntent().getData());
+        if (apk == null) {
+            return;
+        }
+        row.setText(twoLines(getString(R.string.delete_apk), getString(R.string.delete_apk_frees,
+                Formatter.formatShortFileSize(requireContext(), apk.getSize()))));
+        row.setVisibility(View.VISIBLE);
+        row.setFilterTouchesWhenObscured(true);
+        row.setOnClickListener(view -> {
+            view.setClickable(false);
+            row.setText(apk.delete()
+                    ? R.string.delete_apk_done : R.string.delete_apk_failed);
+        });
+    }
+
     private void updateInstallAbortedUI(Dialog dialog, InstallAborted installStage) {
         startRecordingLatencyNextStage(PIA_INSTALL_ABORTED_SCREEN);
         mAppSnippet.setVisibility(View.GONE);
@@ -413,6 +570,7 @@ public class InstallationFragment extends DialogFragment {
 
         // Set the message
         mCustomMessageTextView.setText(R.string.message_parse_failed);
+        showBadge(R.drawable.ic_error, false);
 
         // Set the title
         dialog.setTitle(R.string.title_cant_install_app);
@@ -454,9 +612,12 @@ public class InstallationFragment extends DialogFragment {
 
         Log.i(LOG_TAG, "Installation status code: " + installStage.getLegacyCode());
 
-        // Set the app icon and label
-        mAppIcon.setImageDrawable(installStage.getAppIcon());
         mAppLabelTextView.setText(installStage.getAppLabel());
+        if (mAppHalo != null) {
+            showBadge(R.drawable.ic_error, true);
+        } else {
+            mAppIcon.setImageDrawable(installStage.getAppIcon());
+        }
 
         // Sometimes the A11y focus is on the button E.g. ADI. We should align the other cases.
         // Request the A11y focus on the app label.
@@ -501,6 +662,31 @@ public class InstallationFragment extends DialogFragment {
             }
         }
 
+        final String installedPackage = installStage.getPackageName();
+        final boolean isDowngrade =
+                installStage.getLegacyCode() == INSTALL_FAILED_VERSION_DOWNGRADE;
+        final boolean isMismatch = installStage.getLegacyCode()
+                == PackageManager.INSTALL_FAILED_UPDATE_INCOMPATIBLE;
+        boolean offerUninstall = false;
+        if (isDowngrade || isMismatch) {
+            titleResId = isDowngrade ? R.string.title_install_failed_downgrade
+                    : R.string.title_install_failed_signature;
+            mCustomMessageTextView.setVisibility(View.VISIBLE);
+            mCustomMessageTextView.setText(isDowngrade ? R.string.message_install_failed_downgrade
+                    : R.string.message_install_failed_signature);
+            offerUninstall = installedPackage != null
+                    && canUninstall(installedPackage, isDowngrade);
+            if (offerUninstall) {
+                positiveButtonText = getString(R.string.button_uninstall);
+                positiveButtonListener = (view) -> {
+                    logDialogAction(PIA_INSTALL_STAGE_FAILED, StatsUtil.ACTION_POSITIVE);
+                    view.setClickable(false);
+                    mInstallActionListener.uninstallPackage(installedPackage);
+                };
+            }
+        }
+        showErrorCode(installStage);
+
         // Set the title
         dialog.setTitle(titleResId);
 
@@ -515,6 +701,11 @@ public class InstallationFragment extends DialogFragment {
                 positiveButton.setText(positiveButtonText);
                 positiveButton.setFilterTouchesWhenObscured(true);
                 positiveButton.setOnClickListener(positiveButtonListener);
+                if (offerUninstall) {
+                    positiveButton.setBackgroundTintList(ColorStateList.valueOf(
+                            requireContext().getColor(R.color.errorColor)));
+                    positiveButton.setTextColor(requireContext().getColor(R.color.onErrorColor));
+                }
             }
         }
 
@@ -618,6 +809,11 @@ public class InstallationFragment extends DialogFragment {
         mIndeterminateProgressBar.setVisibility(View.GONE);
 
         mProgressBar.setVisibility(View.VISIBLE);
+        if (mAppHalo != null) {
+            mAppSnippet.setVisibility(View.VISIBLE);
+            mAppIcon.setImageResource(R.drawable.ic_android_92);
+            mAppLabelTextView.setVisibility(View.GONE);
+        }
 
         // Set the title
         dialog.setTitle(R.string.title_install_staging);
@@ -665,6 +861,8 @@ public class InstallationFragment extends DialogFragment {
         // Set the app icon and label
         mAppIcon.setImageDrawable(installStage.getAppIcon());
         mAppLabelTextView.setText(installStage.getAppLabel());
+
+        showDeleteApk();
 
         // Set the title
         final int titleResId = installStage.isAppUpdating()
@@ -913,6 +1111,7 @@ public class InstallationFragment extends DialogFragment {
 
         // Hide the title and set the message
         mCustomMessageTextView.setText(R.string.message_anonymous_source_warning);
+        showBadge(R.drawable.ic_error, false);
         dialog.setTitle("");
         mTitleTemplate =
                 dialog.findViewById(UiUtil.getAlertDialogTitleTemplateId(requireContext()));
@@ -970,6 +1169,8 @@ public class InstallationFragment extends DialogFragment {
         // Set the app icon and label
         mAppIcon.setImageDrawable(installStage.getAppIcon());
         mAppLabelTextView.setText(installStage.getAppLabel());
+
+        showDetails(installStage);
 
         // Set the title and the message
         String title = null;

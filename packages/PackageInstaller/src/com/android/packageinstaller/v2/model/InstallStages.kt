@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller.v2.model
 
 import android.app.Activity
@@ -56,6 +61,7 @@ data class InstallUserActionRequired(
     val verificationInfo: PackageInstaller.DeveloperVerificationUserConfirmationInfo? = null,
     val registeredAppStoreInfo: PackageInstaller.RegisteredAppStoreInfo? = null,
     val isInstallingRegisteredAppStore: Boolean = false,
+    val details: InstallDetails? = null,
 ) : InstallStage(STAGE_USER_ACTION_REQUIRED) {
 
     val appIcon: Drawable?
@@ -139,6 +145,7 @@ data class InstallFailed(
     val resultIntent: Intent? = null,
     val isInstallingRegisteredAppStore: Boolean = false,
     val isAppUpdating: Boolean = false,
+    val packageName: String? = null,
 ) : InstallStage(STAGE_FAILED) {
 
     val appIcon: Drawable?

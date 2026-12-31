@@ -14,6 +14,11 @@
  *  limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller;
 
 import static com.android.packageinstaller.PackageUtil.getMaxTargetSdkVersionForUid;
@@ -41,6 +46,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
+import com.android.packageinstaller.v2.ui.ApkFile;
 import com.android.packageinstaller.v2.ui.InstallLaunch;
 
 import java.util.Arrays;
@@ -76,6 +82,14 @@ public class InstallStart extends Activity {
             int flags = Intent.FLAG_ACTIVITY_FORWARD_RESULT;
             if ((piaV2.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0) {
                 flags = flags | Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            }
+
+            final Uri data = piaV2.getData();
+            if ((piaV2.getFlags() & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0
+                    && piaV2.getClipData() == null && data != null
+                    && ContentResolver.SCHEME_CONTENT.equals(data.getScheme())
+                    && ApkFile.isWritable(this, data)) {
+                flags = flags | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
             }
 
             piaV2.setFlags(flags);

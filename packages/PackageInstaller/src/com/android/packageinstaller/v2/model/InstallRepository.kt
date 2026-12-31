@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.packageinstaller.v2.model
 
 import android.Manifest
@@ -888,7 +893,23 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
 
         return InstallUserActionRequired(USER_ACTION_REASON_INSTALL_CONFIRMATION, appSnippet,
             isAppUpdating, existingUpdateOwner, requestedUpdateOwner,
-            null, null, registeredAppStoreInfo, isInstallingRegisteredAppStore)
+            null, null, registeredAppStoreInfo, isInstallingRegisteredAppStore,
+            InstallDetails.create(
+                context, newPackageInfo, isAppUpdating,
+                packageUri.takeIf { scheme == ContentResolver.SCHEME_FILE }
+                    ?.path?.let { File(it).length() } ?: 0,
+                getSourcePackage()
+            ))
+    }
+
+    private fun getSourcePackage(): String? {
+        return if (sessionId != SessionInfo.INVALID_ID) {
+            packageInstaller.getSessionInfo(sessionId)?.installerPackageName
+        } else if (this::appOpRequestInfo.isInitialized) {
+            appOpRequestInfo.originatingPackage ?: callingPackage
+        } else {
+            callingPackage
+        }
     }
 
     /**
@@ -911,7 +932,10 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             } else null
         return InstallUserActionRequired(USER_ACTION_REASON_INSTALL_CONFIRMATION, appSnippet,
             isAppUpdating, existingUpdateOwner, requestedUpdateOwner,
-            null, null, registeredAppStoreInfo, isInstallingRegisteredAppStore)
+            null, null, registeredAppStoreInfo, isInstallingRegisteredAppStore,
+            InstallDetails.create(
+                context, null, false, sessionInfo.getSize(), getSourcePackage()
+            ))
     }
 
     private fun getUpdateOwners(
@@ -1329,7 +1353,8 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                     statusCode,
                     message,
                     isInstallingRegisteredAppStore = isInstallingRegisteredAppStore,
-                    isAppUpdating = isAppUpdating
+                    isAppUpdating = isAppUpdating,
+                    packageName = newPackageInfo?.packageName
                 )
             }
         }
