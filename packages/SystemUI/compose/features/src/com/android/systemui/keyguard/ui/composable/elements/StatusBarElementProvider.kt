@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -72,6 +73,7 @@ import com.android.systemui.statusbar.phone.KeyguardStatusBarView
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.StatusBarGestures
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.WithAdaptiveTint
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
@@ -95,6 +97,7 @@ constructor(
     private val systemStatusIconsViewModelFactory: SystemStatusIconsViewModel.Factory,
     private val agentIconViewModel: AgentIconViewModel,
     private val agentIconComposer: AgentIcon,
+    private val statusBarGestures: StatusBarGestures,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(StatusBarElement()) }
 
@@ -198,7 +201,10 @@ constructor(
                 view
             },
             modifier =
-                modifier.fillMaxWidth().height { Utils.getStatusBarHeaderHeightKeyguard(context) },
+                modifier
+                    .fillMaxWidth()
+                    .height { Utils.getStatusBarHeaderHeightKeyguard(context) }
+                    .then(statusBarGestures.modifier(context.displayId, onLockscreen = true)),
             update = { view ->
                 viewController.setDisplayCutout(
                     displayCutout().viewDisplayCutoutKeyguardStatusBarView

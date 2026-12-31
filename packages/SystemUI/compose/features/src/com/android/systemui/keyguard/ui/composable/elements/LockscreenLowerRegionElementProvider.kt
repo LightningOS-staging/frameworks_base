@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.Key
@@ -77,13 +80,15 @@ constructor(
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             val viewModel = rememberViewModel("LockscreenLowerRegion") { viewModelFactory.create() }
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(),
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.fillMaxWidth().rowPadding(),
             ) {
                 ShortcutElement(Shortcuts.Start, viewModel)
 
                 Box(
                     Modifier.weight(1f)
+                        .padding(bottom = 12.dp)
+                        .heightIn(min = dimensionResource(R.dimen.keyguard_affordance_fixed_height))
                         .wrapContentHeight(Alignment.CenterVertically, unbounded = true)
                 ) {
                     LockscreenElement(IndicationArea)
@@ -94,13 +99,9 @@ constructor(
         }
 
         @Composable
-        private fun Modifier.padding(): Modifier {
+        private fun Modifier.rowPadding(): Modifier {
             val horizontalPadding = dimensionResource(R.dimen.keyguard_affordance_horizontal_offset)
-            return padding(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    bottom = dimensionResource(R.dimen.keyguard_affordance_vertical_offset),
-                )
+            return padding(start = horizontalPadding, end = horizontalPadding)
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom))
         }
 
@@ -147,6 +148,7 @@ constructor(
                                 }
                             }
                     }
+                    .padding(bottom = dimensionResource(R.dimen.keyguard_affordance_vertical_offset))
                     .wrapContentHeight(Alignment.Bottom, unbounded = true)
                     .size(
                         height = dimensionResource(R.dimen.keyguard_affordance_fixed_height),

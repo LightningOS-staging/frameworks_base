@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -91,32 +92,40 @@ constructor(
             val smartspaceXPadding = dimensionResource(R.dimen.smartspace_padding_horizontal)
             val clockTopPadding = dimensionResource(R.dimen.keyguard_clock_top_margin)
 
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = clockTopPadding),
-                ) {
-                    with(LocalDensity.current) {
-                        LockscreenElement(
-                            Clock.Small,
-                            Modifier.padding(horizontal = clockXPadding)
-                                .widthIn(min = clockBounds.width.toDp())
-                                .heightIn(
-                                    min = clockBounds.height.toDp(),
-                                    max = dimensionResource(clocksR.dimen.small_clock_height),
-                                ),
-                        )
-                    }
+            val customClockStyle by rememberCustomClockStyle()
 
-                    if (!shouldDateWeatherBeBelowSmallClock) {
-                        LockscreenElement(
-                            Smartspace.DWA.SmallClock.Column,
-                            Modifier.padding(horizontal = smartspaceXPadding),
-                        )
+            Column {
+                AodImage()
+
+                if (customClockStyle != 0) {
+                    CustomClock()
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = clockTopPadding),
+                    ) {
+                        with(LocalDensity.current) {
+                            LockscreenElement(
+                                Clock.Small,
+                                Modifier.padding(horizontal = clockXPadding)
+                                    .widthIn(min = clockBounds.width.toDp())
+                                    .heightIn(
+                                        min = clockBounds.height.toDp(),
+                                        max = dimensionResource(clocksR.dimen.small_clock_height),
+                                    ),
+                            )
+                        }
+
+                        if (!shouldDateWeatherBeBelowSmallClock) {
+                            LockscreenElement(
+                                Smartspace.DWA.SmallClock.Column,
+                                Modifier.padding(horizontal = smartspaceXPadding),
+                            )
+                        }
                     }
                 }
 
-                if (shouldDateWeatherBeBelowSmallClock) {
+                if (customClockStyle == 0 && shouldDateWeatherBeBelowSmallClock) {
                     LockscreenElement(
                         Smartspace.DWA.SmallClock.Row,
                         Modifier.padding(horizontal = smartspaceXPadding),
@@ -127,6 +136,7 @@ constructor(
                 } else if (Flags.flexiglassAospSliceView()) {
                     LockscreenElement(Smartspace.SliceView)
                 }
+                BelowClockViews()
             }
         }
     }
@@ -152,6 +162,8 @@ constructor(
                     Modifier.fillMaxSize()
                         .padding(top = dimensionResource(R.dimen.keyguard_clock_top_margin)),
             ) {
+                AodImage()
+
                 Column(
                     horizontalAlignment = Alignment.Start,
                     verticalArrangement = Arrangement.Top,
@@ -213,6 +225,8 @@ constructor(
                         LockscreenElement(Smartspace.DWA.LargeClock.Below)
                     }
                 }
+
+                BelowClockViews()
             }
         }
     }
