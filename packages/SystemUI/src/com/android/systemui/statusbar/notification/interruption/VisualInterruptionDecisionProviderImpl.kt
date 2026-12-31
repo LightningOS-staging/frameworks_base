@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,6 +28,7 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.logging.UiEventLogger.UiEventEnum
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.lightningisland.IslandPeek
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeDisplayAware
@@ -97,6 +99,11 @@ constructor(
         companion object {
             val unsuppressed =
                 LoggableDecision(DecisionImpl(shouldInterrupt = true, logReason = "not suppressed"))
+
+            val island =
+                LoggableDecision(
+                    DecisionImpl(shouldInterrupt = false, logReason = "shown in Lightning Island")
+                )
 
             fun suppressed(suppressor: VisualInterruptionSuppressor) =
                 LoggableDecision(
@@ -229,7 +236,18 @@ constructor(
             return if (statusBarStateController.isDozing) {
                     makeLoggablePulseDecision(entry).also { logDecision(PULSE, entry, it) }
                 } else {
-                    makeLoggablePeekDecision(entry).also { logDecision(PEEK, entry, it) }
+                    makeLoggablePeekDecision(entry)
+                        .let {
+                            if (
+                                it.decision.shouldInterrupt &&
+                                    IslandPeek.claim?.invoke(entry) == true
+                            ) {
+                                LoggableDecision.island
+                            } else {
+                                it
+                            }
+                        }
+                        .also { logDecision(PEEK, entry, it) }
                 }
                 .decision
         }
