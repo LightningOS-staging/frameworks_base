@@ -45,10 +45,11 @@ private const val KEY_MUSIC_CARD = "lightning_qs_music_card"
 private const val KEY_TILE_MODES = "lightning_qs_tile_modes"
 private const val KEY_DEPTH = "lightning_qs_depth"
 private const val KEY_OVERPULL = "lightning_qs_overpull"
-private const val KEY_PAGE_SWIPE = "lightning_qs_page_swipe"
+internal const val KEY_PAGE_SWIPE = "lightning_qs_page_swipe"
 private const val KEY_TILE_MIX = "lightning_qs_tile_mix"
 const val KEY_BLOCKS = "lightning_qs_blocks"
 private const val STYLE_STACKED = 11
+private const val STYLE_CONTROL = 12
 
 const val LIGHTNING_TOP_DECK = 1
 const val LIGHTNING_TOP_FLAT = 2
@@ -72,6 +73,10 @@ private val Keys =
     )
 
 private val TintInk = Color(0xFF14161C)
+
+private val ControlCard = Color(0x8014101C)
+private val ControlActive = Color(0xFFEEEAF2)
+private val ControlAccent = Color(0xFF0066FF)
 
 private val Tints =
     listOf(Color(0xFF8AB4F8), Color(0xFF7FE0A0), Color(0xFFFFB870), Color(0xFFFF9EC4))
@@ -163,6 +168,7 @@ data class LightningQs(
     val overpull: Boolean = false,
     val depth: Boolean = false,
     val stacked: Boolean = false,
+    val control: Boolean = false,
     val blocks: String? = null,
 ) {
     fun tileRadius(active: Boolean, default: Dp): Dp =
@@ -204,7 +210,8 @@ private fun ContentResolver.readLightningQs(): LightningQs =
         pageSwipe = lightningInt(KEY_PAGE_SWIPE) != 0,
         overpull = lightningInt(KEY_OVERPULL) != 0,
         depth = lightningInt(KEY_DEPTH) != 0,
-        stacked = lightningInt(KEY_STYLE) == STYLE_STACKED,
+        stacked = lightningInt(KEY_STYLE) in STYLE_STACKED..STYLE_CONTROL,
+        control = lightningInt(KEY_STYLE) == STYLE_CONTROL,
         blocks = Settings.System.getStringForUser(this, KEY_BLOCKS, UserHandle.USER_CURRENT),
     )
 
@@ -263,7 +270,7 @@ fun LightningQsTheme(qs: LightningQs, content: @Composable () -> Unit) {
     val baseColors = MaterialTheme.colorScheme
     val baseAndroidColors = LocalAndroidColorScheme.current
     val (colors, androidColors) =
-        remember(style, qs.tint, baseColors, baseAndroidColors) {
+        remember(style, qs.control, qs.tint, baseColors, baseAndroidColors) {
             var colors = baseColors
             var androidColors = baseAndroidColors
             if (style != null) {
@@ -278,6 +285,22 @@ fun LightningQsTheme(qs: LightningQs, content: @Composable () -> Unit) {
                     )
                 androidColors =
                     androidColors.copy(surfaceEffect1 = card, surfaceEffect2 = raised)
+            }
+            if (qs.control) {
+                val raised = Color.White.copy(alpha = .14f).compositeOver(ControlCard)
+                colors =
+                    colors.copy(
+                        primary = ControlActive,
+                        onPrimary = ControlAccent,
+                        onSurface = Color.White,
+                        onSurfaceVariant = Color.White.copy(alpha = .55f),
+                        surfaceContainer = ControlCard,
+                        surfaceContainerHigh = raised,
+                        surfaceContainerHighest = raised,
+                        secondaryContainer = raised,
+                    )
+                androidColors =
+                    androidColors.copy(surfaceEffect1 = ControlCard, surfaceEffect2 = raised)
             }
             qs.tint?.let { colors = colors.copy(primary = it, onPrimary = TintInk) }
             colors to androidColors

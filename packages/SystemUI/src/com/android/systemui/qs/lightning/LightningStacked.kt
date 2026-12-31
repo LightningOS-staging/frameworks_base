@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.theme.LocalAndroidColorScheme
@@ -88,6 +90,15 @@ fun ContentScope.LightningStackedPanel(
     modifier: Modifier = Modifier,
 ) {
     val qs = LocalLightningQs.current
+    if (qs.control) {
+        LightningControlPanel(
+            containerViewModel,
+            listening,
+            detailsViewModel,
+            modifier,
+        )
+        return
+    }
     val context = LocalContext.current
     val tiles = containerViewModel.tileGridViewModel.tileViewModels
     val bySpec = tiles.associateBy { it.spec.spec }
@@ -226,7 +237,7 @@ fun ContentScope.LightningStackedCollapsed(
 }
 
 @Composable
-private fun ContentScope.StackedTile(
+internal fun ContentScope.StackedTile(
     tile: TileViewModel,
     iconOnly: Boolean,
     containerViewModel: QuickSettingsContainerViewModel,
@@ -250,14 +261,16 @@ private fun ContentScope.StackedTile(
 }
 
 @Composable
-private fun ContentScope.LargeRow(
+internal fun ContentScope.LargeRow(
     tiles: List<TileViewModel>,
     containerViewModel: QuickSettingsContainerViewModel,
     listening: () -> Boolean,
     detailsViewModel: DetailsViewModel?,
+    spacing: Dp = 8.dp,
+    tileModifier: Modifier = Modifier,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
         modifier = Modifier.fillMaxWidth(),
     ) {
         tiles.forEach { tile ->
@@ -268,7 +281,7 @@ private fun ContentScope.LargeRow(
                     containerViewModel,
                     listening,
                     detailsViewModel,
-                    Modifier.weight(1f),
+                    Modifier.weight(1f).then(tileModifier),
                 )
             }
         }
@@ -276,19 +289,21 @@ private fun ContentScope.LargeRow(
 }
 
 @Composable
-private fun ContentScope.ButtonGrid(
+internal fun ContentScope.ButtonGrid(
     tiles: List<TileViewModel>,
     containerViewModel: QuickSettingsContainerViewModel,
     listening: () -> Boolean,
     detailsViewModel: DetailsViewModel?,
     maxRows: Int,
+    buttonSize: Dp = 60.dp,
+    carded: Boolean = true,
 ) {
     val labels = LocalLightningQs.current.labels
     val pages = tiles.chunked(COLUMNS * maxRows)
     val rows = (pages.first().size + COLUMNS - 1) / COLUMNS
-    val rowHeight = if (labels) 80.dp else 60.dp
+    val rowHeight = if (labels) buttonSize + 30.dp else buttonSize
     val pager = rememberPagerState { pages.size }
-    StackedCard {
+    val grid: @Composable () -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             HorizontalPager(
                 state = pager,
@@ -311,7 +326,7 @@ private fun ContentScope.ButtonGrid(
                                             containerViewModel,
                                             listening,
                                             detailsViewModel,
-                                            Modifier.size(60.dp),
+                                            Modifier.size(buttonSize),
                                         )
                                         if (labels) TileLabel(tile)
                                     }
@@ -341,6 +356,7 @@ private fun ContentScope.ButtonGrid(
             }
         }
     }
+    if (carded) StackedCard { grid() } else grid()
 }
 
 @Composable
@@ -433,17 +449,15 @@ private fun DarkThemeButton() {
 }
 
 @Composable
-private fun SoundModeButton() {
+internal fun rememberRingerMode(): MutableState<Int> {
     val context = LocalContext.current
     val audio = remember { context.getSystemService(AudioManager::class.java)!! }
-    val hasVibrator =
-        remember { context.getSystemService(Vibrator::class.java)?.hasVibrator() == true }
-    var ringer by remember { mutableIntStateOf(audio.ringerModeInternal) }
+    val ringer = remember { mutableIntStateOf(audio.ringerModeInternal) }
     DisposableEffect(context) {
         val receiver =
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
-                    ringer = audio.ringerModeInternal
+                    ringer.intValue = audio.ringerModeInternal
                 }
             }
         context.registerReceiver(
@@ -453,6 +467,24 @@ private fun SoundModeButton() {
         )
         onDispose { context.unregisterReceiver(receiver) }
     }
+    return remember(ringer) {
+        object : MutableState<Int> by ringer {
+            override var value: Int
+                get() = ringer.intValue
+                set(mode) {
+                    audio.ringerModeInternal = mode
+                    ringer.intValue = mode
+                }
+        }
+    }
+}
+
+@Composable
+private fun SoundModeButton() {
+    val context = LocalContext.current
+    val hasVibrator =
+        remember { context.getSystemService(Vibrator::class.java)?.hasVibrator() == true }
+    var ringer by rememberRingerMode()
     val (icon, label) =
         when (ringer) {
             AudioManager.RINGER_MODE_VIBRATE ->
@@ -474,7 +506,6 @@ private fun SoundModeButton() {
                 AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
                 else -> AudioManager.RINGER_MODE_NORMAL
             }
-        audio.ringerModeInternal = next
         ringer = next
     }
 }

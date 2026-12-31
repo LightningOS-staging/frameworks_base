@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -86,6 +87,7 @@ fun LightningSlider(
     vertical: Boolean = true,
     enabled: Boolean = true,
     onLongPress: (() -> Unit)? = null,
+    iconTint: Color? = null,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val interactionSource = remember { MutableInteractionSource() }
@@ -243,7 +245,8 @@ fun LightningSlider(
                 painter = icon,
                 contentDescription = null,
                 tint =
-                    if (fraction > if (vertical) .22f else .12f) colors.onPrimary
+                    iconTint
+                        ?: if (fraction > if (vertical) .22f else .12f) colors.onPrimary
                     else colors.onSurface,
                 modifier =
                     Modifier.align(
@@ -262,6 +265,7 @@ fun LightningBrightnessSlider(
     modifier: Modifier = Modifier,
     vertical: Boolean = true,
     onLongPress: (() -> Unit)? = null,
+    iconTint: Color? = null,
 ) {
     val gamma = viewModel.currentBrightness.value
     if (gamma == BrightnessSliderViewModel.initialValue.value) {
@@ -328,6 +332,7 @@ fun LightningBrightnessSlider(
         modifier = modifier,
         vertical = vertical,
         onLongPress = onLongPress,
+        iconTint = iconTint,
     )
 }
 
@@ -337,6 +342,7 @@ fun LightningVolumeSlider(
     modifier: Modifier = Modifier,
     vertical: Boolean = true,
     onLongPress: (() -> Unit)? = null,
+    iconTint: Color? = null,
 ) {
     val state by viewModel.slider.collectAsStateWithLifecycle()
     if (state == SliderState.Empty) {
@@ -355,5 +361,6 @@ fun LightningVolumeSlider(
         vertical = vertical,
         enabled = state.isEnabled,
         onLongPress = onLongPress,
+        iconTint = iconTint,
     )
 }
