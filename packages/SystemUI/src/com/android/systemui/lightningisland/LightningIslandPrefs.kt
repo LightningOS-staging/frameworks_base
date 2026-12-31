@@ -13,9 +13,10 @@ data class LightningIslandPrefs(
     val enabled: Boolean = false,
     val types: Set<IslandType> = emptySet(),
     val openStyle: IslandOpenStyle = IslandOpenStyle.SPRING,
-    val closeStyle: IslandCloseStyle = IslandCloseStyle.SETTLE,
+    val closeStyle: IslandCloseStyle = IslandCloseStyle.LIQUID_DROP,
+    val glowStyle: IslandGlowStyle = IslandGlowStyle.CAMERA,
     val contentStyle: IslandContentStyle = IslandContentStyle.BLUR_FADE,
-    val bubbleStyle: IslandBubbleStyle = IslandBubbleStyle.OFF,
+    val bubbleStyle: IslandBubbleStyle = IslandBubbleStyle.SPLIT,
     val openMillis: Int = 600,
     val closeMillis: Int = 390,
     val bounce: Int = 40,
@@ -36,6 +37,7 @@ data class LightningIslandPrefs(
         const val ENABLED = "lightning_island_enabled"
         const val OPEN_STYLE = "lightning_island_open_style"
         const val CLOSE_STYLE = "lightning_island_close_style"
+        const val GLOW_STYLE = "lightning_island_glow"
         const val CONTENT_STYLE = "lightning_island_content_style"
         const val BUBBLE_STYLE = "lightning_island_bubble_style"
         const val OPEN_MILLIS = "lightning_island_open_ms"
@@ -54,6 +56,7 @@ data class LightningIslandPrefs(
             listOf(
                 CHARGING_STYLE,
                 MATERIAL,
+                GLOW_STYLE,
                 LOCK_SCREEN,
                 DISMISS,
                 REPLY,
@@ -77,16 +80,26 @@ data class LightningIslandPrefs(
                 openStyle =
                     IslandOpenStyle.entries.getOrElse(int(OPEN_STYLE, 0)) { IslandOpenStyle.SPRING },
                 closeStyle =
-                    IslandCloseStyle.entries.getOrElse(int(CLOSE_STYLE, 0)) {
-                        IslandCloseStyle.SETTLE
+                    IslandCloseStyle.entries.getOrElse(
+                        int(CLOSE_STYLE, IslandCloseStyle.LIQUID_DROP.ordinal)
+                    ) {
+                        IslandCloseStyle.LIQUID_DROP
+                    },
+                glowStyle =
+                    IslandGlowStyle.entries.getOrElse(
+                        int(GLOW_STYLE, IslandGlowStyle.CAMERA.ordinal)
+                    ) {
+                        IslandGlowStyle.CAMERA
                     },
                 contentStyle =
                     IslandContentStyle.entries.getOrElse(int(CONTENT_STYLE, 0)) {
                         IslandContentStyle.BLUR_FADE
                     },
                 bubbleStyle =
-                    IslandBubbleStyle.entries.getOrElse(int(BUBBLE_STYLE, 0)) {
-                        IslandBubbleStyle.OFF
+                    IslandBubbleStyle.entries.getOrElse(
+                        int(BUBBLE_STYLE, IslandBubbleStyle.SPLIT.ordinal)
+                    ) {
+                        IslandBubbleStyle.SPLIT
                     },
                 openMillis = int(OPEN_MILLIS, 600).coerceIn(250, 1400),
                 closeMillis = int(CLOSE_MILLIS, 390).coerceIn(150, 1400),

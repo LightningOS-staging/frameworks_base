@@ -39,7 +39,7 @@ enum class IslandContentStyle {
 }
 
 enum class IslandBubbleStyle {
-    OFF, POP, SLIDE, LIQUID,
+    OFF, POP, SLIDE, LIQUID, SPLIT,
 }
 
 fun islandSpring(bounce: Int): Easing =
@@ -63,7 +63,8 @@ enum class IslandOpenStyle {
 }
 
 enum class IslandCloseStyle {
-    SETTLE, SNAP, SUCK_IN, SQUASH, MELT, LIQUID, ELASTIC, BLINK,
+    SETTLE, SNAP, SUCK_IN, SQUASH, MELT, LIQUID, ELASTIC, BLINK, JELLY, FOLD, VORTEX, SCREEN_OFF,
+    GRAVITY, LIQUID_DROP,
 }
 
 private val Rest = Frame(0f)
@@ -129,7 +130,6 @@ fun islandMotion(expanding: Boolean, prefs: LightningIslandPrefs): IslandMotion 
                 size = 180
             }
             IslandCloseStyle.SUCK_IN, IslandCloseStyle.BLINK -> damping = 1f
-            IslandCloseStyle.ELASTIC -> damping = 0.35f
             IslandCloseStyle.LIQUID -> widthDelay = (duration * 0.4f).toLong()
             else -> {}
         }

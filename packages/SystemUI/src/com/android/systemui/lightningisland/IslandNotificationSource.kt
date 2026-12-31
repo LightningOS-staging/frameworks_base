@@ -12,6 +12,7 @@ import android.app.Person
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.media.AudioManager
@@ -25,6 +26,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer as WidgetChronometer
 import android.widget.FrameLayout
+import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.drawable.toBitmap
 import com.android.internal.statusbar.IStatusBarService
 import com.android.internal.statusbar.NotificationVisibility
@@ -206,7 +208,20 @@ constructor(
                     if (redacted) emptyList()
                     else actions(notification).take(if (reply == null) 2 else 1),
             short = { app },
+            tint = appColor(entry.sbn),
         )
+    }
+
+    private fun appColor(sbn: StatusBarNotification): Color? {
+        val color = sbn.notification.color
+        if (color != Notification.COLOR_DEFAULT) return vivid(color)
+        return try {
+            vividColor(
+                context.packageManager.getApplicationIcon(sbn.packageName).toBitmap(32, 32)
+            )
+        } catch (ignored: PackageManager.NameNotFoundException) {
+            null
+        }
     }
 
     private fun dismisser(entry: NotificationEntry): (() -> Unit)? {

@@ -14,6 +14,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
@@ -71,6 +72,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -93,7 +95,7 @@ import kotlin.math.sign
 import kotlinx.coroutines.launch
 
 private const val TOUCH_SLOT = 2
-private val CardRadius = 30.dp
+internal val CardRadius = 30.dp
 private val CardShape = RoundedCornerShape(CardRadius)
 private val CardMaxWidth = 420.dp
 
@@ -109,17 +111,29 @@ internal fun IslandAlertCard(
     onOpenShade: () -> Unit,
     onReplying: (Boolean) -> Unit,
     onTouchRect: (Int, Rect?) -> Unit,
+    pillTop: Dp,
+    pillX: Dp,
+    pillWidth: Dp,
+    onBounds: (LayoutCoordinates) -> Unit,
+    onFlick: (Color) -> Unit,
 ) {
     var last by remember { mutableStateOf(activity) }
     if (activity != null) last = activity
     var typing by remember(last?.key) { mutableStateOf(false) }
     val offset = remember(last?.key) { Animatable(Offset.Zero, Offset.VectorConverter) }
     val scope = rememberCoroutineScope()
+    val fly = remember(last?.key) { Animatable(SWIPE_START) }
+    val saving = rememberPowerSaving()
+    val flick by rememberUpdatedState(onFlick)
+    val hide by rememberUpdatedState(onHide)
+    val landing by rememberUpdatedState(Triple(pillTop, pillX, pillWidth))
+    val cardTop by rememberUpdatedState(top)
     val replying = visible && typing
     LaunchedEffect(replying) { onReplying(replying) }
     LaunchedEffect(visible) {
         if (visible) {
             offset.snapTo(Offset.Zero)
+            fly.snapTo(SWIPE_START)
         } else {
             typing = false
             onTouchRect(TOUCH_SLOT, null)
@@ -160,6 +174,27 @@ internal fun IslandAlertCard(
                     .graphicsLayer {
                         alpha = 1f - (abs(offset.value.x) / size.width).coerceIn(0f, 1f)
                     }
+                    .graphicsLayer {
+                        val at = fly.value
+                        if (at <= SWIPE_START) return@graphicsLayer
+                        val (restTop, restX, restWidth) = landing
+                        val full = size.width.coerceAtLeast(1f)
+                        val tall = size.height.coerceAtLeast(1f)
+                        val narrow = restWidth.toPx()
+                        val short = PillHeight.toPx()
+                        transformOrigin = TransformOrigin(0.5f, 0f)
+                        scaleX =
+                            track(at, 30f, full, 42f, full * 0.87f, 58f, narrow, 64f,
+                                narrow * 112f / 96f, 74f, narrow) / full
+                        scaleY =
+                            track(at, 30f, tall, 58f, short, 64f, short * 30f / 24f, 74f, short) /
+                                tall
+                        val away = 1f - track(at, 30f, 1f, 42f, 0.69f, 58f, 0f)
+                        translationY = ((restTop - cardTop).toPx() - offset.value.y) * away
+                        translationX = restX.toPx() * away
+                        rotationZ = track(at, 30f, 0f, 42f, -6f, 58f, 0f)
+                    }
+                    .onGloballyPositioned { onBounds(it) }
                     .pressScale(press, 0.96f)
                     .clip(CardShape)
                     .islandSurface(material, { CardRadius }, { fade.value })
@@ -169,6 +204,7 @@ internal fun IslandAlertCard(
                         )
                     )
                     .border(1.dp, accent.copy(alpha = 0.24f), CardShape)
+                    .islandStreak({ accent }) { fly.value }
                     .pointerInput(Unit) {
                         awaitPointerEventScope {
                             while (true) {
@@ -205,8 +241,20 @@ internal fun IslandAlertCard(
                                 } else if (
                                     speed.y < -fling || total.y < -vertical && speed.y < fling
                                 ) {
-                                    settle(Offset(0f, -away))
-                                    onHide()
+                                    if (saving()) {
+                                        settle(Offset(0f, -away))
+                                        onHide()
+                                    } else if (!fly.isRunning) {
+                                        flick(accent)
+                                        val flown = current.key
+                                        scope.launch {
+                                            fly.animateTo(
+                                                SWIPE_END,
+                                                tween(SWIPE_MILLIS, easing = LinearEasing),
+                                            )
+                                            if (current.key == flown) hide()
+                                        }
+                                    }
                                 } else {
                                     settle(Offset.Zero)
                                     if (total.y > vertical) onOpenShade()
@@ -235,7 +283,10 @@ internal fun IslandAlertCard(
                     },
                     label = "cardContent",
                 ) { content ->
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.graphicsLayer { alpha = track(fly.value, 40f, 1f, 52f, 0f) },
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Box(Modifier.islandContent(style, 0)) { Message(content) }
                         val reply = content.actions.firstNotNullOfOrNull { it.reply }
                         if (typing && reply != null) {

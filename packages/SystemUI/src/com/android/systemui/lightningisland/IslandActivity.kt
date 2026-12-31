@@ -62,16 +62,21 @@ class IslandActivity(
     val since: Long = 0L,
     val indeterminate: Boolean = false,
     val others: List<Pair<CharSequence, Float?>> = emptyList(),
+    val tint: Color? = null,
 ) {
     val accent: Color by lazy { art?.let(::vividColor) ?: type.color }
 }
 
-private fun vividColor(art: Bitmap): Color? {
+internal fun vividColor(art: Bitmap): Color? {
     val soft =
         if (art.config == Bitmap.Config.HARDWARE) art.copy(Bitmap.Config.ARGB_8888, false) else art
     val pixel = soft?.let { Bitmap.createScaledBitmap(it, 1, 1, true).getPixel(0, 0) } ?: return null
+    return vivid(pixel)
+}
+
+internal fun vivid(argb: Int): Color {
     val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(pixel, hsl)
+    ColorUtils.colorToHSL(argb, hsl)
     hsl[1] = hsl[1].coerceAtLeast(0.45f)
     hsl[2] = 0.76f
     return Color(ColorUtils.HSLToColor(hsl))
