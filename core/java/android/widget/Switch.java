@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package android.widget;
 
@@ -60,6 +64,7 @@ import android.view.inspector.InspectableProperty;
 import android.widget.RemoteViews.RemoteView;
 
 import com.android.internal.R;
+import com.android.internal.util.lightning.ControlStyles;
 
 /**
  * A Switch is a two-state toggle widget. Users can drag the switch "thumb" back
@@ -318,7 +323,10 @@ public class Switch extends CompoundButton {
         if (appearance != 0) {
             setSwitchTextAppearance(context, appearance);
         }
+        final int trackResId = a.getResourceId(com.android.internal.R.styleable.Switch_track, 0);
+        final int thumbResId = a.getResourceId(com.android.internal.R.styleable.Switch_thumb, 0);
         a.recycle();
+        ControlStyles.apply(this, trackResId, thumbResId);
 
         final ViewConfiguration config = ViewConfiguration.get(context);
         mTouchSlop = config.getScaledTouchSlop();
