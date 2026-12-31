@@ -84,19 +84,20 @@ constructor(
             short = { context.getString(name) },
             actions =
                 listOf(
-                    IslandAction(
-                        label = context.getString(R.string.lightning_island_ringer),
-                        icon = context.getDrawable(icon),
-                        run = {
-                            audioManager.ringerModeInternal =
-                                when (ringer) {
-                                    AudioManager.RINGER_MODE_NORMAL ->
-                                        AudioManager.RINGER_MODE_VIBRATE
-                                    AudioManager.RINGER_MODE_VIBRATE ->
-                                        AudioManager.RINGER_MODE_SILENT
-                                    else -> AudioManager.RINGER_MODE_NORMAL
-                                }
-                        },
+                    mode(
+                        AudioManager.RINGER_MODE_NORMAL,
+                        R.string.lightning_ringer_sound,
+                        R.drawable.ic_volume_ringer,
+                    ),
+                    mode(
+                        AudioManager.RINGER_MODE_VIBRATE,
+                        R.string.lightning_ringer_vibrate,
+                        R.drawable.ic_volume_ringer_vibrate,
+                    ),
+                    mode(
+                        AudioManager.RINGER_MODE_SILENT,
+                        R.string.lightning_ringer_silent,
+                        R.drawable.ic_volume_ringer_mute,
                     ),
                     IslandAction(
                         label = context.getString(R.string.lightning_island_dnd),
@@ -114,4 +115,12 @@ constructor(
                 ),
         )
     }
+
+    private fun mode(value: Int, name: Int, icon: Int) =
+        IslandAction(
+            label = context.getString(name),
+            icon = context.getDrawable(icon),
+            accent = ringer == value,
+            run = { audioManager.ringerModeInternal = value },
+        )
 }
