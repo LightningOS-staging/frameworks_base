@@ -7,12 +7,16 @@ package com.android.systemui.qs.lightning
 
 import android.app.KeyguardManager
 import android.app.UiModeManager
+import android.graphics.drawable.AnimatedVectorDrawable
 import android.hardware.display.ColorDisplayManager
 import android.media.AudioManager
 import android.os.Vibrator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.graphics.res.animatedVectorResource
+import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
+import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -43,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -267,7 +272,7 @@ private fun DetailChip(icon: Int, label: String, active: Boolean, onClick: () ->
                     .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         ) {
             Icon(
-                painter = painterResource(icon),
+                painter = lightningIconPainter(icon),
                 contentDescription = label,
                 tint = if (active) colors.onPrimary else colors.onSurface,
                 modifier = Modifier.size(24.dp),
@@ -280,5 +285,16 @@ private fun DetailChip(icon: Int, label: String, active: Boolean, onClick: () ->
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
+    }
+}
+
+@Composable
+internal fun lightningIconPainter(icon: Int): Painter {
+    val context = LocalContext.current
+    val animated = remember(icon) { context.getDrawable(icon) is AnimatedVectorDrawable }
+    return if (animated) {
+        rememberAnimatedVectorPainter(AnimatedImageVector.animatedVectorResource(icon), atEnd = true)
+    } else {
+        painterResource(icon)
     }
 }

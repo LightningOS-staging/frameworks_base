@@ -287,7 +287,7 @@ private fun ModeCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(icon),
+                painter = lightningIconPainter(icon),
                 contentDescription = null,
                 tint = colors.onSurface,
                 modifier = Modifier.size(26.dp),

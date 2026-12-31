@@ -487,7 +487,7 @@ private fun RoundButton(icon: Int, label: String, active: Boolean, onClick: () -
                 .clickable(role = Role.Button, onClick = onClick),
     ) {
         Icon(
-            painter = painterResource(icon),
+            painter = lightningIconPainter(icon),
             contentDescription = label,
             tint = if (active) colors.onPrimary else colors.onSurface,
             modifier = Modifier.size(22.dp),
