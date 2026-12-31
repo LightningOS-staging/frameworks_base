@@ -72,7 +72,7 @@ class ChargingAnimationSettingsRepository(context: Context) {
         val showAod = flows[6] as Int
         val showLock = flows[7] as Int
         
-        val styleClamped = style.coerceIn(0, ChargingMotion.LAST_STYLE)
+        val styleClamped = resolveStyle(style)
         val colorModeClamped = colorMode.coerceIn(0, 2)
         val opacityClamped = (rippleOpacity / 100f).coerceIn(0f, 1f)
         val intensityClamped = (glowIntensity / 100f).coerceIn(0f, 1f)
@@ -126,7 +126,7 @@ class ChargingAnimationSettingsRepository(context: Context) {
             isEnabled = Settings.System.getIntForUser(
                 resolver, SETTING_ENABLED, 0, UserHandle.USER_CURRENT
             ) == 1,
-            animationStyle = style.coerceIn(0, ChargingMotion.LAST_STYLE),
+            animationStyle = resolveStyle(style),
             colorMode = colorMode.coerceIn(0, 2),
             rippleOpacity = (rippleOpacity / 100f).coerceIn(0f, 1f),
             glowIntensity = (glowIntensity / 100f).coerceIn(0f, 1f),
@@ -139,6 +139,10 @@ class ChargingAnimationSettingsRepository(context: Context) {
             ) == 1
         )
     }
+
+    private fun resolveStyle(style: Int): Int =
+        if (style == ChargingMotion.RETIRED_STYLE) DEFAULT_ANIMATION_STYLE
+        else style.coerceIn(0, ChargingMotion.LAST_STYLE)
 
     private fun observeSettingInt(key: String, default: Int): Flow<Int> = callbackFlow {
         val uri = Settings.System.getUriFor(key)

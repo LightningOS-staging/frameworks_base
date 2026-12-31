@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.android.systemui.edgelight
 
 import android.animation.Animator
@@ -30,8 +34,10 @@ import android.graphics.PathMeasure
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.SweepGradient
+import android.os.SystemClock
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
+import com.android.settingslib.lightning.motion.EdgeMotion
 import com.android.systemui.res.R
 import kotlin.math.sin
 import kotlin.math.cos
@@ -167,7 +173,19 @@ class EdgeLightView(context: Context) : FrameLayout(context) {
         return if (opaque == Color.BLACK) Color.WHITE else opaque
     }
 
+    private var motionStart = 0L
+
+    private fun drawMotion(canvas: Canvas) {
+        val t = (SystemClock.uptimeMillis() - motionStart) / 1000f
+        val hsv = FloatArray(3)
+        Color.colorToHSV(edgePaint.color, hsv)
+        val hue = if (useRainbowGradient) (t * 90f) % 360f else hsv[0]
+        EdgeMotion.draw(canvas, width, height, cornerRadius, edgeStyle, t, hue)
+        if (pulseRunning) postInvalidateOnAnimation()
+    }
+
     private fun startPulse() {
+        motionStart = SystemClock.uptimeMillis()
         visible = true
         alpha = 0f
 
@@ -227,6 +245,11 @@ class EdgeLightView(context: Context) : FrameLayout(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+
+        if (EdgeMotion.isMotion(edgeStyle)) {
+            drawMotion(canvas)
+            return
+        }
 
         when (edgeStyle) {
             STYLE_ROUNDED -> {

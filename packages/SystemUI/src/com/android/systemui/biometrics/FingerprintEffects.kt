@@ -11,13 +11,15 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
-import android.graphics.Point
 import android.graphics.PointF
+import android.hardware.display.DisplayManager
 import android.os.RemoteException
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import android.util.RotationUtils
 import android.view.Gravity
+import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowManagerGlobal
@@ -46,7 +48,8 @@ class FingerprintEffects(
     fun showTouch() {
         val effect = touchEffect
         if (effect !in 1..TOUCH_EFFECT_COUNT) return
-        val center = authController.udfpsLocation ?: return
+        if (authController.udfpsLocation == null) return
+        val center = authController.fingerprintSensorLocation ?: return
         hideTouch()
         val size =
             (FingerprintTouchEffectView.SIZE * context.resources.displayMetrics.density / 2).toInt()
@@ -124,13 +127,31 @@ class FingerprintEffects(
 
     private fun unlockOrigin(): PointF {
         val bounds = windowManager.currentWindowMetrics.bounds
-        val udfps: Point? = authController.udfpsLocation
-        if (udfps != null) return PointF(udfps.x.toFloat(), udfps.y.toFloat())
-        val side = authController.sfpsProps?.firstOrNull()?.location
-        if (side != null) {
-            return PointF(bounds.width().toFloat(), side.sensorLocationY.toFloat())
+        if (authController.udfpsLocation != null) {
+            authController.fingerprintSensorLocation?.let {
+                return PointF(it.x.toFloat(), it.y.toFloat())
+            }
         }
-        return PointF(bounds.width() / 2f, bounds.height() / 2f)
+        val side =
+            authController.sfpsProps?.firstOrNull()?.location
+                ?: return PointF(bounds.width() / 2f, bounds.height() / 2f)
+        val rotation =
+            context
+                .getSystemService(DisplayManager::class.java)!!
+                .getDisplay(context.displayId)
+                .rotation
+        val sideways = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+        val width = (if (sideways) bounds.height() else bounds.width()).toFloat()
+        val height = (if (sideways) bounds.width() else bounds.height()).toFloat()
+        val scale = authController.scaleFactor
+        val origin =
+            if (side.sensorLocationY != 0) {
+                PointF(width, side.sensorLocationY * scale)
+            } else {
+                PointF(side.sensorLocationX * scale, 0f)
+            }
+        RotationUtils.rotatePointF(origin, rotation, width, height)
+        return origin
     }
 
     private fun windowParams(type: Int, width: Int, height: Int) =
