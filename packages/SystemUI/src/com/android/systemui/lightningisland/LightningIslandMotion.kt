@@ -8,7 +8,7 @@ package com.android.systemui.lightningisland
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -59,12 +59,12 @@ private class Frame(
 
 enum class IslandOpenStyle {
     SPRING, BOUNCY, SMOOTH, LIQUID, WATERFALL, DROP, STRETCH, JELLY, UNFOLD, POP, ELASTIC, SWING,
-    BLOOM, DETACH, GLOW_RING, FLIP,
+    BLOOM, DETACH, GLOW_RING, FLIP, CARD,
 }
 
 enum class IslandCloseStyle {
     SETTLE, SNAP, SUCK_IN, SQUASH, MELT, LIQUID, ELASTIC, BLINK, JELLY, FOLD, VORTEX, SCREEN_OFF,
-    GRAVITY, LIQUID_DROP,
+    GRAVITY, LIQUID_DROP, CARD,
 }
 
 private val Rest = Frame(0f)
@@ -99,13 +99,18 @@ class IslandMotion(
     val heightDelay: Long,
     private val damping: Float,
     private val stiffness: Float,
+    private val card: Boolean = false,
 ) {
-    val width = dpSpring(damping, stiffness * 1.25f)
-    val height = dpSpring(damping, stiffness * 0.85f)
-    val position = dpSpring(damping.coerceAtLeast(0.75f), stiffness)
+    val width = dpSpec(damping, stiffness * 1.25f)
+    val height = dpSpec(damping, stiffness * 0.85f)
+    val position = dpSpec(damping.coerceAtLeast(0.75f), stiffness)
 
-    private fun dpSpring(damping: Float, stiffness: Float): SpringSpec<Dp> =
-        spring(damping, stiffness, Dp.VisibilityThreshold)
+    private fun dpSpec(damping: Float, stiffness: Float): FiniteAnimationSpec<Dp> =
+        if (card) {
+            tween(duration, easing = CardEasing)
+        } else {
+            spring(damping, stiffness, Dp.VisibilityThreshold)
+        }
 }
 
 fun islandMotion(expanding: Boolean, prefs: LightningIslandPrefs): IslandMotion {
@@ -135,7 +140,10 @@ fun islandMotion(expanding: Boolean, prefs: LightningIslandPrefs): IslandMotion 
         }
     }
     val frequency = 2f * PI.toFloat() * 1000f / size
-    return IslandMotion(duration, widthDelay, heightDelay, damping, frequency * frequency)
+    val card =
+        if (expanding) prefs.openStyle == IslandOpenStyle.CARD
+        else prefs.closeStyle == IslandCloseStyle.CARD
+    return IslandMotion(duration, widthDelay, heightDelay, damping, frequency * frequency, card)
 }
 
 private fun keyframes(expanding: Boolean, prefs: LightningIslandPrefs): List<Frame>? =

@@ -16,16 +16,11 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -33,9 +28,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,6 +44,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,8 +59,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -88,13 +81,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -129,17 +119,18 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal val Subtle = Color(0xFFC9C5D0)
-private val Track = Color(0xFF2E2B33)
 internal val Button = Color(0xFF232027)
-private val Danger = Color(0xFFE5484D)
 internal val OnAccent = Color(0xFF111111)
 
-internal val PillHeight = 28.dp
-private val PillSide = 40.dp
+internal val PillHeight = 30.dp
+private val PillSide = 48.dp
+private val MinPillWidth = 144.dp
+private val CardTop = 8.dp
 private val WidePillSide = 60.dp
 private val SpaceMargin = 4.dp
 private val BubbleGap = 6.dp
-private val ExpandedWidth = 300.dp
+private val ExpandedWidth = 324.dp
+private val ExpandedRadius = 36.dp
 private const val EXPANDED_TIMEOUT_MILLIS = 8_000L
 private const val GREETING_MILLIS = 3_500L
 private const val FLICK_RING_MILLIS =
@@ -155,6 +146,7 @@ fun LightningIsland(
     onReplying: (Boolean) -> Unit,
     onTargetChange: (String?) -> Unit,
     onTouchRect: (Int, Rect?) -> Unit,
+    onScrim: (Boolean) -> Unit,
 ) {
     var pinned by remember { mutableStateOf<IslandType?>(null) }
     val available =
@@ -241,13 +233,17 @@ fun LightningIsland(
         state.activities[IslandType.NOTIFICATION].takeIf {
             IslandType.NOTIFICATION in prefs.types && IslandType.NOTIFICATION !in state.hidden
         }
-    LaunchedEffect(open) { state.pauseCard(open) }
+    LaunchedEffect(open) {
+        state.pauseCard(open)
+        onScrim(open)
+    }
     val position = islandMotion(open, prefs).position
     val closing = remember { IslandCloseRun() }
     var cardBounds by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var ripple by remember { mutableStateOf<IslandRippleRequest?>(null) }
+    val openTop = minOf(anchor.top, CardTop)
     val islandTop by
-        animateDpAsState(if (open) anchor.below else anchor.top, position, label = "islandTop")
+        animateDpAsState(if (open) openTop else anchor.top, position, label = "islandTop")
     val islandX by
         animateDpAsState(if (open) 0.dp else anchor.dx, position, label = "islandX")
 
@@ -257,6 +253,7 @@ fun LightningIsland(
             activity = second,
             visible = second != null && !open && prefs.bubbleStyle != IslandBubbleStyle.OFF,
             prefs = prefs,
+            count = activities.size - 1,
             onClick = { pinned = second?.type },
             onTouchRect = onTouchRect,
             pillShown = primary != null && !open,
@@ -271,7 +268,7 @@ fun LightningIsland(
                     } else {
                         IntOffset(
                             (anchor.dx * (1f - shape.lift.coerceIn(0f, 1f))).roundToPx(),
-                            (anchor.top + (anchor.below - anchor.top) * shape.lift + shape.drop)
+                            (anchor.top + (openTop - anchor.top) * shape.lift + shape.drop)
                                 .roundToPx(),
                         )
                     }
@@ -377,7 +374,7 @@ private fun rememberIslandAnchor(side: Dp): IslandAnchor {
             IslandAnchor(
                 dx = ((cutout?.centerX() ?: (screenWidth / 2)) - screenWidth / 2).toDp(),
                 top = (centerY.toDp() - PillHeight / 2).coerceAtLeast(0.dp),
-                pillWidth = (cutout?.width() ?: 0).toDp() + side * 2,
+                pillWidth = maxOf(MinPillWidth, (cutout?.width() ?: 0).toDp() + side * 2),
                 below = maxOf(statusBar, cutout?.bottom ?: 0).toDp() + 8.dp,
             )
         }
@@ -398,7 +395,7 @@ private fun Island(
     closing: IslandCloseRun,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val expandedWidth = minOf(ExpandedWidth, screenWidth - 24.dp)
+    val expandedWidth = minOf(ExpandedWidth, screenWidth - 36.dp)
     val fontScale = maxOf(1f, LocalDensity.current.fontScale)
     val expandedHeight = expandedHeight(activity, prefs) * fontScale
     val width = remember { Animatable(pillWidth, Dp.VectorConverter) }
@@ -413,7 +410,7 @@ private fun Island(
         closing.shape?.let {
             width.snapTo(it.width)
             height.snapTo(it.height)
-            radius.snapTo(minOf(40.dp, minOf(it.width, it.height) / 2))
+            radius.snapTo(minOf(ExpandedRadius, minOf(it.width, it.height) / 2))
             closing.reset()
         }
         if (animatedExpanded != expanded) {
@@ -449,7 +446,7 @@ private fun Island(
             height.animateTo(if (expanded) expandedHeight else PillHeight, motion.height)
         }
         radius.animateTo(
-            if (expanded) 40.dp else PillHeight / 2,
+            if (expanded) ExpandedRadius else PillHeight / 2,
             tween(motion.duration, easing = SoftEasing),
         )
     }
@@ -484,7 +481,7 @@ private fun Island(
     val shownRadius = {
         val current = closing.shape
         if (current == null) radius.value
-        else minOf(40.dp, minOf(current.width, current.height) / 2)
+        else minOf(ExpandedRadius, minOf(current.width, current.height) / 2)
     }
 
     Box(
@@ -507,25 +504,24 @@ private fun Island(
                 rotationZ = current.rotationZ
             }
             .size(shownWidth, shownHeight)
+            .then(
+                if (animatedExpanded) {
+                    Modifier.islandRing(
+                        { shownRadius().coerceAtLeast(0.dp) },
+                        accent,
+                        fades = true,
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .onGloballyPositioned { onTouchRect(0, it.windowRect()) }
             .clip(RoundedCornerShape(shownRadius().coerceAtLeast(0.dp)))
             .islandSurface(prefs.material, shownRadius, opacity)
             .drawBehind {
-                if (tint <= 0f) return@drawBehind
+                if (tint <= 0f || prefs.material != 0) return@drawBehind
                 val corner = CornerRadius(shownRadius().toPx().coerceAtLeast(0f))
-                drawRoundRect(
-                    Brush.linearGradient(
-                        listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.06f))
-                    ),
-                    cornerRadius = corner,
-                    alpha = tint,
-                )
-                drawRoundRect(
-                    accent.copy(alpha = 0.28f),
-                    cornerRadius = corner,
-                    alpha = tint,
-                    style = Stroke(2.dp.toPx()),
-                )
+                drawRoundRect(CardColor, cornerRadius = corner, alpha = tint)
             }
             .islandWave(activity.progress?.invoke(now) ?: 0f, accent) { wave.value }
             .islandCloseLight(closing) { accent }
@@ -573,6 +569,13 @@ private fun Island(
                 contentKey = { (content, open) -> content.type to open },
                 contentAlignment = Alignment.TopCenter,
                 transitionSpec = {
+                    if (prefs.openStyle == IslandOpenStyle.CARD) {
+                        val opening = !initialState.second && targetState.second
+                        return@AnimatedContent (fadeIn(
+                            tween(250, delayMillis = if (opening) 150 else 0)
+                        ) togetherWith fadeOut(tween(150, easing = CardExitEasing))) using
+                            SizeTransform(clip = false)
+                    }
                     val side =
                         when {
                             initialState.second != targetState.second -> 0
@@ -606,7 +609,8 @@ private fun Island(
                         now,
                         expandedWidth,
                         expandedHeight(content, prefs) * fontScale,
-                        prefs.contentStyle,
+                        if (prefs.openStyle == IslandOpenStyle.CARD) IslandContentStyle.NONE
+                        else prefs.contentStyle,
                     )
                 } else if (content.type == IslandType.CHARGING) {
                     ChargingPill(content, now, pillWidth, prefs.chargingStyle)
@@ -682,6 +686,7 @@ private fun Bubble(
     activity: IslandActivity?,
     visible: Boolean,
     prefs: LightningIslandPrefs,
+    count: Int,
     onClick: () -> Unit,
     onTouchRect: (Int, Rect?) -> Unit,
     pillShown: Boolean,
@@ -751,17 +756,7 @@ private fun Bubble(
             .semantics { contentDescription = current.title.toString() },
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedContent(
-            targetState = current,
-            contentKey = { it.type },
-            transitionSpec = {
-                (scaleIn(spring(0.5f, 500f), 0.3f) + fadeIn()) togetherWith
-                    (scaleOut(targetScale = 0.3f) + fadeOut())
-            },
-            label = "bubbleIcon",
-        ) { content ->
-            content.icon?.let { Glyph(it, content.accent, 15.dp) }
-        }
+        Text("+${count.coerceAtLeast(1)}", color = Color.White, fontSize = 11.sp)
     }
 }
 
@@ -777,11 +772,11 @@ internal fun LayoutCoordinates.windowRect(): Rect {
 
 private fun expandedHeight(activity: IslandActivity, prefs: LightningIslandPrefs): Dp {
     if (activity.type == IslandType.CHARGING) return chargingCardHeight(prefs.chargingStyle)
-    var height = 88.dp
-    if (activity.progress != null) height += if (activity.times != null) 62.dp else 44.dp
+    var height = 84.dp
+    if (activity.progress != null) height += 30.dp
     height += 20.dp * activity.others.size
     if (activity.actions.isNotEmpty()) {
-        height += if (activity.type == IslandType.MUSIC) 68.dp else 72.dp
+        height += if (activity.progress != null) 34.dp else 48.dp
     }
     return height
 }
@@ -790,33 +785,31 @@ private fun expandedHeight(activity: IslandActivity, prefs: LightningIslandPrefs
 private fun Pill(activity: IslandActivity, now: Long, width: Dp) {
     val short = activity.short(now)
     Row(
-        Modifier.size(width, PillHeight).padding(start = 5.dp, end = 6.dp),
+        Modifier.size(width, PillHeight).padding(start = 4.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         if (activity.type == IslandType.PROGRESS) {
             ProgressRing(activity, now)
         } else if (activity.art != null) {
-            Artwork(activity, 20.dp)
+            Box(Modifier.size(24.dp).clip(CircleShape)) { Artwork(activity, 24.dp) }
         } else {
             Box(
-                Modifier.size(20.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(activity.accent),
+                Modifier.size(24.dp).clip(CircleShape).background(activity.accent),
                 contentAlignment = Alignment.Center,
             ) {
-                activity.icon?.let { Glyph(it, OnAccent, 13.dp) }
+                activity.icon?.let { Glyph(it, Color.White, 14.dp) }
             }
         }
-        if (activity.type == IslandType.MUSIC && activity.live) {
-            Levels(activity.accent, 16.dp)
+        if (activity.type == IslandType.MUSIC) {
+            IslandWave(activity.accent, activity.live, Modifier.size(40.dp, 14.dp))
         } else {
             Text(
                 short,
-                modifier = Modifier.widthIn(max = pillSide(activity) - 4.dp),
-                color = activity.accent,
+                modifier = Modifier.widthIn(max = pillSide(activity)),
+                color = Color.White,
                 fontSize = if (short.length > 5) 10.sp else 12.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -829,7 +822,7 @@ private fun ProgressRing(activity: IslandActivity, now: Long) {
     val spin by loop(1_400)
     val fraction = if (activity.indeterminate) 0.3f else activity.progress?.invoke(now) ?: 0f
     Box(Modifier.graphicsLayer { rotationZ = if (activity.indeterminate) spin * 360f else 0f }) {
-        ChargeRing(fraction, activity.accent, 20.dp, 2.5.dp, warnLow = false) {
+        ChargeRing(fraction, activity.accent, 24.dp, 2.5.dp, warnLow = false) {
             activity.icon?.let { Glyph(it, activity.accent, 10.dp) }
         }
     }
@@ -871,215 +864,138 @@ private fun Expanded(
     height: Dp,
     style: IslandContentStyle,
 ) {
-    Box(Modifier.size(width, height)) {
-        if (activity.type == IslandType.MUSIC) {
-            Box(
-                Modifier.matchParentSize()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color.Transparent, activity.accent.copy(alpha = 0.16f))
-                        )
-                    )
-            )
+    Column(Modifier.size(width, height).padding(start = 16.dp, top = 18.dp, end = 16.dp)) {
+        Box(Modifier.islandContent(style, 0)) { Header(activity, now) }
+        activity.progress?.let {
+            Box(Modifier.islandContent(style, 1)) { Progress(activity, it(now)) }
         }
-        Column(
-            Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Box(Modifier.islandContent(style, 0)) { Header(activity, now) }
-            activity.progress?.let {
-                Box(Modifier.islandContent(style, 1)) {
-                    Column {
-                        Progress(activity, it(now), now)
-                        Others(activity)
-                    }
-                }
-            }
-            if (activity.actions.isNotEmpty()) {
-                Box(Modifier.islandContent(style, 2)) {
-                    if (activity.type == IslandType.MUSIC) {
-                        Transport(activity)
-                    } else {
-                        Actions(activity)
-                    }
-                }
-            }
+        if (activity.others.isNotEmpty()) Others(activity)
+        if (activity.actions.isNotEmpty()) {
+            Spacer(Modifier.height(if (activity.progress != null) 0.dp else 14.dp))
+            Box(Modifier.islandContent(style, 2)) { Actions(activity) }
         }
     }
 }
 
 @Composable
 private fun Header(activity: IslandActivity, now: Long) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Hero(activity)
-        Column(Modifier.weight(1f)) {
-            val headline = activity.headline
-            if (headline != null) {
-                AnimatedContent(
-                    targetState = headline(now),
-                    transitionSpec = {
-                        (slideInVertically { it / 2 } + fadeIn()) togetherWith
-                            (slideOutVertically { -it / 2 } + fadeOut())
-                    },
-                    label = "headline",
-                ) { text ->
-                    Text(
-                        text,
-                        color = Color.White,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 1,
-                    )
-                }
+    Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(activity.accent),
+            contentAlignment = Alignment.Center,
+        ) {
+            val art = activity.art
+            if (art != null) {
+                Artwork(activity, 48.dp)
             } else {
-                Text(
-                    activity.title.toString(),
-                    modifier = Modifier.basicMarquee(),
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
+                activity.icon?.let { Glyph(it, Color.White, 24.dp) }
             }
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(
+                activity.title.toString(),
+                modifier = Modifier.basicMarquee(),
+                color = Color.White,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
             Text(
                 activity.subtitleText?.invoke(now) ?: activity.subtitle.toString(),
-                color = Subtle,
-                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.65f),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (activity.live && !activity.urgent) Levels(activity.accent, 26.dp)
+        val value =
+            activity.headline?.invoke(now)
+                ?: activity.times?.invoke(now)?.first
+                ?: activity.short(now)
+        Text(
+            value,
+            modifier = Modifier.padding(end = 2.dp),
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Light,
+            maxLines = 1,
+        )
     }
 }
 
 @Composable
-private fun Levels(color: Color, height: Dp) {
-    if (!LocalIslandShown.current) return
-    val transition = rememberInfiniteTransition(label = "levels")
-    Row(
-        Modifier.height(height),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        listOf(0, 200, 450, 100).forEach { offset ->
-            val level by
-                transition.animateFloat(
-                    initialValue = 0.3f,
-                    targetValue = 1f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            tween(450, easing = FastOutSlowInEasing),
-                            RepeatMode.Reverse,
-                            StartOffset(offset),
-                        ),
-                    label = "level",
-                )
-            Box(
-                Modifier.size(3.dp, height)
-                    .graphicsLayer { scaleY = level }
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(color)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun Progress(activity: IslandActivity, fraction: Float, now: Long) {
-    val paused = activity.type == IslandType.MUSIC && !activity.live
-    Column {
-        var dragged by remember { mutableStateOf<Float?>(null) }
-        val seek by rememberUpdatedState(activity.seek)
-        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-        val seekable =
-            if (activity.seek == null) {
-                Modifier
-            } else {
-                Modifier.height(32.dp)
-                    .semantics {
-                        setProgress {
-                            seek?.invoke(it.coerceIn(0f, 1f))
-                            true
-                        }
+private fun Progress(activity: IslandActivity, fraction: Float) {
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    val seek by rememberUpdatedState(activity.seek)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val seekable =
+        if (activity.seek == null) {
+            Modifier
+        } else {
+            Modifier.semantics {
+                    setProgress {
+                        seek?.invoke(it.coerceIn(0f, 1f))
+                        true
                     }
-                    .pointerInput(rtl) {
-                        fun at(x: Float) =
-                            (x / size.width).coerceIn(0f, 1f).let { if (rtl) 1f - it else it }
-                        awaitEachGesture {
-                            val down = awaitFirstDown(pass = PointerEventPass.Initial)
-                            down.consume()
-                            var horizontal = false
-                            try {
-                                while (true) {
-                                    val change =
-                                        awaitPointerEvent(PointerEventPass.Initial)
-                                            .changes
-                                            .firstOrNull { it.id == down.id } ?: break
-                                    val moved = change.position - down.position
-                                    if (!horizontal) {
-                                        val x = abs(moved.x)
-                                        val y = abs(moved.y)
-                                        if (y > viewConfiguration.touchSlop && y > x) break
-                                        horizontal = x > viewConfiguration.touchSlop
-                                    }
-                                    if (!change.pressed) {
-                                        change.consume()
-                                        seek?.invoke(at(change.position.x))
-                                        break
-                                    }
-                                    if (horizontal) {
-                                        change.consume()
-                                        dragged = at(change.position.x)
-                                    }
+                }
+                .pointerInput(rtl) {
+                    fun at(x: Float) =
+                        (x / size.width).coerceIn(0f, 1f).let { if (rtl) 1f - it else it }
+                    awaitEachGesture {
+                        val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                        down.consume()
+                        var horizontal = false
+                        try {
+                            while (true) {
+                                val change =
+                                    awaitPointerEvent(PointerEventPass.Initial)
+                                        .changes
+                                        .firstOrNull { it.id == down.id } ?: break
+                                val moved = change.position - down.position
+                                if (!horizontal) {
+                                    val x = abs(moved.x)
+                                    val y = abs(moved.y)
+                                    if (y > viewConfiguration.touchSlop && y > x) break
+                                    horizontal = x > viewConfiguration.touchSlop
                                 }
-                            } finally {
-                                dragged = null
+                                if (!change.pressed) {
+                                    change.consume()
+                                    seek?.invoke(at(change.position.x))
+                                    break
+                                }
+                                if (horizontal) {
+                                    change.consume()
+                                    dragged = at(change.position.x)
+                                }
                             }
+                        } finally {
+                            dragged = null
                         }
                     }
-            }
-        val waveSpeed = if (LocalIslandShown.current) 24.dp else 0.dp
-        val stroke =
-            with(LocalDensity.current) { Stroke(5.dp.toPx(), cap = StrokeCap.Round) }
-        val thickness by
-            animateFloatAsState(if (dragged != null) 2f else 1f, spring(0.4f, 600f), label = "seek")
-        Box(Modifier.fillMaxWidth().then(seekable), contentAlignment = Alignment.Center) {
-            if (activity.indeterminate) {
-                LinearWavyProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = activity.accent,
-                    trackColor = Track,
-                    stroke = stroke,
-                    trackStroke = stroke,
-                    wavelength = 32.dp,
-                    waveSpeed = waveSpeed,
-                )
-                return@Box
-            }
-            LinearWavyProgressIndicator(
-                progress = { dragged ?: fraction.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().graphicsLayer { scaleY = thickness },
-                color = activity.accent,
-                trackColor = Track,
-                stroke = stroke,
-                trackStroke = stroke,
-                wavelength = 32.dp,
-                waveSpeed = waveSpeed,
-                amplitude = { if (paused) 0f else 1f },
+                }
+        }
+    val music = activity.type == IslandType.MUSIC
+    val shown =
+        if (activity.indeterminate) 0.3f else (dragged ?: fraction).coerceIn(0f, 1f)
+    Box(Modifier.fillMaxWidth().height(30.dp).then(seekable)) {
+        if (music) {
+            IslandWave(
+                activity.accent,
+                activity.live,
+                Modifier.padding(top = 8.dp).fillMaxWidth(shown).height(17.dp),
             )
         }
-        activity.times?.invoke(now)?.let { (start, end) ->
-            Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(start, color = Subtle, fontSize = 11.sp)
-                Text(end, color = Subtle, fontSize = 11.sp)
+        Box(
+            Modifier.padding(top = if (music) 22.dp else 12.dp)
+                .fillMaxWidth()
+                .height(if (music) 3.dp else 5.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(CardTrack)
+        ) {
+            if (!music) {
+                Box(Modifier.fillMaxWidth(shown).fillMaxHeight().background(activity.accent))
             }
         }
     }
@@ -1108,71 +1024,29 @@ internal fun Modifier.pressable(label: CharSequence?, onClick: () -> Unit): Modi
 }
 
 @Composable
-private fun Transport(activity: IslandActivity) {
-    val corner by
-        animateDpAsState(
-            if (activity.live) 18.dp else 28.dp,
-            spring(0.5f, 500f),
-            label = "playShape",
-        )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        activity.actions.forEach { action ->
-            Box(
-                Modifier.then(
-                        if (action.accent) Modifier.weight(1f) else Modifier.width(52.dp)
-                    )
-                    .height(52.dp)
-                    .pressable(action.label, action.run)
-                    .clip(RoundedCornerShape(if (action.accent) corner else 26.dp))
-                    .background(
-                        if (action.accent) activity.accent else Color.White.copy(alpha = 0.14f)
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                action.icon?.let {
-                    Glyph(it, if (action.accent) OnAccent else Color.White, 22.dp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun Actions(activity: IslandActivity) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         activity.actions.forEach { action ->
             val background =
                 when {
-                    action.danger -> Danger
-                    action.accent -> activity.accent
-                    else -> Color.White.copy(alpha = 0.1f)
+                    action.danger -> CardDanger
+                    action.accent && activity.urgent -> activity.accent
+                    else -> CardButton
                 }
-            val foreground = if (action.accent && !action.danger) OnAccent else Color.White
-            Column(
+            Box(
                 Modifier.weight(1f)
-                    .height(60.dp)
+                    .height(38.dp)
                     .pressable(action.label, action.run)
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(19.dp))
                     .background(background)
                     .padding(horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                contentAlignment = Alignment.Center,
             ) {
-                val icon = action.icon
-                if (icon != null) {
-                    val hangUp = action.danger && activity.type == IslandType.CALL
-                    Box(Modifier.graphicsLayer { rotationZ = if (hangUp) 135f else 0f }) {
-                        Glyph(icon, foreground, 20.dp)
-                    }
-                }
                 Text(
                     action.label.toString(),
-                    color = foreground,
-                    fontSize = if (icon != null) 10.sp else 13.sp,
-                    lineHeight = if (icon != null) 12.sp else 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

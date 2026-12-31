@@ -12,18 +12,19 @@ import android.provider.Settings
 data class LightningIslandPrefs(
     val enabled: Boolean = false,
     val types: Set<IslandType> = emptySet(),
-    val openStyle: IslandOpenStyle = IslandOpenStyle.SPRING,
-    val closeStyle: IslandCloseStyle = IslandCloseStyle.LIQUID_DROP,
+    val openStyle: IslandOpenStyle = IslandOpenStyle.CARD,
+    val closeStyle: IslandCloseStyle = IslandCloseStyle.CARD,
     val glowStyle: IslandGlowStyle = IslandGlowStyle.CAMERA,
     val contentStyle: IslandContentStyle = IslandContentStyle.BLUR_FADE,
     val bubbleStyle: IslandBubbleStyle = IslandBubbleStyle.SPLIT,
-    val openMillis: Int = 600,
-    val closeMillis: Int = 390,
+    val openMillis: Int = 500,
+    val closeMillis: Int = 600,
     val bounce: Int = 40,
     val callPopup: Boolean = true,
     val reply: Boolean = true,
     val dismiss: Boolean = true,
     val lockScreen: Boolean = true,
+    val lockBar: Boolean = true,
     val material: Int = 0,
     val chargingStyle: IslandChargingStyle = IslandChargingStyle.RING,
     val tap: IslandGesture = IslandGesture.TOGGLE,
@@ -47,6 +48,7 @@ data class LightningIslandPrefs(
         const val REPLY = "lightning_island_reply"
         const val DISMISS = "lightning_island_dismiss"
         const val LOCK_SCREEN = "lightning_island_lockscreen"
+        const val LOCK_BAR = "lightning_island_lock_bar"
         const val TAP = "lightning_island_tap"
         const val LONG_PRESS = "lightning_island_long_press"
         const val SWIPE_UP = "lightning_island_swipe_up"
@@ -58,6 +60,7 @@ data class LightningIslandPrefs(
                 MATERIAL,
                 GLOW_STYLE,
                 LOCK_SCREEN,
+                LOCK_BAR,
                 DISMISS,
                 REPLY,
                 CALL_POPUP,
@@ -78,12 +81,16 @@ data class LightningIslandPrefs(
                         .filter { int(it.settingsKey, 1) != 0 }
                         .toSet(),
                 openStyle =
-                    IslandOpenStyle.entries.getOrElse(int(OPEN_STYLE, 0)) { IslandOpenStyle.SPRING },
+                    IslandOpenStyle.entries.getOrElse(
+                        int(OPEN_STYLE, IslandOpenStyle.CARD.ordinal)
+                    ) {
+                        IslandOpenStyle.CARD
+                    },
                 closeStyle =
                     IslandCloseStyle.entries.getOrElse(
-                        int(CLOSE_STYLE, IslandCloseStyle.LIQUID_DROP.ordinal)
+                        int(CLOSE_STYLE, IslandCloseStyle.CARD.ordinal)
                     ) {
-                        IslandCloseStyle.LIQUID_DROP
+                        IslandCloseStyle.CARD
                     },
                 glowStyle =
                     IslandGlowStyle.entries.getOrElse(
@@ -101,13 +108,14 @@ data class LightningIslandPrefs(
                     ) {
                         IslandBubbleStyle.SPLIT
                     },
-                openMillis = int(OPEN_MILLIS, 600).coerceIn(250, 1400),
-                closeMillis = int(CLOSE_MILLIS, 390).coerceIn(150, 1400),
+                openMillis = int(OPEN_MILLIS, 500).coerceIn(250, 1400),
+                closeMillis = int(CLOSE_MILLIS, 600).coerceIn(150, 1400),
                 bounce = int(BOUNCE, 40).coerceIn(0, 100),
                 callPopup = int(CALL_POPUP, 1) != 0,
                 reply = int(REPLY, 1) != 0,
                 dismiss = int(DISMISS, 1) != 0,
                 lockScreen = int(LOCK_SCREEN, 1) != 0,
+                lockBar = int(LOCK_BAR, 1) != 0,
                 material = int(MATERIAL, 0),
                 chargingStyle =
                     IslandChargingStyle.entries.getOrElse(int(CHARGING_STYLE, 0)) {

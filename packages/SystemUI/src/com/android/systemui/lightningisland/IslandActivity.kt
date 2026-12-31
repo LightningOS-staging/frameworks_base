@@ -11,16 +11,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.ColorUtils
 
 enum class IslandType(val settingsKey: String, val color: Color) {
-    CALL("lightning_island_call", Color(0xFF8FE3A0)),
+    CALL("lightning_island_call", Color(0xFF2F9E6E)),
     NOTIFICATION("lightning_island_notifications", Color(0xFFC2C7FF)),
     BLUETOOTH("lightning_island_bluetooth", Color(0xFF82B1FF)),
     SOUND("lightning_island_sound", Color(0xFFCE93D8)),
     RECORDING("lightning_island_recording", Color(0xFFFFB4AB)),
     NAVIGATION("lightning_island_navigation", Color(0xFF9ECAFF)),
-    TIMER("lightning_island_timer", Color(0xFFFFD166)),
+    TIMER("lightning_island_timer", Color(0xFF8A6CF0)),
     PROGRESS("lightning_island_progress", Color(0xFF9FCBFF)),
-    MUSIC("lightning_island_music", Color(0xFFD0BCFF)),
-    CHARGING("lightning_island_charging", Color(0xFFA8D8B9)),
+    MUSIC("lightning_island_music", Color(0xFFD9568F)),
+    CHARGING("lightning_island_charging", Color(0xFF2F9E6E)),
     HOTSPOT("lightning_island_hotspot", Color(0xFFFFCC80)),
     VPN("lightning_island_vpn", Color(0xFFB0BEC5)),
 }

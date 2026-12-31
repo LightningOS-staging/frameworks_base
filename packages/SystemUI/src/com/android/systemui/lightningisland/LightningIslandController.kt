@@ -12,6 +12,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Rect
 import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.PixelFormat
@@ -46,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 private const val WINDOW_HEIGHT_DP = 440
+private const val LOCK_BAR_BOTTOM_DP = 72
 
 @SysUISingleton
 class LightningIslandController
@@ -79,6 +81,7 @@ constructor(
     private var visible by mutableStateOf(true)
     private var shadeExpanded = false
     private var root: LightningIslandRootView? = null
+    private var lockRoot: LightningIslandRootView? = null
     private var target: String? = null
     private var claimedCall: String? = null
     private var replying = false
@@ -224,7 +227,10 @@ constructor(
         val blocked = shadeExpanded || statusBarStateController.isDozing || lockedOut
         if (blocked) expanded = false
         visible = !blocked
-        root?.visibility = if (blocked) View.GONE else View.VISIBLE
+        val bar = !blocked && keyguardStateController.isShowing && prefs.lockBar && prefs.enabled
+        root?.visibility = if (blocked || bar) View.GONE else View.VISIBLE
+        if (blocked || bar) setScrim(false)
+        if (bar) attachLockBar() else detachLockBar()
         handOffCall()
     }
 
@@ -258,6 +264,76 @@ constructor(
         state.holdReply(typing)
     }
 
+    private fun setScrim(shown: Boolean) {
+        val view = root ?: return
+        val params = view.layoutParams as WindowManager.LayoutParams
+        val dim = WindowManager.LayoutParams.FLAG_DIM_BEHIND
+        val flags = if (shown) params.flags or dim else params.flags and dim.inv()
+        if (flags == params.flags) return
+        params.flags = flags
+        params.dimAmount = 0.35f
+        windowManager.updateViewLayout(view, params)
+    }
+
+    private fun nowPlayingOnLockScreen(): Boolean {
+        fun on(key: String) =
+            Settings.System.getIntForUser(
+                context.contentResolver,
+                key,
+                0,
+                userTracker.userId,
+            ) == 1
+        return on("nowplaying_enabled") && on("nowplaying_show_on_lockscreen")
+    }
+
+    private fun attachLockBar() {
+        if (lockRoot != null) return
+        val view = LightningIslandRootView(context, {}, {})
+        val skipMusic = nowPlayingOnLockScreen()
+        view.addView(
+            ComposeView(context).apply {
+                setContent {
+                    CompositionLocalProvider(LocalIslandShown provides true) {
+                        PlatformTheme { IslandLockBar(state, prefs, skipMusic) }
+                    }
+                }
+            }
+        )
+        val params =
+            WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                        WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                    PixelFormat.TRANSLUCENT,
+                )
+                .apply {
+                    gravity = Gravity.BOTTOM
+                    fitInsetsTypes = 0
+                    y = (LOCK_BAR_BOTTOM_DP * context.resources.displayMetrics.density).toInt()
+                    privateFlags =
+                        privateFlags or WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY
+                    title = "LightningIslandLockBar"
+                }
+        view.addOnLayoutChangeListener { v, left, top, right, bottom, _, _, _, _ ->
+            val side = (36 * v.resources.displayMetrics.density).toInt()
+            (v as LightningIslandRootView).setTouchRect(
+                0,
+                Rect(side, 0, right - left - side, bottom - top),
+            )
+        }
+        windowManager.addView(view, params)
+        lockRoot = view
+    }
+
+    private fun detachLockBar() {
+        lockRoot?.let { windowManager.removeView(it) }
+        lockRoot = null
+    }
+
     private fun attach() {
         if (root != null) return
         val view = LightningIslandRootView(context, { if (!replying) expanded = false }, ::handOffCall)
@@ -278,6 +354,7 @@ constructor(
                                 onReplying = ::setReplying,
                                 onTargetChange = ::publishTarget,
                                 onTouchRect = view::setTouchRect,
+                                onScrim = ::setScrim,
                             )
                         }
                     }
@@ -312,6 +389,7 @@ constructor(
     }
 
     private fun detach() {
+        detachLockBar()
         root?.let { windowManager.removeView(it) }
         root = null
         expanded = false
