@@ -184,6 +184,9 @@ constructor(
         batteryLevel = (level * 100 / scale).coerceIn(0, 100)
         chargingView.batteryLevel = batteryLevel
         chargingView.watts = maxChargingWatts(intent)
+        val remaining =
+            context.getSystemService(BatteryManager::class.java)?.computeChargeTimeRemaining() ?: -1L
+        chargingView.minutesToFull = (remaining.coerceAtLeast(0L) / 60_000L).toInt()
         
         if (!wasChargingBefore && isCharging) {
             wasCharging = false

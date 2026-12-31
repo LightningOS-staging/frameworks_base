@@ -19,8 +19,12 @@ import kotlin.math.sin
 
 object ChargingMotion {
     const val FIRST_STYLE = 8
-    const val COUNT = 28
+    const val COUNT = 29
     const val LAST_STYLE = FIRST_STYLE + COUNT - 1
+    const val RETIRED_STYLE = 34
+    const val SURGE_STYLE = 36
+    const val SURGE_SETTLED = 2.4f
+    private const val SURGE = 0xFF2FE0A0.toInt()
 
     private const val H = 740f
     private const val CY = 400f
@@ -32,15 +36,16 @@ object ChargingMotion {
     fun isMotion(style: Int) = style in FIRST_STYLE..LAST_STYLE
 
     @JvmStatic
+    @JvmOverloads
     fun draw(canvas: Canvas, width: Int, height: Int, style: Int, t: Float, level: Int,
-            watts: Int) {
+            watts: Int, minutesToFull: Int = 0) {
         if (width <= 0 || height <= 0 || !isMotion(style)) return
         val scale = min(width / W, height / H)
         val count = canvas.save()
         canvas.translate((width - W * scale) / 2f, (height - H * scale) / 2f)
         canvas.scale(scale, scale)
         val speed = if (watts < 10) .5f else if (watts < 45) 1f else 1.8f
-        Frame(MotionCanvas(canvas), t, level.coerceIn(0, 100), watts, speed)
+        Frame(MotionCanvas(canvas), t, level.coerceIn(0, 100), watts, speed, minutesToFull)
                 .draw(style - FIRST_STYLE)
         if (watts > 0) {
             val footer = MotionCanvas(canvas)
@@ -56,6 +61,7 @@ object ChargingMotion {
         val lvl: Int,
         val watts: Int,
         val v: Float,
+        val minutes: Int,
     ) {
         val c = m.canvas
         val k = lvl / 100f
@@ -114,8 +120,38 @@ object ChargingMotion {
                 23 -> constellation()
                 24 -> chargeBloom()
                 25 -> borderRun()
-                26 -> hourglass()
                 27 -> gearDrive()
+                28 -> surge()
+            }
+        }
+
+        fun surge() {
+            m.background(0xFF04070D.toInt())
+            val height = 490f * ease(cl(t / 1.2f))
+            val beam = .8f * (1f - cl(t - 1.4f))
+            if (height > 0f && beam > 0f) {
+                m.rect(80f, H - height, 200f, height, m.linear(0f, H - height, 0f, H,
+                        alpha(SURGE, 0f), alpha(SURGE, beam)))
+            }
+            for (i in 0 until 11) {
+                val q = cl((t - rnd(i) * .9f) / 1.5f)
+                if (q <= 0f || q >= 1f) continue
+                m.disc(90f + rnd(i + 20) * 180f, H - 40f - 260f * ease(q), 3f,
+                        alpha(0xFF9FF5D2.toInt(), sin(q * PI_F)))
+            }
+            val s = ease(cl((t - .6f) / .9f))
+            val y = 40f * (s - 1f)
+            pct(180f, 470f + y, 40f, alpha(WHITE, s))
+            val state = when {
+                lvl >= 100 -> "Fully charged"
+                watts >= 18 -> "Fast charging"
+                else -> "Charging"
+            }
+            m.text(state, 180f, 506f + y, 14f, alpha(WHITE, .8f * s), 500)
+            if (minutes > 0 && lvl < 100) {
+                m.round(93f, 600f, 174f, 50f, 25f, alpha(0xFF0D1B18.toInt(), s))
+                m.roundStroke(93f, 600f, 174f, 50f, 25f, alpha(SURGE, s), 1.5f)
+                m.text("\u26a1 Full in $minutes min", 180f, 625f, 14f, alpha(WHITE, s), 600)
             }
         }
 
@@ -656,38 +692,6 @@ object ChargingMotion {
             m.stroke(edge.path(max(0f, h - 70), h, 8f), WHITE, 5f, true)
             m.text("$lvl", 180f, CY, 130f, 0xFFFFE14D.toInt(), 200)
             m.text("%", 180f, CY + 85, 20f, 0xFF999988.toInt(), 600)
-        }
-
-        fun hourglass() {
-            m.background(0xFF17110A.toInt())
-            val glass = Path().apply {
-                moveTo(90f, 240f)
-                lineTo(270f, 240f)
-                cubicTo(270f, 330f, 188f, 370f, 188f, 400f)
-                cubicTo(188f, 430f, 270f, 470f, 270f, 560f)
-                lineTo(90f, 560f)
-                cubicTo(90f, 470f, 172f, 430f, 172f, 400f)
-                cubicTo(172f, 370f, 90f, 330f, 90f, 240f)
-                close()
-            }
-            c.save()
-            c.clipPath(glass)
-            val top = 400 - 135 * (1 - k)
-            m.rect(0f, top, 360f, 400 - top, 0xFFE8B15A.toInt())
-            val h = 130 * k
-            m.fill(m.path(true, 60f, 560f, 60f, 560 - h * .6f, 180f, 560 - h - 15, 300f,
-                    560 - h * .6f, 300f, 560f), 0xFFF0BD66.toInt())
-            if (lvl < 100) {
-                for (i in 0 until 22) {
-                    val p = fr(i / 22f + t * 1.4f * v)
-                    m.disc(180 + sin(i * 5f) * 2, lerp(398f, 560 - h, p), 2f, 0xFFFFD48A.toInt())
-                }
-            }
-            c.restore()
-            m.stroke(glass, 0xFFF6E2C2.toInt(), 4f)
-            m.round(76f, 222f, 208f, 14f, 7f, 0xFF8A5A2B.toInt())
-            m.round(76f, 564f, 208f, 14f, 7f, 0xFF8A5A2B.toInt())
-            pct(180f, 625f, 48f, 0xFFF6D8A0.toInt())
         }
 
         fun gear(x: Float, y: Float, r: Float, teeth: Int, a: Float, color: Int) {

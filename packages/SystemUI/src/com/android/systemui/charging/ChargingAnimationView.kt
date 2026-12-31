@@ -13,17 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.android.systemui.charging
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
+import android.os.SystemClock
 import android.graphics.*
 import android.util.Log
 import android.view.animation.*
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
+import com.android.settingslib.lightning.motion.ChargingMotion
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -52,6 +58,9 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
         private const val NEBULA_DURATION = 2200L
         private const val MATRIX_DURATION = 2000L
         private const val GEOFLOW_DURATION = 2500L
+        private const val MOTION_DURATION = 8000L
+        private const val MOTION_FADE = 500L
+        private const val MOTION_FRAME = 33L
         
         private const val MAX_BUBBLES = 30
         private const val MAX_PARTICLES = 40
@@ -112,9 +121,15 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
 
     var animationStyle: Int = STYLE_BUBBLE_STREAM
         set(value) {
-            field = value.coerceIn(STYLE_BUBBLE_STREAM, STYLE_GEOFLOW)
+            field = value.coerceIn(STYLE_BUBBLE_STREAM, ChargingMotion.LAST_STYLE)
             invalidate()
         }
+
+    var watts: Int = 0
+
+    var minutesToFull: Int = 0
+
+    private var motionStart = 0L
 
     var colorMode: Int = COLOR_MODE_DEFAULT
         set(value) {
@@ -598,6 +613,10 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
             STYLE_NEBULA -> startNebulaAnimation()
             STYLE_DIGITAL_MATRIX -> startDigitalMatrixAnimation()
             STYLE_GEOFLOW -> startGeoFlowAnimation()
+            else -> {
+                motionStart = SystemClock.uptimeMillis()
+                invalidate()
+            }
         }
     }
 
@@ -1005,7 +1024,22 @@ class ChargingAnimationView(context: Context) : FrameLayout(context) {
             STYLE_NEBULA -> drawNebula(canvas, currentColor, usbY, maxHeight)
             STYLE_DIGITAL_MATRIX -> drawDigitalMatrix(canvas, currentColor, usbY, maxHeight)
             STYLE_GEOFLOW -> drawGeoFlow(canvas, currentColor, usbY, maxHeight)
+            else -> drawMotion(canvas)
         }
+    }
+
+    private fun drawMotion(canvas: Canvas) {
+        val elapsed = SystemClock.uptimeMillis() - motionStart
+        if (motionStart == 0L || elapsed >= MOTION_DURATION) return
+        val fade = ((MOTION_DURATION - elapsed) * 255 / MOTION_FADE).coerceAtMost(255L).toInt()
+        val count = canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), fade)
+        val still = animationStyle == ChargingMotion.SURGE_STYLE &&
+                !ValueAnimator.areAnimatorsEnabled()
+        val time = if (still) ChargingMotion.SURGE_SETTLED else elapsed / 1000f
+        ChargingMotion.draw(canvas, width, height, animationStyle, time,
+                batteryLevel, watts, minutesToFull)
+        canvas.restoreToCount(count)
+        postInvalidateDelayed(MOTION_FRAME)
     }
 
     private fun drawBubbleStream(canvas: Canvas, currentColor: Int, usbY: Float, maxHeight: Float) {
