@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -12,6 +13,10 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #define LOG_NDEBUG 0
@@ -790,6 +795,11 @@ void BootAnimation::findBootAnimationFile() {
     const std::string productFile = android::base::GetProperty("ro.product.bootanim.file", "");
 
     std::vector<std::string> bootFiles;
+    const int style = android::base::GetIntProperty("persist.sys.lightning.bootanim", 0);
+    if (style > 0) {
+        bootFiles.push_back(PRODUCT_BOOTANIMATION_DIR +
+                ("lightning_boot_" + std::to_string(style) + ".zip"));
+    }
     bootFiles.push_back(APEX_BOOTANIMATION_FILE);
     if (productFile.empty()) {
         bootFiles.push_back(std::string(PRODUCT_BOOTANIMATION_DIR) +
@@ -1861,13 +1871,15 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                         glUniform1f(mImageColorProgressLocation, colorProgress);
                     }
 
-                    // Use animation resolution for rendering even at hi-dpi display resolution
-                    glUniform2f(mDisplaySizeLocation,
-                                static_cast<float>(animation.width),
-                                static_cast<float>(animation.height));
+                    const float frameScale = std::min(
+                            static_cast<float>(display.width) / animation.width,
+                            static_cast<float>(display.height) / animation.height);
+                    const float canvasWidth = display.width / frameScale;
+                    const float canvasHeight = display.height / frameScale;
+                    glUniform2f(mDisplaySizeLocation, canvasWidth, canvasHeight);
                     glUniform4f(mImageBoundingBoxLocation,
-                                static_cast<float>(frame.trimX),
-                                static_cast<float>(frame.trimY),
+                                frame.trimX + (canvasWidth - animation.width) / 2,
+                                frame.trimY + (canvasHeight - animation.height) / 2,
                                 static_cast<float>(frame.trimWidth),
                                 static_cast<float>(frame.trimHeight));
                     GLint positionLocation = glGetAttribLocation(mImageShader, A_POSITION);
