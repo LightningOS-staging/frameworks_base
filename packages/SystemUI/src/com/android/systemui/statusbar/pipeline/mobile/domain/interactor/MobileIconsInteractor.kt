@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.pipeline.mobile.domain.interactor
 
@@ -374,6 +378,9 @@ constructor(
                     }
                 }
             }
+                .combine(context.signalIconSetSelected()) { stackable, selected ->
+                    stackable && !selected
+                }
         } else {
             flowOf(false)
         }

@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.pipeline.mobile.domain.interactor
 
@@ -314,6 +318,12 @@ constructor(
             .applyLatestSpecForKey(name = nameTag("MobileIconsInteractorKairosImpl.icons"))
     }
 
+    private val signalIconSetSelected: State<Boolean> = builder.buildState {
+        context
+            .signalIconSetSelected()
+            .toState(false, nameTag("MobileIconsInteractorKairosImpl.signalIconSetSelected"))
+    }
+
     override val isStackable: State<Boolean> =
         if (NewStatusBarIcons.isEnabled) {
             icons.flatMap { iconsBySubId: Map<Int, MobileIconInteractorKairos> ->
@@ -340,6 +350,11 @@ constructor(
                         }
                     }
             }
+                .let { stackable ->
+                    combine(stackable, signalIconSetSelected) { isStackable, selected ->
+                        isStackable && !selected
+                    }
+                }
         } else {
             stateOf(false)
         }
