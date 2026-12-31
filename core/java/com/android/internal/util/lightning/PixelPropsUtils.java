@@ -4,6 +4,8 @@
  *               2021-2022 crDroid Android Project
  * SPDX-FileCopyrightText: Evolution X
  * SPDX-License-Identifier: Apache-2.0
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +27,7 @@ import android.app.ActivityTaskManager;
 import android.app.ActivityThread;
 import android.app.Application;
 import android.app.TaskStackListener;
+import android.app.compat.gms.GmsCompat;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -254,6 +257,10 @@ public final class PixelPropsUtils {
         final String processName = Application.getProcessName();
 
         if (packageName == null || processName == null || packageName.isEmpty()) {
+            return;
+        }
+
+        if (GmsCompat.isEnabled() || GmsCompat.isInGmsCompatProcess()) {
             return;
         }
 
@@ -522,7 +529,7 @@ public final class PixelPropsUtils {
                         ActivityThread.getPackageManager()
                                 .getApplicationInfo(pkg, 0, UserHandle.getUserId(callingUid));
                 if (appInfo.uid == callingUid) {
-                    return true;
+                    return !GmsCompat.isEnabledFor(appInfo);
                 }
             } catch (Exception e) {
                 dlog("shouldBypassTaskPermission: failed to get appInfo for uid " + callingUid + ": " + e.getMessage());
@@ -531,14 +538,42 @@ public final class PixelPropsUtils {
         return false;
     }
 
+    private static boolean isSandboxedGms(int uid) {
+        if (!GmsCompat.isSupported()) {
+            return false;
+        }
+        try {
+            String[] packages = ActivityThread.getPackageManager().getPackagesForUid(uid);
+            if (packages == null) {
+                return false;
+            }
+            for (String pkg : packages) {
+                ApplicationInfo appInfo = ActivityThread.getPackageManager()
+                        .getApplicationInfo(pkg, 0, UserHandle.getUserId(uid));
+                if (appInfo != null && GmsCompat.isEnabledFor(appInfo)) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            dlog("isSandboxedGms: failed for uid " + uid + ": " + e.getMessage());
+        }
+        return false;
+    }
+
     public static boolean shouldBypassManageActivityTaskPermission(Context context) {
         final int callingUid = Binder.getCallingUid();
+        if (isSandboxedGms(callingUid)) {
+            return false;
+        }
         return isSystemLauncher(callingUid)
                 || isPackageGoogle(context.getPackageManager().getNameForUid(callingUid));
     }
 
     public static boolean shouldBypassMonitorInputPermission(Context context) {
         final int callingUid = Binder.getCallingUid();
+        if (isSandboxedGms(callingUid)) {
+            return false;
+        }
         return shouldBypassTaskPermission(callingUid)
                 || isPackageGoogle(context.getPackageManager().getNameForUid(callingUid));
     }
