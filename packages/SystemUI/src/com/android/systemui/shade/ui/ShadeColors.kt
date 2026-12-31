@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.systemui.shade.ui
 
 import android.content.Context
 import com.android.internal.graphics.ColorUtils
+import com.android.internal.lightning.LightningMaterial
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
 import com.android.systemui.res.R
 
@@ -32,7 +38,7 @@ object ShadeColors {
      */
     @JvmStatic
     fun shadePanel(context: Context, blurSupported: Boolean, withScrim: Boolean): Int {
-        return if (blurSupported) {
+        val color = if (blurSupported) {
             if (withScrim) {
                 ColorUtils.compositeColors(
                     panelColor(context, true),
@@ -44,15 +50,17 @@ object ShadeColors {
         } else {
             panelColor(context, false)
         }
+        return LightningMaterial.get(context).color(context, color, blurSupported)
     }
 
     @JvmStatic
     fun notificationScrim(context: Context, blurSupported: Boolean): Int {
-        return if (blurSupported) {
+        val color = if (blurSupported) {
             notificationScrimStandard(context)
         } else {
             notificationScrimFallback(context)
         }
+        return LightningMaterial.get(context).color(context, color, blurSupported)
     }
 
     @JvmStatic

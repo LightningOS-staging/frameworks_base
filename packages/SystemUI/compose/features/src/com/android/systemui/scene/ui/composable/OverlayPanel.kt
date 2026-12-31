@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -119,6 +121,7 @@ fun ContentScope.OverlayPanel(
                 enableTransparency = enableTransparency,
                 addShadow = addShadow,
                 onBackgroundPlaced = onBackgroundPlaced,
+                fillHeight = isFullWidth,
                 header = header.takeIf { isFullWidth },
                 content = content,
             )
@@ -146,6 +149,7 @@ fun ContentScope.VerticalExpandContainer(
     onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
     },
     header: @Composable (() -> Unit)? = null,
+    fillHeight: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
@@ -177,6 +181,7 @@ fun ContentScope.VerticalExpandContainer(
                     } else Modifier
                 )
                 .width(panelWidth)
+                .thenIf(fillHeight) { Modifier.fillMaxHeight() }
                 // TODO(440566878): Investigate if this can be optimized by replacing with
                 // onLayoutRectChanged.
                 .onPlaced { coordinates ->
@@ -309,7 +314,11 @@ object OverlayPanel {
     fun rememberPanelExpansionMotion(isFullWidth: Boolean): VerticalExpandContainerSpec {
         val radius = Dimensions.PanelCornerRadius
         return remember(radius, isFullWidth) {
-            VerticalExpandContainerSpec(isFloating = !isFullWidth, radius = radius)
+            if (isFullWidth) {
+                VerticalExpandContainerSpec(isFloating = false, minRadius = 0.dp, radius = 0.dp)
+            } else {
+                VerticalExpandContainerSpec(isFloating = true, radius = radius)
+            }
         }
     }
 }

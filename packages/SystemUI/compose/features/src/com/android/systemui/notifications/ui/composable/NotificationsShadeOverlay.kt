@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -66,6 +68,11 @@ import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlay
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayContentViewModel
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMovableParentKeys
+import com.android.systemui.qs.lightning.LightningDepth
+import com.android.systemui.qs.lightning.isOverlayShown
+import com.android.systemui.qs.lightning.lightningPageSwipe
+import com.android.systemui.qs.lightning.playLightningNotificationMotion
+import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Overlays
@@ -109,6 +116,17 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
+        val isShown = isOverlayShown(Overlays.NotificationsShade)
+        LaunchedEffect(isShown) {
+            if (isShown) playLightningNotificationMotion(stackScrollView.get().asView())
+        }
+        ShadeContent(modifier)
+    }
+
+    @Composable
+    private fun ContentScope.ShadeContent(modifier: Modifier) {
+        val lightningQs = rememberLightningQs(isOverlayShown(Overlays.NotificationsShade))
+        LightningDepth(lightningQs.depth)
         val isFullWidth = ShadeDimens.IsFullWidth
         val shadeDimensions =
             if (Flags.unifiedShadeDimensions()) ShadeDimens.Notifications else null
@@ -207,7 +225,12 @@ constructor(
 
             Column(
                 modifier =
-                    Modifier.focusRequester(focusRequester)
+                    Modifier.lightningPageSwipe(
+                            enabled = lightningQs.pageSwipe,
+                            towardsEnd = false,
+                            onSwipe = viewModel::showQuickSettings,
+                        )
+                        .focusRequester(focusRequester)
                         .focusable()
                         .semantics { paneTitle = accessibilityTitle }
                         .sysuiResTag("notifications_container")

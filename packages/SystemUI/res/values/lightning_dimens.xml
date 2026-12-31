@@ -3,6 +3,10 @@
      SPDX-FileCopyrightText: Evolution X
      SPDX-License-Identifier: Apache-2.0
 -->
+<!--
+    SPDX-FileCopyrightText: 2026 LightningOS
+    SPDX-License-Identifier: Apache-2.0
+-->
 <resources>
     <!-- Face unlock icon -->
     <dimen name="face_unlock_icon_margin_top">6dp</dimen>
@@ -49,4 +53,14 @@
 
     <!-- Biometric view -->
     <dimen name="biometric_indicator_above_margin_bottom">8dp</dimen>
+    <dimen name="lightning_slider_track_height">40dp</dimen>
+    <dimen name="lightning_slider_track_corner">12dp</dimen>
+    <dimen name="lightning_slider_thumb_width">4dp</dimen>
+    <dimen name="lightning_slider_thumb_height">52dp</dimen>
+    <dimen name="lightning_volume_track_size">40dp</dimen>
+    <dimen name="lightning_slider_track_gap">6dp</dimen>
+    <dimen name="lightning_slider_track_inside_corner">2dp</dimen>
+    <dimen name="lightning_slider_thumb_border">0dp</dimen>
+    <dimen name="lightning_ui_outline_width">0dp</dimen>
+    <item name="lightning_ui_corner_skew" format="float" type="dimen">1.0</item>
 </resources>

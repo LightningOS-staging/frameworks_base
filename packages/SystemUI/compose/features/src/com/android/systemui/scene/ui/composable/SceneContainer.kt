@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -75,6 +77,7 @@ import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.view.SceneJankMonitor
 import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
+import com.android.systemui.scene.ui.viewmodel.QuickPulldownSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
@@ -481,6 +484,7 @@ private fun rememberSwipeSourceDetector(
 ): SwipeSourceDetector {
     val layoutDirection = LocalLayoutDirection.current
     val localResources = LocalResources.current
+    val contentResolver = LocalContext.current.contentResolver
     val ltrSplitRatio =
         ResourcesCompat.getFloat(localResources, R.dimen.config_invocationGestureSplitRatio)
 
@@ -494,7 +498,7 @@ private fun rememberSwipeSourceDetector(
                 invocationGestureSplitRatio = resolvedSplitRatio,
             )
         } else {
-            dynamicSizeEdgeDetector
+            QuickPulldownSwipeDetector(dynamicSizeEdgeDetector, contentResolver, layoutDirection)
         }
     }
 }

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -195,10 +196,10 @@ private fun Density.calculateFullWidthDualShadeResources(
     val fullWidthShadeDimensions =
         ShadeContainerDimensions(
             horizontalAlignment = Alignment.CenterHorizontally,
-            margins = PaddingValues(bottom = marginBottom),
+            margins = PaddingValues.Zero,
             width = screenWidth,
             contentPaddingTop = windowInsetTop,
-            contentPaddingBottom = contentPadding,
+            contentPaddingBottom = marginBottom + contentPadding,
             contentPaddingHorizontal = contentPadding,
         )
     return SceneContainerPreloadedResourcesImpl(
