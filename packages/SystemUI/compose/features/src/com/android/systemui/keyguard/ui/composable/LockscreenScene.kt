@@ -12,14 +12,21 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
  */
 
 package com.android.systemui.keyguard.ui.composable
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
@@ -28,6 +35,7 @@ import com.android.compose.animation.scene.animateContentFloatAsState
 import com.android.systemui.common.ui.compose.RecompositionScope
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.ui.composable.elements.rememberSystemSetting
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenUserActionsViewModel
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.notifications.ui.composable.Notifications
@@ -103,5 +111,32 @@ private fun ContentScope.LockscreenScene(
         )
     }
 
-    with(lockscreenContent.get()) { Content(modifier = modifier.fillMaxSize()) }
+    val unlockEffect by rememberSystemSetting("lockscreen_unlock_blur_zoom")
+    val effectModifier =
+        if (unlockEffect == 0) {
+            Modifier
+        } else {
+            Modifier.graphicsLayer {
+                val transition = layoutState.currentTransition
+                val progress =
+                    if (
+                        transition != null &&
+                            transition.isTransitioning(from = Scenes.Lockscreen, to = Scenes.Gone)
+                    ) {
+                        transition.progress.coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                if (progress > 0f) {
+                    scaleX = 1f + 0.15f * progress
+                    scaleY = 1f + 0.15f * progress
+                    val radius = 14.dp.toPx() * progress
+                    renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+                }
+            }
+        }
+
+    with(lockscreenContent.get()) {
+        Content(modifier = modifier.fillMaxSize().then(effectModifier))
+    }
 }

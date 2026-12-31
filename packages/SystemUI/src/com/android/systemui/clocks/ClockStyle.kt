@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: crDroid Android Project
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
  */
 package com.android.systemui.clocks
 
@@ -492,7 +494,7 @@ class ClockStyle @JvmOverloads constructor(
         val scale = getScaleFactor()
         view.scaleX = scale
         view.scaleY = scale
-        view.pivotX = view.width / 2f
+        view.pivotX = if (clockStyle in START_CLOCKS) 0f else view.width / 2f
         view.pivotY = 0f
         disableClippingOnParents(view)
         if (naturalClockHeight == 0 && view.height > 0) {
@@ -641,12 +643,21 @@ class ClockStyle @JvmOverloads constructor(
             R.layout.keyguard_clock_galada,         // 83
             R.layout.keyguard_clock_cos1,           // 84
             R.layout.keyguard_clock_cos2,           // 85
+            R.layout.keyguard_clock_lt_centre,
+            R.layout.keyguard_clock_lt_left,
+            R.layout.keyguard_clock_lt_stacked,
+            R.layout.keyguard_clock_lt_thin,
+            R.layout.keyguard_clock_lt_outline,
+            R.layout.keyguard_clock_lt_words,
+            R.layout.keyguard_clock_lt_depth,
         )
 
         private val CENTER_CLOCKS = hashSetOf(
             3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
-            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
+            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 86, 88, 89, 90, 92
         )
+
+        private val START_CLOCKS = hashSetOf(87, 91)
 
         private val NO_COLOR_CLOCKS = hashSetOf(1, 2, 25, 26)
 

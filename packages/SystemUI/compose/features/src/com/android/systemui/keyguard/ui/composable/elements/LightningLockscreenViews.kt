@@ -16,10 +16,14 @@ import androidx.annotation.LayoutRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import com.android.systemui.Dependency
+import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.res.R
 
 @Composable
@@ -49,6 +53,47 @@ fun rememberCustomClockStyle(): State<Int> {
         value = read()
         awaitDispose { resolver.unregisterContentObserver(observer) }
     }
+}
+
+@Composable
+fun rememberSystemSetting(name: String): State<Int> {
+    val resolver = LocalContext.current.contentResolver
+    val read = { Settings.System.getIntForUser(resolver, name, 0, UserHandle.USER_CURRENT) }
+    return produceState(initialValue = read(), resolver, name) {
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean, uri: Uri?) {
+                    value = read()
+                }
+            }
+        resolver.registerContentObserver(
+            Settings.System.getUriFor(name),
+            false,
+            observer,
+            UserHandle.USER_ALL,
+        )
+        value = read()
+        awaitDispose { resolver.unregisterContentObserver(observer) }
+    }
+}
+
+@Composable
+fun rememberClockAlpha(): Float {
+    val art by rememberSystemSetting("aod_art_style")
+    val controller = remember { Dependency.get(StatusBarStateController::class.java) }
+    val dozing by
+        produceState(initialValue = controller.isDozing, controller) {
+            val listener =
+                object : StatusBarStateController.StateListener {
+                    override fun onDozingChanged(isDozing: Boolean) {
+                        value = isDozing
+                    }
+                }
+            controller.addCallback(listener)
+            value = controller.isDozing
+            awaitDispose { controller.removeCallback(listener) }
+        }
+    return if (dozing && art in 1..4) 0f else 1f
 }
 
 @Composable

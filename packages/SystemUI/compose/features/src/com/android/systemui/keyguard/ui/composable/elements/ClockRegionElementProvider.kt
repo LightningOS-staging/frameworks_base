@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -93,12 +95,13 @@ constructor(
             val clockTopPadding = dimensionResource(R.dimen.keyguard_clock_top_margin)
 
             val customClockStyle by rememberCustomClockStyle()
+            val clockAlpha = rememberClockAlpha()
 
             Column {
                 AodImage()
 
                 if (customClockStyle != 0) {
-                    CustomClock()
+                    Box(Modifier.alpha(clockAlpha)) { CustomClock() }
                 } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -108,6 +111,7 @@ constructor(
                             LockscreenElement(
                                 Clock.Small,
                                 Modifier.padding(horizontal = clockXPadding)
+                                    .alpha(clockAlpha)
                                     .widthIn(min = clockBounds.width.toDp())
                                     .heightIn(
                                         min = clockBounds.height.toDp(),
@@ -155,6 +159,8 @@ constructor(
                 keyguardClockViewModel.clockEventController.largeClockBounds
                     .collectAsStateWithLifecycle()
 
+            val clockAlpha = rememberClockAlpha()
+
             Column(
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.Top,
@@ -196,7 +202,8 @@ constructor(
                     with(LocalDensity.current) {
                         LockscreenElement(
                             Clock.Large,
-                            Modifier.widthIn(min = clockBounds.width.toDp())
+                            Modifier.alpha(clockAlpha)
+                                .widthIn(min = clockBounds.width.toDp())
                                 .heightIn(min = clockBounds.height.toDp())
                                 .pointerInput(deviceEntryInteractor) {
                                     awaitEachGesture {
