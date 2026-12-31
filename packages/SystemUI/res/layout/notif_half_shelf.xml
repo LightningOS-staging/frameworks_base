@@ -13,6 +13,10 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License
   -->
+<!--
+    SPDX-FileCopyrightText: 2026 LightningOS
+    SPDX-License-Identifier: Apache-2.0
+-->
 
 <!-- The bottom sheet that appears when editing notification channel preferences from the shade. -->
 <FrameLayout
@@ -72,7 +76,7 @@
                     android:textSize="16sp"
                 />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.android.systemui.lightning.controls.LightningMaterialSwitch
                     android:theme="@style/Theme.Material3.DynamicColors.DayNight"
                     android:id="@+id/material_toggle"
                     android:filterTouchesWhenObscured="false"

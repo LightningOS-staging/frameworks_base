@@ -14,6 +14,10 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
+<!--
+    SPDX-FileCopyrightText: 2026 LightningOS
+    SPDX-License-Identifier: Apache-2.0
+-->
 
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -79,7 +83,7 @@
                     android:clickable="false"
                     android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.android.systemui.lightning.controls.LightningMaterialSwitch
                     android:id="@+id/bluetooth_toggle"
                     android:scaleX="@dimen/tile_details_switch_scale_factor"
                     android:scaleY="@dimen/tile_details_switch_scale_factor"
@@ -125,7 +129,7 @@
                     android:clickable="false"
                     android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.android.systemui.lightning.controls.LightningMaterialSwitch
                     android:id="@+id/bluetooth_auto_on_toggle"
                     android:scaleX="@dimen/tile_details_switch_scale_factor"
                     android:scaleY="@dimen/tile_details_switch_scale_factor"

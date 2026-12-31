@@ -13,6 +13,10 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License
   -->
+<!--
+    SPDX-FileCopyrightText: 2026 LightningOS
+    SPDX-License-Identifier: Apache-2.0
+-->
 
 <com.android.systemui.statusbar.notification.row.ChannelRow
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -80,7 +84,7 @@
             />
         </RelativeLayout>
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <com.android.systemui.lightning.controls.LightningMaterialSwitch
             android:theme="@style/Theme.Material3.DynamicColors.DayNight"
             android:id="@+id/material_toggle"
             android:filterTouchesWhenObscured="false"

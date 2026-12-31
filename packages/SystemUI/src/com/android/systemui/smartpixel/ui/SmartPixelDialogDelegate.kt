@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.smartpixel.ui
 
@@ -30,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,11 +49,12 @@ import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformButton
 import com.android.compose.dialog.AlertDialogContent
 import com.android.compose.theme.PlatformTheme
+import com.android.systemui.lightning.controls.LightningSwitch
+import com.android.systemui.res.R
+import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.smartpixel.domain.SmartPixelSettings
 import com.android.systemui.smartpixel.domain.SmartPixelSettings.Companion.MAX_PERCENT
 import com.android.systemui.smartpixel.domain.SmartPixelSettings.Companion.MIN_PERCENT
-import com.android.systemui.res.R
-import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
@@ -106,7 +110,7 @@ class SmartPixelDialogDelegate @Inject constructor(
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Switch(
+                LightningSwitch(
                     checked = isEnabled,
                     onCheckedChange = { settings.setEnabled(it) },
                     thumbContent = {

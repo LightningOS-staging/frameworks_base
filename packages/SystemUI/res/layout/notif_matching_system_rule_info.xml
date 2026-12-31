@@ -14,6 +14,10 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
+<!--
+    SPDX-FileCopyrightText: 2026 LightningOS
+    SPDX-License-Identifier: Apache-2.0
+-->
 
 <com.android.systemui.statusbar.notification.row.NotifMatchingSystemRuleInfo
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -170,7 +174,7 @@
                         android:lineSpacingExtra="4sp"
                         android:ellipsize="end"/>
                 </LinearLayout>
-            <com.google.android.material.materialswitch.MaterialSwitch
+            <com.android.systemui.lightning.controls.LightningMaterialSwitch
                     android:theme="@style/Theme.Material3.DynamicColors.DayNight"
                     android:id="@+id/feature_toggle"
                     android:filterTouchesWhenObscured="false"

@@ -13,6 +13,10 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
+<!--
+    SPDX-FileCopyrightText: 2026 LightningOS
+    SPDX-License-Identifier: Apache-2.0
+-->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -141,7 +145,7 @@
                             android:layout_marginBottom="6dp"
                             android:layout_marginTop="6dp">
 
-                            <com.google.android.material.materialswitch.MaterialSwitch
+                            <com.android.systemui.lightning.controls.LightningMaterialSwitch
                                 android:id="@+id/mobile_toggle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -268,7 +272,7 @@
                         android:layout_marginTop="6dp"
                         android:layout_marginBottom="6dp">
 
-                        <com.google.android.material.materialswitch.MaterialSwitch
+                        <com.android.systemui.lightning.controls.LightningMaterialSwitch
                             android:id="@+id/wifi_toggle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"

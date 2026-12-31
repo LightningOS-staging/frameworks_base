@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.quickactions.av.ui.compose
 
@@ -35,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.systemui.lightning.controls.LightningSwitch
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.ButtonViewModel
 import kotlinx.coroutines.launch
 
@@ -188,7 +192,7 @@ fun DrillInSwitch(shape: Shape, viewModel: ButtonViewModel, modifier: Modifier =
                 }
             },
             trailingContent = {
-                Switch(
+                LightningSwitch(
                     checked = viewModel.state.isEnabled,
                     onCheckedChange = { scope.launch { viewModel.onClick() } },
                     modifier = Modifier.scale(0.8f),
