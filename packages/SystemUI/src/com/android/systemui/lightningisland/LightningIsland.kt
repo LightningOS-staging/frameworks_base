@@ -9,6 +9,8 @@ import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -30,7 +32,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +51,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
@@ -54,19 +62,25 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -75,19 +89,30 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.core.graphics.drawable.toBitmap
 import com.android.internal.policy.SystemBarUtils
+import com.android.systemui.res.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private val Subtle = Color(0xFFC9C5D0)
@@ -111,6 +136,7 @@ fun LightningIsland(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onOpenShade: () -> Unit,
+    onReplying: (Boolean) -> Unit,
     onTargetChange: (String?) -> Unit,
     onTouchRect: (Int, Rect?) -> Unit,
 ) {
@@ -119,13 +145,26 @@ fun LightningIsland(
         IslandType.entries
             .filter { it in prefs.types && it !in state.hidden }
             .mapNotNull { state.activities[it] }
-    val first = available.indexOfFirst { it.type == pinned }.coerceAtLeast(0)
+    val ringing = available.firstOrNull()?.urgent == true
+    val first =
+        if (ringing) 0 else available.indexOfFirst { it.type == pinned }.coerceAtLeast(0)
     val activities = available.drop(first) + available.take(first)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val primary = activities.firstOrNull().takeUnless { landscape }
     var shown by remember { mutableStateOf(primary) }
     if (primary != null) shown = primary
+    var dismissed by remember(ringing) { mutableStateOf(false) }
+    val open = expanded || (ringing && !dismissed && !landscape)
     LaunchedEffect(primary == null) { if (primary == null) onExpandedChange(false) }
+    val types = available.map { it.type }.toSet()
+    val seen = remember { mutableSetOf<IslandType>() }
+    LaunchedEffect(types) {
+        pinned?.let { pin ->
+            if (pin !in types || (types - seen).any { it < pin }) pinned = null
+        }
+        seen.clear()
+        seen.addAll(types)
+    }
     val card = state.activities[IslandType.NOTIFICATION]
     LaunchedEffect(card) {
         if (card != null) {
@@ -142,10 +181,19 @@ fun LightningIsland(
     LaunchedEffect(expanded, peek) {
         if (expanded && peek) state.holdCard()
     }
-    LaunchedEffect(expanded) {
-        if (expanded) {
-            delay(EXPANDED_TIMEOUT_MILLIS)
-            onExpandedChange(false)
+    var replying by remember { mutableStateOf<String?>(null) }
+    val typing = open && replying != null && replying == shown?.key
+    LaunchedEffect(open) { if (!open) replying = null }
+    LaunchedEffect(typing) { onReplying(typing) }
+    var touches by remember { mutableIntStateOf(0) }
+    LaunchedEffect(expanded, typing) {
+        if (expanded && !typing) {
+            snapshotFlow { touches }
+                .collectLatest {
+                    if (state.activities[IslandType.NOTIFICATION] != null) state.holdCard()
+                    delay(EXPANDED_TIMEOUT_MILLIS)
+                    onExpandedChange(false)
+                }
         }
     }
 
@@ -181,17 +229,17 @@ fun LightningIsland(
             )
         }
     }
-    val position = islandMotion(expanded, prefs).position
+    val position = islandMotion(open, prefs).position
     val islandTop by
-        animateDpAsState(if (expanded) 8.dp else anchor.top, position, label = "islandTop")
+        animateDpAsState(if (open) 8.dp else anchor.top, position, label = "islandTop")
     val islandX by
-        animateDpAsState(if (expanded || peek) 0.dp else anchor.dx, position, label = "islandX")
+        animateDpAsState(if (open || peek) 0.dp else anchor.dx, position, label = "islandX")
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Bubble(
             anchor = anchor,
             activity = second,
-            visible = second != null && !expanded && !peek && prefs.bubbleStyle != IslandBubbleStyle.OFF,
+            visible = second != null && !open && !peek && prefs.bubbleStyle != IslandBubbleStyle.OFF,
             prefs = prefs,
             onClick = { pinned = second?.type },
             onTouchRect = onTouchRect,
@@ -207,24 +255,34 @@ fun LightningIsland(
                     activity = it,
                     pillWidth = anchor.pillWidth,
                     prefs = prefs,
-                    expanded = expanded,
+                    expanded = open,
                     onGesture = { gesture, step ->
+                        val close = {
+                            dismissed = true
+                            onExpandedChange(false)
+                        }
                         when (gesture) {
-                            IslandGesture.TOGGLE -> onExpandedChange(!expanded)
+                            IslandGesture.TOGGLE -> if (open) close() else onExpandedChange(true)
                             IslandGesture.OPEN ->
-                                it.open?.let { open ->
-                                    onExpandedChange(false)
-                                    open()
+                                it.open?.let { launch ->
+                                    close()
+                                    launch()
                                 }
                             IslandGesture.SWITCH -> pinned = activities.cycle(step) ?: pinned
-                            IslandGesture.HIDE -> {
-                                onExpandedChange(false)
-                                state.hidden[it.type] = true
-                            }
+                            IslandGesture.HIDE ->
+                                if (it.urgent) {
+                                    close()
+                                } else {
+                                    onExpandedChange(false)
+                                    state.hidden[it.type] = true
+                                }
                             IslandGesture.NONE -> {}
                         }
                     },
                     onOpenShade = onOpenShade,
+                    onTouch = { touches++ },
+                    typing = typing,
+                    onTyping = { typingNow -> replying = it.key.takeIf { _ -> typingNow } },
                     onTouchRect = onTouchRect,
                 )
             }
@@ -269,6 +327,9 @@ private fun Island(
     expanded: Boolean,
     onGesture: (IslandGesture, Int) -> Unit,
     onOpenShade: () -> Unit,
+    onTouch: () -> Unit,
+    typing: Boolean,
+    onTyping: (Boolean) -> Unit,
     onTouchRect: (Int, Rect?) -> Unit,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -329,6 +390,14 @@ private fun Island(
             .onGloballyPositioned { onTouchRect(0, it.windowRect()) }
             .clip(RoundedCornerShape(radius.value.coerceAtLeast(0.dp)))
             .background(Color.Black)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        onTouch()
+                    }
+                }
+            }
             .combinedClickable(
                 onLongClick =
                     if (prefs.longPress != IslandGesture.NONE) {
@@ -344,8 +413,10 @@ private fun Island(
                 when (swipe) {
                     IslandSwipe.DOWN -> onOpenShade()
                     IslandSwipe.UP -> onGesture(prefs.swipeUp, 1)
-                    IslandSwipe.LEFT -> onGesture(prefs.swipeSide, 1)
-                    IslandSwipe.RIGHT -> onGesture(prefs.swipeSide, -1)
+                    IslandSwipe.LEFT ->
+                        activity.dismiss?.invoke() ?: onGesture(prefs.swipeSide, 1)
+                    IslandSwipe.RIGHT ->
+                        activity.dismiss?.invoke() ?: onGesture(prefs.swipeSide, -1)
                 }
             }
             .semantics { contentDescription = activity.title.toString() },
@@ -353,7 +424,15 @@ private fun Island(
     ) {
         Box(Modifier.wrapContentSize(Alignment.TopCenter, unbounded = true)) {
             if (expanded) {
-                Expanded(activity, now, expandedWidth, expandedHeight, prefs.contentStyle)
+                Expanded(
+                    activity,
+                    now,
+                    expandedWidth,
+                    expandedHeight,
+                    prefs.contentStyle,
+                    typing,
+                    onTyping,
+                )
             } else if (peek) {
                 Peek(activity, restWidth)
             } else {
@@ -536,6 +615,8 @@ private fun Expanded(
     width: Dp,
     height: Dp,
     style: IslandContentStyle,
+    typing: Boolean,
+    onTyping: (Boolean) -> Unit,
 ) {
     Column(
         Modifier.size(width, height).padding(14.dp),
@@ -546,7 +627,14 @@ private fun Expanded(
             Box(Modifier.islandContent(style, 1)) { Progress(activity, it(now), now) }
         }
         if (activity.actions.isNotEmpty()) {
-            Box(Modifier.islandContent(style, 2)) { Actions(activity) }
+            Box(Modifier.islandContent(style, 2)) {
+                val reply = activity.actions.firstNotNullOfOrNull { it.reply }
+                if (typing && reply != null) {
+                    ReplyField(activity, reply, onTyping)
+                } else {
+                    Actions(activity, onTyping)
+                }
+            }
         }
     }
 }
@@ -632,13 +720,48 @@ private fun Levels(color: Color) {
 private fun Progress(activity: IslandActivity, fraction: Float, now: Long) {
     val paused = activity.type == IslandType.MUSIC && !activity.live
     Column {
-        LinearWavyProgressIndicator(
-            progress = { fraction.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth(),
-            color = activity.type.color,
-            trackColor = Track,
-            amplitude = { if (paused) 0f else 1f },
-        )
+        var dragged by remember { mutableStateOf<Float?>(null) }
+        val seek by rememberUpdatedState(activity.seek)
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val seekable =
+            if (activity.seek == null) {
+                Modifier
+            } else {
+                Modifier.height(32.dp)
+                    .semantics {
+                        setProgress {
+                            seek?.invoke(it.coerceIn(0f, 1f))
+                            true
+                        }
+                    }
+                    .pointerInput(rtl) {
+                        fun at(x: Float) =
+                            (x / size.width).coerceIn(0f, 1f).let { if (rtl) 1f - it else it }
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            down.consume()
+                            var target = at(down.position.x)
+                            dragged = target
+                            val released =
+                                horizontalDrag(down.id) {
+                                    target = at(it.position.x)
+                                    dragged = target
+                                    it.consume()
+                                }
+                            if (released) seek?.invoke(target)
+                            dragged = null
+                        }
+                    }
+            }
+        Box(Modifier.fillMaxWidth().then(seekable), contentAlignment = Alignment.Center) {
+            LinearWavyProgressIndicator(
+                progress = { dragged ?: fraction.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+                color = activity.type.color,
+                trackColor = Track,
+                amplitude = { if (paused) 0f else 1f },
+            )
+        }
         activity.times?.invoke(now)?.let { (start, end) ->
             Row(
                 Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -652,7 +775,7 @@ private fun Progress(activity: IslandActivity, fraction: Float, now: Long) {
 }
 
 @Composable
-private fun Actions(activity: IslandActivity) {
+private fun Actions(activity: IslandActivity, onTyping: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         activity.actions.forEach { action ->
             val background =
@@ -667,7 +790,7 @@ private fun Actions(activity: IslandActivity) {
                     .height(52.dp)
                     .clip(RoundedCornerShape(26.dp))
                     .background(background)
-                    .clickable { action.run() }
+                    .clickable { if (action.reply != null) onTyping(true) else action.run() }
                     .semantics { contentDescription = action.label.toString() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -686,6 +809,70 @@ private fun Actions(activity: IslandActivity) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReplyField(activity: IslandActivity, reply: IslandReply, onTyping: (Boolean) -> Unit) {
+    var text by remember(activity.key) { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focused = LocalWindowInfo.current.isWindowFocused
+    val view = LocalView.current
+    val close by rememberUpdatedState(onTyping)
+    LaunchedEffect(focused) {
+        if (focused) {
+            focus.requestFocus()
+            keyboard?.show()
+        }
+    }
+    DisposableEffect(focused) {
+        val dispatcher = if (focused) view.findOnBackInvokedDispatcher() else null
+        val callback = OnBackInvokedCallback { close(false) }
+        dispatcher?.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+        onDispose { dispatcher?.unregisterOnBackInvokedCallback(callback) }
+    }
+    val send = {
+        if (text.isNotBlank()) {
+            reply.send(text)
+            onTyping(false)
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().height(52.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier =
+                Modifier.weight(1f)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Button)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .focusRequester(focus),
+            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+            cursorBrush = SolidColor(activity.type.color),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { send() }),
+        )
+        Box(
+            Modifier.height(52.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(activity.type.color)
+                .clickable { send() }
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.lightning_island_send),
+                color = OnAccent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }

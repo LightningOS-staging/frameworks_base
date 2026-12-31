@@ -6,14 +6,18 @@
 package com.android.systemui.lightningisland
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.Region
 import android.view.MotionEvent
 import android.widget.FrameLayout
 import com.android.systemui.compose.ComposeInitializer
 
-class LightningIslandRootView(context: Context, private val onOutsideTouch: () -> Unit) :
-    FrameLayout(context) {
+class LightningIslandRootView(
+    context: Context,
+    private val onOutsideTouch: () -> Unit,
+    private val onConfigChanged: () -> Unit,
+) : FrameLayout(context) {
 
     private val rects = mutableMapOf<Int, Rect>()
 
@@ -35,6 +39,11 @@ class LightningIslandRootView(context: Context, private val onOutsideTouch: () -
             return true
         }
         return super.dispatchTouchEvent(event)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        onConfigChanged()
     }
 
     override fun onAttachedToWindow() {

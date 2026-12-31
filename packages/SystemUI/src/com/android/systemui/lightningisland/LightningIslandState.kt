@@ -48,6 +48,8 @@ class LightningIslandState @Inject constructor() {
 
     var holdCard: () -> Unit = {}
 
+    var holdReply: (Boolean) -> Unit = {}
+
     fun set(type: IslandType, activity: IslandActivity?) {
         if (activity == null) {
             activities.remove(type)

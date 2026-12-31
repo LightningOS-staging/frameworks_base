@@ -19,8 +19,12 @@ data class LightningIslandPrefs(
     val openMillis: Int = 600,
     val closeMillis: Int = 390,
     val bounce: Int = 40,
+    val callPopup: Boolean = true,
+    val reply: Boolean = true,
+    val dismiss: Boolean = true,
+    val lockScreen: Boolean = true,
     val tap: IslandGesture = IslandGesture.TOGGLE,
-    val longPress: IslandGesture = IslandGesture.NONE,
+    val longPress: IslandGesture = IslandGesture.OPEN,
     val swipeUp: IslandGesture = IslandGesture.NONE,
     val swipeSide: IslandGesture = IslandGesture.SWITCH,
 ) {
@@ -33,6 +37,10 @@ data class LightningIslandPrefs(
         const val OPEN_MILLIS = "lightning_island_open_ms"
         const val CLOSE_MILLIS = "lightning_island_close_ms"
         const val BOUNCE = "lightning_island_bounce"
+        const val CALL_POPUP = "lightning_island_call_popup"
+        const val REPLY = "lightning_island_reply"
+        const val DISMISS = "lightning_island_dismiss"
+        const val LOCK_SCREEN = "lightning_island_lockscreen"
         const val TAP = "lightning_island_tap"
         const val LONG_PRESS = "lightning_island_long_press"
         const val SWIPE_UP = "lightning_island_swipe_up"
@@ -40,6 +48,10 @@ data class LightningIslandPrefs(
 
         val keys =
             listOf(
+                LOCK_SCREEN,
+                DISMISS,
+                REPLY,
+                CALL_POPUP,
                 ENABLED, OPEN_STYLE, CLOSE_STYLE, CONTENT_STYLE, BUBBLE_STYLE, OPEN_MILLIS,
                 CLOSE_MILLIS, BOUNCE, TAP, LONG_PRESS, SWIPE_UP, SWIPE_SIDE,
             ) +
@@ -73,8 +85,12 @@ data class LightningIslandPrefs(
                 openMillis = int(OPEN_MILLIS, 600).coerceIn(250, 1400),
                 closeMillis = int(CLOSE_MILLIS, 390).coerceIn(150, 1400),
                 bounce = int(BOUNCE, 40).coerceIn(0, 100),
+                callPopup = int(CALL_POPUP, 1) != 0,
+                reply = int(REPLY, 1) != 0,
+                dismiss = int(DISMISS, 1) != 0,
+                lockScreen = int(LOCK_SCREEN, 1) != 0,
                 tap = gesture(TAP, IslandGesture.TOGGLE),
-                longPress = gesture(LONG_PRESS, IslandGesture.NONE),
+                longPress = gesture(LONG_PRESS, IslandGesture.OPEN),
                 swipeUp = gesture(SWIPE_UP, IslandGesture.NONE),
                 swipeSide = gesture(SWIPE_SIDE, IslandGesture.SWITCH),
             )

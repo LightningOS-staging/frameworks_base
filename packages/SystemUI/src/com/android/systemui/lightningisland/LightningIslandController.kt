@@ -5,6 +5,9 @@
 
 package com.android.systemui.lightningisland
 
+import android.app.ActivityOptions
+import android.app.Notification
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +16,7 @@ import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.PixelFormat
 import android.os.Handler
+import android.os.PowerManager
 import android.os.UserHandle
 import android.provider.Settings
 import android.view.Gravity
@@ -27,11 +31,13 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeController
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.system.TaskStackChangeListener
 import com.android.systemui.shared.system.TaskStackChangeListeners
+import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -46,6 +52,8 @@ class LightningIslandController
 constructor(
     private val context: Context,
     private val windowManager: WindowManager,
+    private val powerManager: PowerManager,
+    private val statusBarStateController: StatusBarStateController,
     private val userTracker: UserTracker,
     private val keyguardStateController: KeyguardStateController,
     private val shadeInteractor: ShadeInteractor,
@@ -58,6 +66,10 @@ constructor(
     private val notificationSource: IslandNotificationSource,
     private val batterySource: IslandBatterySource,
     private val recordingSource: IslandRecordingSource,
+    private val soundSource: IslandSoundSource,
+    private val vpnSource: IslandVpnSource,
+    private val hotspotSource: IslandHotspotSource,
+    private val bluetoothSource: IslandBluetoothSource,
 ) : CoreStartable {
 
     private var prefs by mutableStateOf(LightningIslandPrefs())
@@ -65,6 +77,8 @@ constructor(
     private var shadeExpanded = false
     private var root: LightningIslandRootView? = null
     private var target: String? = null
+    private var claimedCall: String? = null
+    private var replying = false
 
     override fun start() {
         val observer =
@@ -91,6 +105,13 @@ constructor(
         keyguardStateController.addCallback(
             object : KeyguardStateController.Callback {
                 override fun onKeyguardShowingChanged() = updateVisibility()
+
+                override fun onPrimaryBouncerShowingChanged() = updateVisibility()
+            }
+        )
+        statusBarStateController.addCallback(
+            object : StatusBarStateController.StateListener {
+                override fun onDozingChanged(isDozing: Boolean) = updateVisibility()
             }
         )
         scope.launch {
@@ -119,17 +140,30 @@ constructor(
             Context.RECEIVER_EXPORTED,
         )
         IslandPeek.claim = { entry ->
-            IslandType.NOTIFICATION in prefs.types &&
-                root?.visibility == View.VISIBLE &&
-                context.resources.configuration.orientation ==
-                    Configuration.ORIENTATION_PORTRAIT &&
-                notificationSource.showCard(entry)
+            val notification = entry.sbn.notification
+            if (
+                notification.category == Notification.CATEGORY_CALL &&
+                    notification.fullScreenIntent != null
+            ) {
+                claimCall(entry)
+            } else {
+                IslandType.NOTIFICATION in prefs.types &&
+                    !keyguardStateController.isShowing &&
+                    root?.visibility == View.VISIBLE &&
+                    context.resources.configuration.orientation ==
+                        Configuration.ORIENTATION_PORTRAIT &&
+                    notificationSource.showCard(entry)
+            }
         }
         writeTarget()
         musicSource.start()
         notificationSource.start()
         batterySource.start()
         recordingSource.start()
+        soundSource.start()
+        vpnSource.start()
+        hotspotSource.start()
+        bluetoothSource.start()
         update()
     }
 
@@ -139,10 +173,54 @@ constructor(
         updateVisibility()
     }
 
+    private fun canShowCall() =
+        prefs.callPopup &&
+            IslandType.CALL in prefs.types &&
+            root?.isAttachedToWindow == true &&
+            !keyguardStateController.isShowing &&
+            powerManager.isInteractive &&
+            !statusBarStateController.isDreaming &&
+            context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+
+    private fun claimCall(entry: NotificationEntry): Boolean {
+        val claim =
+            canShowCall() &&
+                (claimedCall == entry.key || root?.visibility == View.VISIBLE) &&
+                notificationSource.showCall(entry)
+        if (claim) {
+            claimedCall = entry.key
+            state.hidden.remove(IslandType.CALL)
+        } else if (claimedCall == entry.key) {
+            claimedCall = null
+        }
+        return claim
+    }
+
+    private fun handOffCall() {
+        val key = claimedCall ?: return
+        if (canShowCall()) return
+        claimedCall = null
+        if (!powerManager.isInteractive) return
+        val options =
+            ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                )
+        try {
+            notificationSource.ringingScreen(key)?.send(options.toBundle())
+        } catch (ignored: PendingIntent.CanceledException) {}
+    }
+
     private fun updateVisibility() {
-        val blocked = shadeExpanded || keyguardStateController.isShowing
+        val lockedOut =
+            keyguardStateController.isShowing &&
+                (!prefs.lockScreen ||
+                    keyguardStateController.isOccluded ||
+                    keyguardStateController.isPrimaryBouncerShowing)
+        val blocked = shadeExpanded || statusBarStateController.isDozing || lockedOut
         if (blocked) expanded = false
         root?.visibility = if (blocked) View.GONE else View.VISIBLE
+        handOffCall()
     }
 
     private fun publishTarget(value: String?) {
@@ -160,9 +238,24 @@ constructor(
         )
     }
 
+    private fun setReplying(typing: Boolean) {
+        val view = root ?: return
+        if (replying == typing) return
+        replying = typing
+        val params = view.layoutParams as WindowManager.LayoutParams
+        params.flags =
+            if (typing) {
+                params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            } else {
+                params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            }
+        windowManager.updateViewLayout(view, params)
+        state.holdReply(typing)
+    }
+
     private fun attach() {
         if (root != null) return
-        val view = LightningIslandRootView(context) { expanded = false }
+        val view = LightningIslandRootView(context, { if (!replying) expanded = false }, ::handOffCall)
         view.addView(
             ComposeView(context).apply {
                 setContent {
@@ -176,6 +269,7 @@ constructor(
                                 expanded = false
                                 shadeController.animateExpandShade()
                             },
+                            onReplying = ::setReplying,
                             onTargetChange = ::publishTarget,
                             onTouchRect = view::setTouchRect,
                         )
@@ -199,6 +293,7 @@ constructor(
                 .apply {
                     gravity = Gravity.TOP
                     fitInsetsTypes = 0
+                    softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
                     layoutInDisplayCutoutMode =
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                     privateFlags =
@@ -213,6 +308,10 @@ constructor(
         root?.let { windowManager.removeView(it) }
         root = null
         expanded = false
+        if (replying) {
+            replying = false
+            state.holdReply(false)
+        }
         IslandStatusBarSpace.set(0, 0)
         publishTarget(null)
     }
