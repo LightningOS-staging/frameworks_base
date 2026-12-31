@@ -13,14 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.volume.dialog.sliders.ui
 
 import android.view.View
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -32,9 +38,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.common.ui.compose.Icon
@@ -97,6 +106,20 @@ private fun VolumeDialogSlider(
             VolumeSliderDimensions.Horizontal
         },
 ) {
+    val styled =
+        if (dimensions != VolumeSliderDimensions.Vertical) {
+            dimensions
+        } else {
+            dimensions.copy(
+                thumbWidth = dimensionResource(R.dimen.lightning_slider_thumb_height),
+                thumbHeight = dimensionResource(R.dimen.lightning_slider_thumb_width),
+                trackSize = dimensionResource(R.dimen.lightning_volume_track_size),
+            )
+        }
+    val trackGap = dimensionResource(R.dimen.lightning_slider_track_gap)
+    val thumbLength = if (isVolumeDialogVertical) styled.thumbHeight else styled.thumbWidth
+    val thumbBorder = dimensionResource(R.dimen.lightning_slider_thumb_border)
+    val thumbBorderColor = colorResource(R.color.lightning_slider_thumb_border_color)
     val colors =
         if (isVolumeDialogVertical) {
             SliderDefaults.colors(
@@ -188,7 +211,12 @@ private fun VolumeDialogSlider(
                         isVisible = iconsState.isInactiveTrackEndIconVisible,
                     )
                 },
-                trackSize = dimensions.trackSize,
+                trackSize = styled.trackSize,
+                thumbTrackGapSize = trackGap,
+                iconGapSize = max(trackGap, thumbLength / 2),
+                trackInsideCornerSize =
+                    dimensionResource(R.dimen.lightning_slider_track_inside_corner),
+                trackCornerSize = dimensionResource(R.dimen.lightning_slider_track_corner),
             )
         },
         thumb = { sliderState, interactions ->
@@ -197,7 +225,13 @@ private fun VolumeDialogSlider(
                 interactionSource = interactions,
                 enabled = !sliderStateModel.isDisabled,
                 colors = colors,
-                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
+                thumbSize = DpSize(styled.thumbWidth, styled.thumbHeight),
+                modifier =
+                    if (thumbBorder > 0.dp) {
+                        Modifier.border(thumbBorder, thumbBorderColor, CircleShape)
+                    } else {
+                        Modifier
+                    },
             )
         },
         accessibilityParams = AccessibilityParams(contentDescription = sliderStateModel.label),

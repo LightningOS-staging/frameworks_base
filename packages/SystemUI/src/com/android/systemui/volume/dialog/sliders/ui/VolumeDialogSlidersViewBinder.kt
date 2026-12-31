@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,6 +28,7 @@ import androidx.compose.ui.util.fastForEachIndexed
 import com.android.app.tracing.coroutines.launchInTraced
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.internal.lightning.LightningMaterial
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.res.R
 import com.android.systemui.util.children
@@ -128,8 +130,23 @@ constructor(
 
     private fun View.setIsBlurSupported(supported: Boolean) {
         val layers = (background as LayerDrawable)
-        (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
-        (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
+        val material = LightningMaterial.get(context)
+        val blurDrawable = layers.getDrawable(0) as BackgroundBlurDrawable
+        blurDrawable.setBlurRadius(
+            material.blurRadius(
+                context.resources.getDimensionPixelSize(
+                    R.dimen.volume_dialog_background_surface_blur_radius
+                )
+            )
+        )
+        blurDrawable.setVisible(supported, false)
+        material.apply(
+            context,
+            layers,
+            layers.getDrawable(1) as GradientDrawable,
+            panelWithSE0(context, supported),
+            supported,
+        )
     }
 
     private fun CoroutineScope.bindSlider(

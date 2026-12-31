@@ -58,6 +58,7 @@ fun SliderTrack(
     trackCornerSize: Dp = 12.dp,
     trackInsideCornerSize: Dp = 2.dp,
     trackSize: Dp = 40.dp,
+    iconGapSize: Dp = thumbTrackGapSize,
     isVertical: Boolean = false,
     activeTrackStartIcon: (@Composable BoxScope.(iconsState: SliderIconsState) -> Unit)? = null,
     activeTrackEndIcon: (@Composable BoxScope.(iconsState: SliderIconsState) -> Unit)? = null,
@@ -66,12 +67,12 @@ fun SliderTrack(
 ) {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val measurePolicy =
-        remember(sliderState, isRtl, isVertical, thumbTrackGapSize) {
+        remember(sliderState, isRtl, isVertical, iconGapSize) {
             TrackMeasurePolicy(
                 sliderState = sliderState,
                 shouldMirrorIcons = !isVertical && isRtl || isVertical,
                 isVertical = isVertical,
-                gapSize = thumbTrackGapSize,
+                gapSize = iconGapSize,
             )
         }
     Layout(
