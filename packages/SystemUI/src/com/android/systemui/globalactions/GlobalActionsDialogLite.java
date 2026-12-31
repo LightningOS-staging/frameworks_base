@@ -1,5 +1,6 @@
 /*
  * Copyright 2021 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -117,6 +118,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.colorextraction.ColorExtractor;
 import com.android.internal.colorextraction.ColorExtractor.GradientColors;
 import com.android.internal.jank.InteractionJankMonitor;
+import com.android.internal.lightning.LightningMaterial;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
@@ -3149,8 +3151,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mShowBlur = isVolumeAndPowerBlurEnabled() &&
                     context.getResources().getBoolean(
                             com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
-            mBlurRadius = mContext.getResources().getDimensionPixelSize(
-                    com.android.systemui.res.R.dimen.global_actions_blur_radius);
+            mBlurRadius = LightningMaterial.get(mContext).blurRadius(
+                    mContext.getResources().getDimensionPixelSize(
+                            com.android.systemui.res.R.dimen.global_actions_blur_radius));
             mBlurUtils = blurUtils;
             mOnBackInvokedCallback = () -> {
                 logOnBackInvocation();

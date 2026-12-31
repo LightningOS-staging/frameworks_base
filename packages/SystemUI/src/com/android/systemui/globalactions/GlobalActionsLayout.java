@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,12 +23,14 @@ import static com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurE
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.lightning.LightningMaterial;
 import com.android.systemui.HardwareBgDrawable;
 import com.android.systemui.MultiListLayout;
 import com.android.systemui.res.R;
@@ -83,16 +86,32 @@ public abstract class GlobalActionsLayout extends MultiListLayout {
     }
 
     private void updateIsBlurSupported() {
-        if (isVolumeAndPowerBlurEnabled() && mBackgroundsSet && mIsBlurSupported != null) {
-            updateBackground(panelWithSE0(mContext, mIsBlurSupported && mTranslucentPowerMenu));
+        if (!mBackgroundsSet || mIsBlurSupported == null) {
+            return;
+        }
+        final LightningMaterial material = LightningMaterial.get(mContext);
+        final boolean blurEnabled = isVolumeAndPowerBlurEnabled();
+        if (blurEnabled || !material.isStock()) {
+            final boolean blurred = blurEnabled && mIsBlurSupported && mTranslucentPowerMenu;
+            updateBackground(material, blurEnabled
+                    ? panelWithSE0(mContext, blurred)
+                    : mContext.getColor(
+                            com.android.internal.R.color.materialColorSurfaceContainerLow),
+                    blurred);
         }
     }
 
-    private void updateBackground(int color) {
+    private void updateBackground(LightningMaterial material, int color, boolean blurred) {
         Drawable drawable = getListView().getBackground();
-        if (drawable instanceof GradientDrawable gradientDrawable) {
-            gradientDrawable.setColor(color);
-        } else {
+        if (drawable instanceof GradientDrawable) {
+            drawable = new LayerDrawable(new Drawable[] {drawable.mutate()});
+            getListView().setBackground(drawable);
+        }
+        if (drawable instanceof LayerDrawable layers
+                && !(drawable instanceof HardwareBgDrawable)) {
+            material.apply(mContext, layers, (GradientDrawable) layers.getDrawable(0), color,
+                    blurred);
+        } else if (drawable != null) {
             drawable.setTint(color);
         }
     }
