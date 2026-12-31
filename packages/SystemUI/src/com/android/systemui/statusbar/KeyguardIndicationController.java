@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar;
 
@@ -1412,7 +1416,8 @@ public class KeyguardIndicationController {
                 chargingDetails.add(String.format(Locale.US, "%.0f",
                         (mChargingCurrent / 1000f)) + "mA");
             }
-            if (mChargingWattage > 0) {
+            if (mChargingWattage > 0 && mChargingWattage <= 1_000_000f
+                    * mContext.getResources().getInteger(R.integer.config_maxShownChargingWatts)) {
                 chargingDetails.add(String.format(Locale.US, "%.1f",
                         (mChargingWattage / 1_000_000f)) + "W");
             }
