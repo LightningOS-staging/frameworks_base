@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.android.systemui.charging
 
 import android.content.ContentResolver
@@ -24,6 +28,7 @@ import android.os.Looper
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import com.android.settingslib.lightning.motion.ChargingMotion
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
 
@@ -67,7 +72,7 @@ class ChargingAnimationSettingsRepository(context: Context) {
         val showAod = flows[6] as Int
         val showLock = flows[7] as Int
         
-        val styleClamped = style.coerceIn(0, 7)
+        val styleClamped = style.coerceIn(0, ChargingMotion.LAST_STYLE)
         val colorModeClamped = colorMode.coerceIn(0, 2)
         val opacityClamped = (rippleOpacity / 100f).coerceIn(0f, 1f)
         val intensityClamped = (glowIntensity / 100f).coerceIn(0f, 1f)
@@ -121,7 +126,7 @@ class ChargingAnimationSettingsRepository(context: Context) {
             isEnabled = Settings.System.getIntForUser(
                 resolver, SETTING_ENABLED, 0, UserHandle.USER_CURRENT
             ) == 1,
-            animationStyle = style.coerceIn(0, 7),
+            animationStyle = style.coerceIn(0, ChargingMotion.LAST_STYLE),
             colorMode = colorMode.coerceIn(0, 2),
             rippleOpacity = (rippleOpacity / 100f).coerceIn(0f, 1f),
             glowIntensity = (glowIntensity / 100f).coerceIn(0f, 1f),
