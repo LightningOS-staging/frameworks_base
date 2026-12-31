@@ -12,6 +12,9 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 package com.android.server.policy;
@@ -559,6 +562,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     private Supplier<GlobalActions> mGlobalActionsFactory;
     private GlobalActions mGlobalActions;
     private Handler mHandler;
+    private KeyEvent mActionKeyDown;
+    private String mActionKeyTarget;
+    private final Runnable mActionKeyLongPress = this::performActionKey;
 
     // FIXME This state is shared between the input reader and handler thread.
     // Technically it's broken and buggy but it has been like this for many years
@@ -4916,6 +4922,69 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
     }
 
+    private boolean interceptActionKey(KeyEvent event, boolean interactive) {
+        final int keyCode = event.getKeyCode();
+        final boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (mActionKeyDown != null && keyCode == mActionKeyDown.getKeyCode()) {
+            if (!down) {
+                if (mHandler.hasCallbacks(mActionKeyLongPress)) {
+                    mHandler.removeCallbacks(mActionKeyLongPress);
+                    final MediaSessionLegacyHelper helper =
+                            MediaSessionLegacyHelper.getHelper(mContext);
+                    helper.sendVolumeKeyEvent(
+                            mActionKeyDown, AudioManager.USE_DEFAULT_STREAM_TYPE, false);
+                    helper.sendVolumeKeyEvent(
+                            event, AudioManager.USE_DEFAULT_STREAM_TYPE, false);
+                }
+                mActionKeyDown = null;
+            }
+            return true;
+        }
+        if (!down || !interactive || event.getRepeatCount() != 0
+                || (keyCode != KEYCODE_VOLUME_UP && keyCode != KEYCODE_VOLUME_DOWN)) {
+            return false;
+        }
+        final String target = Settings.System.getStringForUser(mContext.getContentResolver(),
+                keyCode == KEYCODE_VOLUME_UP
+                        ? "action_key_volume_up" : "action_key_volume_down",
+                UserHandle.USER_CURRENT);
+        if (TextUtils.isEmpty(target)) {
+            return false;
+        }
+        final TelecomManager telecom = getTelecommService();
+        if ((telecom != null && (telecom.isRinging() || telecom.isInCall()))
+                || mContext.getSystemService(AudioManager.class).getMode()
+                        != AudioManager.MODE_NORMAL) {
+            return false;
+        }
+        mActionKeyDown = new KeyEvent(event);
+        mActionKeyTarget = target;
+        mHandler.postDelayed(mActionKeyLongPress, ViewConfiguration.getLongPressTimeout());
+        return true;
+    }
+
+    private void performActionKey() {
+        final KeyEvent event = mActionKeyDown;
+        if (event == null) {
+            return;
+        }
+        if ("torch".equals(mActionKeyTarget)) {
+            performKeyAction(Action.TORCH, event);
+        } else if ("camera".equals(mActionKeyTarget)) {
+            performKeyAction(Action.LAUNCH_CAMERA, event);
+        } else {
+            final ComponentName component = ComponentName.unflattenFromString(mActionKeyTarget);
+            if (component != null) {
+                startActivityAsUser(new Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_LAUNCHER)
+                        .setComponent(component)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+                        UserHandle.CURRENT);
+            }
+        }
+    }
+
     private void startActivityAsUser(Intent intent, UserHandle handle) {
         startActivityAsUser(intent, handle, INVALID_DISPLAY);
     }
@@ -5276,6 +5345,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         final int targetDisplayId = isPowerKeyCode || eventDisplayId != INVALID_DISPLAY
                 ? eventDisplayId : mTopFocusedDisplayId;
 
+        if (down && mActionKeyDown != null && keyCode != mActionKeyDown.getKeyCode()) {
+            mHandler.removeCallbacks(mActionKeyLongPress);
+        }
+
         // There are key events that perform the operation as the current user,
         // and these should be ignored for visible background users.
         if (mVisibleBackgroundUsersEnabled
@@ -5508,6 +5581,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 } else if (getVolumeWakeTriggered(keyCode) && !down) {
                     result &= ~ACTION_PASS_TO_USER;
                     setVolumeWakeTriggered(keyCode, false);
+                    break;
+                }
+
+                if (interceptActionKey(event, interactive)) {
+                    result &= ~ACTION_PASS_TO_USER;
                     break;
                 }
 
