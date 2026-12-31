@@ -13,18 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.qs.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
+import com.android.systemui.shared.settings.data.repository.fakeSystemSettingsRepository
 
 val Kosmos.quickSettingsShadeOverlayActionsViewModelFactory by
     Kosmos.Fixture {
         object : QuickSettingsShadeOverlayActionsViewModel.Factory {
             override fun create(): QuickSettingsShadeOverlayActionsViewModel {
                 return QuickSettingsShadeOverlayActionsViewModel(
-                    editModeViewModel = editModeViewModel
+                    editModeViewModel = editModeViewModel,
+                    systemSettings = fakeSystemSettingsRepository,
                 )
             }
         }
@@ -35,7 +41,8 @@ val Kosmos.quickSettingsShadeOverlayViewModelFactory by
         object : QuickSettingsShadeOverlayActionsViewModel.Factory {
             override fun create(): QuickSettingsShadeOverlayActionsViewModel {
                 return QuickSettingsShadeOverlayActionsViewModel(
-                    editModeViewModel = editModeViewModel
+                    editModeViewModel = editModeViewModel,
+                    systemSettings = fakeSystemSettingsRepository,
                 )
             }
         }

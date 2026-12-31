@@ -235,10 +235,6 @@ constructor(
         }
     }
 
-    fun showQuickSettings() {
-        shadeInteractor.expandQuickSettingsShade(loggingReason = "notification panel swipe")
-    }
-
     fun onScrimClicked() {
         shadeInteractor.collapseNotificationsShade(loggingReason = "shade scrim clicked")
     }

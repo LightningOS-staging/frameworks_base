@@ -280,10 +280,6 @@ constructor(
         shadeInteractor.setShadeOverlayBounds(boundsRect)
     }
 
-    fun showNotifications() {
-        shadeInteractor.expandNotificationsShade(loggingReason = "quick settings panel swipe")
-    }
-
     fun onScrimClicked() {
         shadeInteractor.collapseQuickSettingsShade(loggingReason = "shade scrim clicked")
     }

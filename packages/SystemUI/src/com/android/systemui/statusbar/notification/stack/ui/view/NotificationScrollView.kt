@@ -215,5 +215,5 @@ interface NotificationScrollView {
      */
     fun setSidePaddingConfig(basePadding: Int, alignToInnerQqsTiles: Boolean)
 
-    fun setPageSwipeListener(listener: Runnable?) {}
+    fun setPageSwipeEnabled(enabled: Boolean) {}
 }

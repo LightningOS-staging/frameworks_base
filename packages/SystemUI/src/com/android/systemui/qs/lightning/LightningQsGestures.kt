@@ -6,22 +6,23 @@
 package com.android.systemui.qs.lightning
 
 import android.app.WallpaperManager
+import android.content.Context
+import android.hardware.power.Boost
+import android.os.IPowerManager
+import android.os.ServiceManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.systemui.scene.shared.model.Overlays
+
+const val LIGHTNING_PAGE_SWIPE = "lightning_qs_page_swipe"
 
 @Composable
 fun ContentScope.LightningDepth(enabled: Boolean) {
@@ -45,24 +46,21 @@ fun ContentScope.LightningDepth(enabled: Boolean) {
     }
 }
 
+fun SceneTransitionLayoutState.isLightningPageSwitch(): Boolean =
+    currentTransition?.isTransitioningBetween(
+        Overlays.NotificationsShade,
+        Overlays.QuickSettingsShade,
+    ) == true
+
 @Composable
-fun Modifier.lightningPageSwipe(
-    enabled: Boolean,
-    towardsEnd: Boolean,
-    onSwipe: () -> Unit,
-): Modifier {
-    val action by rememberUpdatedState(onSwipe)
-    if (!enabled) return this
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val sign = if (towardsEnd != rtl) 1f else -1f
-    return pointerInput(sign) {
-        var total = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { total = 0f },
-            onDragEnd = { if (total * sign > 60.dp.toPx()) action() },
-        ) { change, amount ->
-            change.consume()
-            total += amount
-        }
+fun ContentScope.arrivedByPageSwitch(shown: Boolean): Boolean =
+    remember(shown) { layoutState.isLightningPageSwitch() }
+
+fun boostLightningPageSwitch() {
+    runCatching {
+        IPowerManager.Stub.asInterface(ServiceManager.getService(Context.POWER_SERVICE))
+            .setPowerBoost(Boost.INTERACTION, PageSwitchBoostMillis)
     }
 }
+
+private const val PageSwitchBoostMillis = 1000

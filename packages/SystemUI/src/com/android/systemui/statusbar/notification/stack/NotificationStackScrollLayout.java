@@ -224,7 +224,7 @@ public class NotificationStackScrollLayout
 
     private Runnable mFinishScrollingCallback;
     private int mTouchSlop;
-    private Runnable mPageSwipeListener;
+    private boolean mPageSwipeEnabled;
     private float mPageSwipeDownX;
     private float mPageSwipeDownY;
     private boolean mPageSwiping;
@@ -4353,39 +4353,45 @@ public class NotificationStackScrollLayout
     }
 
     @Override
-    public void setPageSwipeListener(@Nullable Runnable listener) {
-        mPageSwipeListener = listener;
+    public void setPageSwipeEnabled(boolean enabled) {
+        mPageSwipeEnabled = enabled;
     }
 
     private boolean handlePageSwipe(MotionEvent ev) {
-        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+        final int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
             mPageSwiping = false;
             mPageSwipeDownX = ev.getX();
             mPageSwipeDownY = ev.getY();
             return false;
         }
-        if (mPageSwipeListener == null) {
+        if (mPageSwiping) {
+            sendToSceneFramework(ev);
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                mPageSwiping = false;
+                mGestureReachedScroller = false;
+                setIsBeingDragged(false);
+            }
+            return true;
+        }
+        if (!mPageSwipeEnabled || !mSendingTouchesToSceneFramework
+                || action != MotionEvent.ACTION_MOVE) {
             return false;
         }
         float towardsStart = (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 : -1)
                 * (ev.getX() - mPageSwipeDownX);
-        if (mPageSwiping) {
-            if (ev.getActionMasked() == MotionEvent.ACTION_UP
-                    && towardsStart > 60 * getResources().getDisplayMetrics().density) {
-                mPageSwipeListener.run();
-            }
-            return true;
+        if (towardsStart <= mTouchSlop
+                || towardsStart <= Math.abs(ev.getY() - mPageSwipeDownY)) {
+            return false;
         }
-        if (ev.getActionMasked() == MotionEvent.ACTION_MOVE && towardsStart > mTouchSlop
-                && towardsStart > 2 * Math.abs(ev.getY() - mPageSwipeDownY)) {
-            mPageSwiping = true;
-            MotionEvent cancel = MotionEvent.obtain(ev);
-            cancel.setAction(ACTION_CANCEL);
-            dispatchTouchEventToSceneAndChildren(cancel);
-            cancel.recycle();
-            return true;
-        }
-        return false;
+        mPageSwiping = true;
+        mSendingTouchesToSceneFramework = false;
+        MotionEvent cancel = MotionEvent.obtain(ev);
+        cancel.setAction(ACTION_CANCEL);
+        super.dispatchTouchEvent(cancel);
+        cancel.recycle();
+        sendToSceneFramework(ev);
+        return true;
     }
 
     @Override

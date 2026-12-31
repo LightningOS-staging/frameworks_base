@@ -31,6 +31,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -69,8 +71,10 @@ import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlay
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMovableParentKeys
 import com.android.systemui.qs.lightning.LightningDepth
+import com.android.systemui.qs.lightning.arrivedByPageSwitch
+import com.android.systemui.qs.lightning.boostLightningPageSwitch
+import com.android.systemui.qs.lightning.isLightningPageSwitch
 import com.android.systemui.qs.lightning.isOverlayShown
-import com.android.systemui.qs.lightning.lightningPageSwipe
 import com.android.systemui.qs.lightning.playLightningNotificationMotion
 import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.res.R
@@ -79,6 +83,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.scene.ui.composable.ShadeDimens
+import com.android.systemui.scene.ui.composable.transitions.lightningNotificationsPresence
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
@@ -117,8 +122,9 @@ constructor(
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
         val isShown = isOverlayShown(Overlays.NotificationsShade)
+        val switched = arrivedByPageSwitch(isShown)
         LaunchedEffect(isShown) {
-            if (isShown) playLightningNotificationMotion(stackScrollView.get().asView())
+            if (isShown && !switched) playLightningNotificationMotion(stackScrollView.get().asView())
         }
         ShadeContent(modifier)
     }
@@ -165,12 +171,29 @@ constructor(
 
         LaunchedEffectWithLifecycle(Unit) { viewModel.detectIsShadeTouchable() }
 
-        DisposableEffectWithLifecycle(lightningQs.pageSwipe) {
+        val pageSwipe = lightningQs.pageSwipe && isOverlayShown(Overlays.NotificationsShade)
+        DisposableEffectWithLifecycle(pageSwipe) {
             val stack = stackScrollView.get()
-            if (lightningQs.pageSwipe) {
-                stack.setPageSwipeListener { viewModel.showQuickSettings() }
+            stack.setPageSwipeEnabled(pageSwipe)
+            onDispose { stack.setPageSwipeEnabled(false) }
+        }
+
+        LaunchedEffect(layoutState) {
+            snapshotFlow { layoutState.isLightningPageSwitch() }
+                .collect { switching -> if (switching) boostLightningPageSwitch() }
+        }
+
+        LaunchedEffect(layoutState) {
+            val view = stackScrollView.get().asView()
+            try {
+                snapshotFlow { layoutState.lightningNotificationsPresence() }
+                    .collect { presence ->
+                        if (layoutState.currentTransition == null) withFrameNanos {}
+                        view.transitionAlpha = presence
+                    }
+            } finally {
+                view.transitionAlpha = 1f
             }
-            onDispose { stack.setPageSwipeListener(null) }
         }
 
         val targetBlurRadiusPx: Float by
@@ -233,12 +256,7 @@ constructor(
 
             Column(
                 modifier =
-                    Modifier.lightningPageSwipe(
-                            enabled = lightningQs.pageSwipe,
-                            towardsEnd = false,
-                            onSwipe = viewModel::showQuickSettings,
-                        )
-                        .focusRequester(focusRequester)
+                    Modifier.focusRequester(focusRequester)
                         .focusable()
                         .semantics { paneTitle = accessibilityTitle }
                         .sysuiResTag("notifications_container")

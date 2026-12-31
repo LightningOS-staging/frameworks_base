@@ -471,8 +471,15 @@ internal class SwipeAnimation<T : ContentKey>(
 
         val velocityConsumed = CompletableDeferred<Float>()
         offsetAnimationRunnable.complete {
+            val swipeSpec = contentTransition.transformationSpec.swipeSpec.takeIf { spec == null }
             val animationResult =
-                if (DynamicFlingSpringFlag.isEnabled) {
+                if (swipeSpec != null) {
+                    animatable.animateTo(
+                        targetValue = targetOffset,
+                        animationSpec = swipeSpec,
+                        initialVelocity = initialVelocity,
+                    )
+                } else if (DynamicFlingSpringFlag.isEnabled) {
                     if (spec != null) {
                         // Whenever a spec was explicitly provided, always animating using this
                         // spec.

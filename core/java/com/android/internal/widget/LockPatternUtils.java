@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.internal.widget;
 
@@ -64,6 +68,7 @@ import android.util.SparseIntArray;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
+import com.android.internal.util.lightning.SecondSpace;
 
 import com.google.android.collect.Lists;
 
@@ -776,7 +781,13 @@ public class LockPatternUtils {
      * @return true, if the entered pin should be auto confirmed
      */
     public boolean isAutoPinConfirmEnabled(int userId) {
-        return getBoolean(AUTO_PIN_CONFIRM, /* defaultValue= */ false, userId);
+        return getBoolean(AUTO_PIN_CONFIRM, /* defaultValue= */ false, userId)
+                && !sharesLockScreen(userId);
+    }
+
+    private boolean sharesLockScreen(int userId) {
+        int space = Settings.Global.getInt(mContentResolver, SecondSpace.USER, UserHandle.USER_NULL);
+        return space != UserHandle.USER_NULL && (userId == space || userId == SecondSpace.MAIN);
     }
 
     /** Returns if the given quality maps to an alphabetic password */

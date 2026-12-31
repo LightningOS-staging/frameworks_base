@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.scene.ui.viewmodel
 
@@ -546,6 +550,9 @@ constructor(
      * otherwise.
      */
     private fun isInteractionAllowedByFalsing(content: ContentKey): Boolean {
+        // Switching between panels that are already open is sideways, unlike what opened them.
+        if (sceneInteractor.transitionState is TransitionState.Transition.ReplaceOverlay) return true
+
         val interactionType =
             when (content) {
                 Overlays.Bouncer -> Classifier.BOUNCER_SWIPE

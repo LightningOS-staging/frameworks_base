@@ -17,9 +17,10 @@
 package com.android.systemui.scene.ui.composable.transitions
 
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.TransitionBuilder
+import com.android.compose.animation.scene.UserActionDistance
 import com.android.compose.animation.scene.reveal.ContainerRevealHaptics
-import com.android.compose.animation.scene.reveal.verticalContainerReveal
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.shade.ui.composable.OverlayScrim
@@ -32,20 +33,19 @@ fun TransitionBuilder.toQuickSettingsShadeTransition(
 ) {
     spec = tween(durationMillis = (DefaultDuration * durationScale).inWholeMilliseconds.toInt())
 
-    verticalContainerReveal(
-        container = QuickSettingsShade.Elements.Panel,
-        motionSpec = shadeExpansionMotion,
-        haptics = revealHaptics,
-        useMechanics = true,
-    )
+    distance = UserActionDistance { fromContent, toContent, _ ->
+        val panel = QuickSettingsShade.Elements.Panel
+        (panel.targetSize(toContent) ?: panel.targetSize(fromContent))?.height?.toFloat() ?: 0f
+    }
 
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
-    fractionRange(start = .1f, end = 0.2f) { fade(QuickSettingsShade.Elements.StatusBar) }
-    fractionRange(start = .15f, end = 0.25f) { fade(QuickSettingsShade.Elements.Header) }
-    fractionRange(start = .2f, end = 0.33f) { fade(QuickSettingsShade.Elements.Toolbar) }
+    fractionRange(end = .8f) { fade(QuickSettingsShade.Elements.Panel) }
+    translate(QuickSettingsShade.Elements.Panel, y = -SettleOffset)
 }
 
 private val DefaultDuration = 300.milliseconds
+
+private val SettleOffset = 48.dp
 
 fun TransitionBuilder.toQuickSettingsShadeTransition(durationScale: Double = 1.0) {
     spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())

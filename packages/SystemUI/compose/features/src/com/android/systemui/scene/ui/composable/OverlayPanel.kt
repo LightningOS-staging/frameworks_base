@@ -88,6 +88,7 @@ fun ContentScope.OverlayPanel(
     onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
     },
     header: @Composable () -> Unit,
+    backdrop: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val panelAlignment =
@@ -123,6 +124,7 @@ fun ContentScope.OverlayPanel(
                 onBackgroundPlaced = onBackgroundPlaced,
                 fillHeight = isFullWidth,
                 header = header.takeIf { isFullWidth },
+                backdrop = backdrop,
                 content = content,
             )
         }
@@ -149,6 +151,7 @@ fun ContentScope.VerticalExpandContainer(
     onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
     },
     header: @Composable (() -> Unit)? = null,
+    backdrop: @Composable () -> Unit = {},
     fillHeight: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -196,6 +199,7 @@ fun ContentScope.VerticalExpandContainer(
                     onBackgroundPlaced(bounds, topRadius, bottomRadius)
                 },
         header = header,
+        backdrop = backdrop,
         content = {
             Box(
                 Modifier
@@ -232,6 +236,7 @@ private fun ContentScope.Panel(
     spec: VerticalExpandContainerSpec,
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)?,
+    backdrop: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     Box(
@@ -241,6 +246,7 @@ private fun ContentScope.Panel(
                 .verticalExpandContainerBackground(Colors.panelBackground(enableTransparency), spec)
                 .consumePanelTaps()
     ) {
+        backdrop()
         Column {
             header?.invoke()
             content()

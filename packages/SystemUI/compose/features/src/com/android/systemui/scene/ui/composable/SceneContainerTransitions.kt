@@ -1,3 +1,7 @@
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.android.systemui.scene.ui.composable
 
 import android.content.res.Resources
@@ -39,6 +43,7 @@ import com.android.systemui.scene.ui.composable.transitions.goneToAodEnterFromTo
 import com.android.systemui.scene.ui.composable.transitions.goneToQuickSettingsTransition
 import com.android.systemui.scene.ui.composable.transitions.goneToSingleShadeTransition
 import com.android.systemui.scene.ui.composable.transitions.goneToSplitShadeTransition
+import com.android.systemui.scene.ui.composable.transitions.lightningShadePageTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToBouncerTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToCommunalSystemTransition
 import com.android.systemui.scene.ui.composable.transitions.lockscreenToCommunalUserTransition
@@ -447,6 +452,33 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             }
 
             // Overlay transitions
+
+            from(
+                Overlays.NotificationsShade,
+                to = Overlays.QuickSettingsShade,
+            ) {
+                lightningShadePageTransition(toQuickSettings = true)
+            }
+            from(
+                Overlays.QuickSettingsShade,
+                to = Overlays.NotificationsShade,
+            ) {
+                lightningShadePageTransition(toQuickSettings = false)
+            }
+            from(
+                Overlays.NotificationsShade,
+                to = Overlays.QuickSettingsShade,
+                key = ClickTriggeredTransition,
+            ) {
+                lightningShadePageTransition(toQuickSettings = true)
+            }
+            from(
+                Overlays.QuickSettingsShade,
+                to = Overlays.NotificationsShade,
+                key = ClickTriggeredTransition,
+            ) {
+                lightningShadePageTransition(toQuickSettings = false)
+            }
 
             to(Overlays.QuickAction) { toQuickActionTransition() }
 

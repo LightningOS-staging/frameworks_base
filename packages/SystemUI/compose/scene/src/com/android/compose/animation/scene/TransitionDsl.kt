@@ -150,6 +150,12 @@ interface TransitionBuilder : BaseTransitionBuilder {
     var spec: AnimationSpec<Float>?
 
     /**
+     * The [AnimationSpec] used to settle the transition after a gesture is released. When `null`,
+     * it is derived from the velocity and the motion scheme.
+     */
+    var swipeSpec: AnimationSpec<Float>?
+
+    /**
      * Hints at the intrinsic, "design intent" direction of the transition.
      *
      * Provides the direction for direction-dependent animations when they are triggered

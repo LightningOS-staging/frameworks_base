@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.notification.stack.domain.interactor
 
@@ -122,6 +126,10 @@ constructor(
     ): Flow<Float> =
         when {
             currentScene.showsNotifications() -> flowOf(1f)
+            transitionState.isTransitioningBetween(
+                Overlays.NotificationsShade,
+                Overlays.QuickSettingsShade,
+            ) -> flowOf(1f)
             transitionState.isTransitioningFromOrTo(Overlays.NotificationsShade) ->
                 shadeInteractor.shadeExpansionFlow
             Overlays.NotificationsShade in currentOverlays -> flowOf(1f)

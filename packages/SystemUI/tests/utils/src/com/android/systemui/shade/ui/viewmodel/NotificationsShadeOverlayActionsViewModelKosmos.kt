@@ -13,17 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.shade.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayActionsViewModel
+import com.android.systemui.shared.settings.data.repository.fakeSystemSettingsRepository
 
 val Kosmos.notificationsShadeOverlayActionsViewModelFactory by Fixture {
     object : NotificationsShadeOverlayActionsViewModel.Factory {
         override fun create(): NotificationsShadeOverlayActionsViewModel {
-            return NotificationsShadeOverlayActionsViewModel()
+            return NotificationsShadeOverlayActionsViewModel(fakeSystemSettingsRepository)
         }
     }
 }

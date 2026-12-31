@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.shade.domain.interactor
 
@@ -165,6 +169,18 @@ constructor(
                 )
                 return
             }
+            if (
+                transitionKey != Instant &&
+                    Overlays.QuickSettingsShade in sceneInteractor.currentOverlaysAsState
+            ) {
+                sceneInteractor.replaceOverlay(
+                    from = Overlays.QuickSettingsShade,
+                    to = Overlays.NotificationsShade,
+                    loggingReason = loggingReason,
+                    transitionKey = transitionKey,
+                )
+                return
+            }
             // Hide all overlays that can not be displayed with the notifications overlay.
             notificationsMutuallyExclusiveOverlays.forEach {
                 sceneInteractor.hideOverlay(
@@ -211,6 +227,18 @@ constructor(
                     to = Overlays.QuickSettingsShade,
                     originalChangeReason = loggingReason,
                     rejectionReason = "Bouncer is active",
+                )
+                return
+            }
+            if (
+                transitionKey != Instant &&
+                    Overlays.NotificationsShade in sceneInteractor.currentOverlaysAsState
+            ) {
+                sceneInteractor.replaceOverlay(
+                    from = Overlays.NotificationsShade,
+                    to = Overlays.QuickSettingsShade,
+                    loggingReason = loggingReason,
+                    transitionKey = transitionKey,
                 )
                 return
             }

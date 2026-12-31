@@ -125,10 +125,10 @@ import com.android.systemui.qs.lightning.LightningStackedPanel
 import com.android.systemui.qs.lightning.LocalLightningDetail
 import com.android.systemui.qs.lightning.LocalLightningPull
 import com.android.systemui.qs.lightning.LocalLightningQs
+import com.android.systemui.qs.lightning.arrivedByPageSwitch
 import com.android.systemui.qs.lightning.isOverlayShown
 import com.android.systemui.qs.lightning.lightningOpening
 import com.android.systemui.qs.lightning.lightningOverpull
-import com.android.systemui.qs.lightning.lightningPageSwipe
 import com.android.systemui.qs.lightning.lightningPanel
 import com.android.systemui.qs.lightning.lightningReveal
 import com.android.systemui.qs.lightning.rememberLightningQs
@@ -196,7 +196,10 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
-        val lightningQs = rememberLightningQs(isOverlayShown(Overlays.QuickSettingsShade))
+        val visible = isOverlayShown(Overlays.QuickSettingsShade)
+        val switched = arrivedByPageSwitch(visible)
+        val lightningQs =
+            rememberLightningQs(visible).let { if (switched) it.copy(opening = 0) else it }
         val detail = remember { mutableStateOf<LightningDetail?>(null) }
         val shown = isOverlayShown(Overlays.QuickSettingsShade)
         LaunchedEffect(shown) { if (!shown) detail.value = null }
@@ -291,6 +294,7 @@ constructor(
                         )
                     )
                 },
+                backdrop = { QsHeaderImage() },
                 header = {
                     if (contentViewModel.showHeader) {
                         val headerViewModel = quickSettingsContainerViewModel.shadeHeaderViewModel
@@ -304,13 +308,10 @@ constructor(
                     }
                 },
             ) {
-                Box {
-                    QsHeaderImage()
-                    QuickSettingsContainer(
-                        contentViewModel = contentViewModel,
-                        containerViewModel = quickSettingsContainerViewModel,
-                    )
-                }
+                QuickSettingsContainer(
+                    contentViewModel = contentViewModel,
+                    containerViewModel = quickSettingsContainerViewModel,
+                )
             }
             SnoozableHeadsUpPlaceholder(
                 tag = "QSShadeOverlay",
@@ -507,11 +508,6 @@ private fun ContentScope.QuickSettingsLayout(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             modifier
-                .lightningPageSwipe(
-                    enabled = lightningQs.pageSwipe,
-                    towardsEnd = true,
-                    onSwipe = contentViewModel::showNotifications,
-                )
                 .then(if (pull != null) Modifier.lightningOverpull(pull) else Modifier)
                 .lightningReveal()
                 .lightningPanel()
@@ -711,7 +707,7 @@ private fun ContentScope.QuickSettingsLayout(
                 TileGrid(
                     viewModel = qsContainerViewModel.tileGridViewModel,
                     modifier = Modifier.fillMaxWidth(),
-                    enableRevealEffect = TileRevealFlag.isEnabledInDualShade,
+                    enableRevealEffect = false,
                 )
             },
         )
