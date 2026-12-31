@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,12 +21,14 @@ package com.android.systemui.keyguard.ui.view
 import android.content.Context
 import android.text.TextUtils
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import com.android.systemui.res.R
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.statusbar.phone.KeyguardIndicationTextView
 
 class KeyguardIndicationArea(context: Context, private val attrs: AttributeSet?) :
@@ -38,9 +41,13 @@ class KeyguardIndicationArea(context: Context, private val attrs: AttributeSet?)
         addView(indicationTopRow(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         addView(
             indicationBottomRow(),
-            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-            },
+            LinearLayout.LayoutParams(
+                    MATCH_PARENT,
+                    R.dimen.keyguard_indication_text_min_height.dp(),
+                )
+                .apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                },
         )
     }
 
@@ -79,8 +86,11 @@ class KeyguardIndicationArea(context: Context, private val attrs: AttributeSet?)
             setMaxLines(2)
             setVisibility(View.GONE)
 
-            val padding = R.dimen.keyguard_indication_text_padding.dp()
+            val padding =
+                if (SceneContainerFlag.isEnabled) 0
+                else R.dimen.keyguard_indication_text_padding.dp()
             setPaddingRelative(padding, 0, padding, 0)
+            setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, TypedValue.COMPLEX_UNIT_SP)
         }
     }
 

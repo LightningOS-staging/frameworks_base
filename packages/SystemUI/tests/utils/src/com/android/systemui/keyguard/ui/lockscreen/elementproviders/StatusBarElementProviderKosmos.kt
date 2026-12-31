@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +27,7 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.shade.notificationPanelView
 import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelShowWhenChargingOrSettingFactory
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.StatusBarGestures
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatusIconsViewModelFactory
 import com.android.systemui.statusbar.ui.viewmodel.keyguardStatusBarViewModelFactory
 import org.mockito.kotlin.mock
@@ -50,5 +52,6 @@ val Kosmos.statusBarElementProvider by Fixture {
         batteryViewModelFactory = batteryViewModelShowWhenChargingOrSettingFactory,
         agentIconViewModel = agentIconViewModel,
         agentIconComposer = agentIconComposer,
+        statusBarGestures = mock(),
     )
 }

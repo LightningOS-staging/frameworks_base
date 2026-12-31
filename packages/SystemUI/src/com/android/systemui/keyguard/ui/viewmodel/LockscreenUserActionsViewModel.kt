@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,10 +17,14 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import android.content.Context
+import android.os.UserHandle
+import android.provider.Settings
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -42,6 +47,7 @@ import kotlinx.coroutines.flow.flowOf
 class LockscreenUserActionsViewModel
 @AssistedInject
 constructor(
+    @Application private val context: Context,
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val communalInteractor: CommunalInteractor,
     private val shadeInteractor: ShadeInteractor,
@@ -71,19 +77,29 @@ constructor(
                                 add(Swipe.Up to Overlays.Bouncer)
                             }
 
-                            addAll(
-                                when (shadeMode) {
-                                    ShadeMode.Single -> singleShadeActions()
-                                    ShadeMode.Split -> splitShadeActions()
-                                    ShadeMode.Dual -> dualShadeActions()
-                                }
-                            )
+                            if (isDeviceUnlocked || isLockscreenShadeEnabled()) {
+                                addAll(
+                                    when (shadeMode) {
+                                        ShadeMode.Single -> singleShadeActions()
+                                        ShadeMode.Split -> splitShadeActions()
+                                        ShadeMode.Dual -> dualShadeActions()
+                                    }
+                                )
+                            }
                         }
                         .associate { it }
                 }
             }
             .collect { setActions(it) }
     }
+
+    private fun isLockscreenShadeEnabled(): Boolean =
+        Settings.Secure.getIntForUser(
+            context.contentResolver,
+            Settings.Secure.ENABLE_LOCKSCREEN_QUICK_SETTINGS,
+            1,
+            UserHandle.USER_CURRENT,
+        ) == 1
 
     @AssistedFactory
     interface Factory {
