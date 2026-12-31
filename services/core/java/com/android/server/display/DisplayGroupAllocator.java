@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,11 +18,15 @@
 package com.android.server.display;
 
 import android.content.Context;
+import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.SparseArray;
 import android.view.Display;
 
+import com.android.server.LocalServices;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.wm.DesktopModeHelper;
+import com.android.server.wm.WindowManagerInternal;
 
 import java.util.Objects;
 
@@ -41,6 +46,7 @@ class DisplayGroupAllocator {
 
     public static final String GROUP_TYPE_PRIMARY = "";
     public static final String GROUP_TYPE_SECONDARY = "secondary_mode";
+    public static final String GROUP_TYPE_KEPT_ON_LOCK = "kept_on_lock";
     public static final int REASON_NON_DESKTOP = 0;
     public static final int REASON_PROJECTED = 1;
     public static final int REASON_EXTENDED = 2;
@@ -117,6 +123,13 @@ class DisplayGroupAllocator {
             return mInjector.canDisplayHostTasksLocked(display);
         }
 
+        if (type == Display.TYPE_WIFI) {
+            DisplayDeviceInfo info = display.getPrimaryDisplayDeviceLocked()
+                    .getDisplayDeviceInfoLocked();
+            return (info.flags & DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH) != 0
+                    && mInjector.canDisplayHostTasksLocked(display);
+        }
+
         if (Flags.virtualDisplaysSupportDesktopMode() && type == Display.TYPE_VIRTUAL) {
             DisplayDeviceInfo info = display.getPrimaryDisplayDeviceLocked()
                     .getDisplayDeviceInfoLocked();
@@ -127,6 +140,12 @@ class DisplayGroupAllocator {
             }
         }
         return false;
+    }
+
+    boolean shouldKeepOnLockLocked(LogicalDisplay display, int type) {
+        return type != Display.TYPE_INTERNAL
+                && isDesktopModeSupportedOnDisplayLocked(display, type)
+                && (display.isKeptOnLockLocked() || mInjector.canStartKeptOnLock(mContext));
     }
 
     /**
@@ -172,6 +191,13 @@ class DisplayGroupAllocator {
 
         boolean isDesktopModeSupportedOnInternalDisplay(Context context) {
             return DesktopModeHelper.isDesktopModeSupportedOnInternalDisplay(context);
+        }
+
+        boolean canStartKeptOnLock(Context context) {
+            final WindowManagerInternal wm = LocalServices.getService(WindowManagerInternal.class);
+            return wm != null && !wm.isKeyguardLocked()
+                    && Settings.Secure.getIntForUser(context.getContentResolver(),
+                            "lightning_dex_keep_on_lock", 1, UserHandle.USER_CURRENT) != 0;
         }
 
         boolean canDisplayHostTasksLocked(LogicalDisplay display) {

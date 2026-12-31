@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2012 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -207,6 +208,7 @@ final class LogicalDisplay {
     // Indicates that something other than the primary display device info has changed and needs to
     // be handled in the next update.
     private boolean mDirty = false;
+    private boolean mKeptOnLock;
 
     /**
      * The ID of the thermal brightness throttling data that should be used. This can change e.g.
@@ -424,6 +426,25 @@ final class LogicalDisplay {
         }
     }
 
+    boolean isKeptOnLockLocked() {
+        return mKeptOnLock;
+    }
+
+    void setKeptOnLockLocked(boolean kept) {
+        if (mKeptOnLock == kept) {
+            return;
+        }
+        mKeptOnLock = kept;
+        if (kept) {
+            mBaseDisplayInfo.flags |= Display.FLAG_ALWAYS_UNLOCKED;
+        } else if (mPrimaryDisplayDeviceInfo == null || (mPrimaryDisplayDeviceInfo.flags
+                & DisplayDeviceInfo.FLAG_ALWAYS_UNLOCKED) == 0) {
+            mBaseDisplayInfo.flags &= ~Display.FLAG_ALWAYS_UNLOCKED;
+        }
+        mInfo.set(DisplayInfo.DisplayInfoGroup.BASIC_PROPERTIES.getMask(),
+                DisplayInfo.DisplayInfoChangeSource.DISPLAY_MANAGER);
+    }
+
     /**
      * Updates layoutLimitedRefreshRate
      *
@@ -517,7 +538,8 @@ final class LogicalDisplay {
             if ((deviceInfo.flags & DisplayDeviceInfo.FLAG_OWN_DISPLAY_GROUP) != 0) {
                 mBaseDisplayInfo.flags |= Display.FLAG_OWN_DISPLAY_GROUP;
             }
-            if ((deviceInfo.flags & DisplayDeviceInfo.FLAG_ALWAYS_UNLOCKED) != 0) {
+            if ((deviceInfo.flags & DisplayDeviceInfo.FLAG_ALWAYS_UNLOCKED) != 0
+                    || mKeptOnLock) {
                 mBaseDisplayInfo.flags |= Display.FLAG_ALWAYS_UNLOCKED;
             }
             if ((deviceInfo.flags & DisplayDeviceInfo.FLAG_ROTATES_WITH_CONTENT) != 0) {
@@ -1151,6 +1173,7 @@ final class LogicalDisplay {
         mPrimaryDisplayDevice = device;
 
         // Reset all our display info data
+        mKeptOnLock = false;
         mPrimaryDisplayDeviceInfo = null;
         mBaseDisplayInfo.copyFrom(EMPTY_DISPLAY_INFO);
         mInfo.set(oldDisplayInfo, computeCurrentDisplayInfoLocked(),

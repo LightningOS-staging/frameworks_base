@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,6 +31,7 @@ import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.server.display.DeviceStateToLayoutMap.STATE_DEFAULT;
 import static com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY;
+import static com.android.server.display.DisplayGroupAllocator.GROUP_TYPE_KEPT_ON_LOCK;
 import static com.android.server.display.DisplayGroupAllocator.GROUP_TYPE_PRIMARY;
 import static com.android.server.display.DisplayGroupAllocator.REASON_EXTENDED;
 import static com.android.server.display.DisplayGroupAllocator.REASON_PROJECTED;
@@ -1296,7 +1298,14 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         // and at the same time tries to assign the virtual displays to their corresponding
         // virtual device display group, otherwise the display will be assigned to the default
         // display group.
-        if (TextUtils.isEmpty(groupName)
+        final boolean keptOnLock = linkedDeviceUniqueId == null
+                && mDisplayGroupAllocator.shouldKeepOnLockLocked(display, displayDeviceInfo.type);
+        display.setKeptOnLockLocked(keptOnLock);
+
+        if (keptOnLock) {
+            groupName = GROUP_TYPE_KEPT_ON_LOCK;
+            decidedGroupId = calculateGroupId(groupName, mDisplayGroups);
+        } else if (TextUtils.isEmpty(groupName)
                 && (displayDeviceInfo.flags & DisplayDeviceInfo.FLAG_OWN_DISPLAY_GROUP) == 0
                 && linkedDeviceUniqueId == null) {
             requiredGroupType = mDisplayGroupAllocator.decideRequiredGroupTypeLocked(
@@ -1318,10 +1327,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         if (groupId == Display.INVALID_DISPLAY_GROUP
                 || hasOwnDisplayGroup != needsOwnDisplayGroup
                 || hasDeviceDisplayGroup != needsDeviceDisplayGroup
-                || decidedGroupId != Display.INVALID_DISPLAY_GROUP) {
+                || decidedGroupId != Display.INVALID_DISPLAY_GROUP
+                || (keptOnLock && (oldGroup == null
+                        || !GROUP_TYPE_KEPT_ON_LOCK.equals(oldGroup.getGroupName())))) {
             groupId =
                     assignDisplayGroupIdLocked(needsDeviceDisplayGroup, needsOwnDisplayGroup,
-                            display.getLayoutGroupNameLocked(), needsDeviceDisplayGroup,
+                            keptOnLock ? groupName : display.getLayoutGroupNameLocked(),
+                            needsDeviceDisplayGroup,
                             linkedDeviceUniqueId, decidedGroupId);
         }
 
@@ -1340,14 +1352,15 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             // mode.
             boolean shouldBeAdjacent = false;
             if (displayDeviceInfo.type == Display.TYPE_INTERNAL
-                    || displayDeviceInfo.type == Display.TYPE_EXTERNAL) {
+                    || displayDeviceInfo.type == Display.TYPE_EXTERNAL
+                    || displayDeviceInfo.type == Display.TYPE_WIFI) {
                 shouldBeAdjacent = (reason == REASON_PROJECTED || reason == REASON_EXTENDED);
             } else if (Flags.virtualDisplaysSupportDesktopMode()
                     && displayDeviceInfo.type == Display.TYPE_VIRTUAL) {
                 shouldBeAdjacent = (reason == REASON_EXTENDED || reason == REASON_PROJECTED);
             }
 
-            if (groupId != Display.DEFAULT_DISPLAY_GROUP && shouldBeAdjacent) {
+            if (groupId != Display.DEFAULT_DISPLAY_GROUP && shouldBeAdjacent && !keptOnLock) {
                 newGroup.setFlags(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
             }
         }

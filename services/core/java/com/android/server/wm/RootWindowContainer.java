@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2016 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -486,7 +487,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     topFocusedDisplayId = dc.getDisplayId();
                 }
             } else if (topFocusedDisplayId == INVALID_DISPLAY && dc.mFocusedApp != null) {
-                if (dc.isDefaultDisplay || !mustDefaultDisplayBeOnTop()) {
+                if (dc.isDefaultDisplay || !mustDefaultDisplayBeOnTop(dc)) {
                     // The top-most display that has a focused app should still be the top focused
                     // display even when the app window is not ready yet (process not attached or
                     // window not added yet).
@@ -527,7 +528,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
     @Override
     void positionChildAt(int position, DisplayContent child, boolean includingParents) {
-        if (mustDefaultDisplayBeOnTop() && position == POSITION_TOP && !child.isDefaultDisplay) {
+        if (position == POSITION_TOP && !child.isDefaultDisplay
+                && mustDefaultDisplayBeOnTop(child)) {
             Slog.i(TAG, "positionChildAt: " + child + " may not move to top");
             return;
         }
@@ -1455,7 +1457,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         final DisplayContent display = getDisplayContentOrCreate(displayId);
         final boolean onTop;
-        if (mustDefaultDisplayBeOnTop() && displayId != DEFAULT_DISPLAY) {
+        if (displayId != DEFAULT_DISPLAY && mustDefaultDisplayBeOnTop(display)) {
             // Keyguard or HSUM0 app is showing on the default display, don't try to start on top
             // to avoid stealing keyboard focus.
             onTop = false;
@@ -3918,7 +3920,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * Returns true if the default display must currently be on top because keyguard is showing
      * there. Note that this returns false if keyguard is occluded.
      */
-    private boolean mustDefaultDisplayBeOnTop() {
+    private boolean mustDefaultDisplayBeOnTop(DisplayContent other) {
         final boolean isHsumUser0 =
                 mWmService.mUmInternal.isHeadlessSystemUserMode()
                         && mCurrentUser == UserHandle.USER_SYSTEM;
@@ -3928,6 +3930,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         return Flags.keyguardDefaultDisplayOnTop()
+                && !other.isKeyguardAlwaysUnlocked()
                 && mTaskSupervisor.getKeyguardController().isKeyguardShowing(DEFAULT_DISPLAY);
     }
 

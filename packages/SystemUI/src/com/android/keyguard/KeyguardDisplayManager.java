@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2013 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -321,7 +322,9 @@ public class KeyguardDisplayManager {
             final Display[] displays = mDisplayTracker.getAllDisplays();
             for (Display display : displays) {
                 int displayId = display.getDisplayId();
-                updateNavigationBarVisibility(displayId, false /* navBarVisible */);
+                if ((display.getFlags() & Display.FLAG_ALWAYS_UNLOCKED) == 0) {
+                    updateNavigationBarVisibility(displayId, false /* navBarVisible */);
+                }
                 changed |= showPresentation(display);
             }
         } else {

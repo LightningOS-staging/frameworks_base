@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +18,7 @@
 package com.android.server.display;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.Mockito.doReturn;
@@ -194,6 +196,32 @@ public class DisplayGroupAllocatorTest {
         doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
         assertEquals(DisplayGroupAllocator.GROUP_TYPE_PRIMARY,
                 mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_VIRTUAL));
+    }
+
+    @Test
+    public void testShouldKeepOnLockLocked() {
+        assumeTrue(DesktopModeHelper.canEnterDesktopMode(mTestableContext));
+
+        final boolean[] canStart = {false};
+        mInjector = new DisplayGroupAllocator.Injector() {
+            @Override
+            boolean canDisplayHostTasksLocked(LogicalDisplay display) {
+                return true;
+            }
+
+            @Override
+            boolean canStartKeptOnLock(Context context) {
+                return canStart[0];
+            }
+        };
+        mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
+        mDga.initLater(mTestableContext);
+
+        assertFalse(mDga.shouldKeepOnLockLocked(mLogicalDisplayMock, Display.TYPE_EXTERNAL));
+        doReturn(true).when(mLogicalDisplayMock).isKeptOnLockLocked();
+        assertTrue(mDga.shouldKeepOnLockLocked(mLogicalDisplayMock, Display.TYPE_EXTERNAL));
+        canStart[0] = true;
+        assertFalse(mDga.shouldKeepOnLockLocked(mLogicalDisplayMock, Display.TYPE_INTERNAL));
     }
 
     private void setupMockVirtualDisplay(int flags) {

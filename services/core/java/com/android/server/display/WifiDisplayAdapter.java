@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2012 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,6 +35,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.Slog;
 import android.view.Display;
 import android.view.DisplayAddress;
@@ -393,7 +395,7 @@ final class WifiDisplayAdapter extends DisplayAdapter {
     }
 
     private void addDisplayDeviceLocked(WifiDisplay display,
-            Surface surface, int width, int height, int flags) {
+            Surface surface, int width, int height, int flags, boolean desktop) {
         removeDisplayDeviceLocked();
 
         if (mPersistentDataStore.rememberWifiDisplay(display)) {
@@ -409,6 +411,10 @@ final class WifiDisplayAdapter extends DisplayAdapter {
             if (mSupportsProtectedBuffers) {
                 deviceFlags |= DisplayDeviceInfo.FLAG_SUPPORTS_PROTECTED_BUFFERS;
             }
+        }
+
+        if (desktop) {
+            deviceFlags |= DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
         }
 
         float refreshRate = 60.0f; // TODO: get this for real
@@ -562,9 +568,12 @@ final class WifiDisplayAdapter extends DisplayAdapter {
                 @Override
                 public void onDisplayConnected(WifiDisplay display, Surface surface,
                         int width, int height, int flags) {
+                    final boolean desktop = Settings.Secure.getIntForUser(
+                            getContext().getContentResolver(), "lightning_dex_wireless", 0,
+                            UserHandle.USER_CURRENT) != 0;
                     synchronized (getSyncRoot()) {
                         display = mPersistentDataStore.applyWifiDisplayAlias(display);
-                        addDisplayDeviceLocked(display, surface, width, height, flags);
+                        addDisplayDeviceLocked(display, surface, width, height, flags, desktop);
 
                         if (mActiveDisplayState != WifiDisplayStatus.DISPLAY_STATE_CONNECTED
                                 || mActiveDisplay == null

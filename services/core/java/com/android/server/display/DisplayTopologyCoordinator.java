@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -345,7 +346,10 @@ class DisplayTopologyCoordinator {
         if (info == null) {
             return false;
         }
+        final boolean desktopWifi = info.type == Display.TYPE_WIFI
+                && (info.flags & Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH) != 0;
         if (info.type != Display.TYPE_INTERNAL && info.type != Display.TYPE_EXTERNAL
+                && !desktopWifi
                 && info.type != Display.TYPE_OVERLAY && !(Flags.virtualSecondaryDisplays()
                 && info.type == Display.TYPE_VIRTUAL)) {
             if (shouldLog) {
@@ -361,7 +365,8 @@ class DisplayTopologyCoordinator {
             }
             return false;
         }
-        if ((info.type == Display.TYPE_EXTERNAL || info.type == Display.TYPE_OVERLAY || (
+        if ((info.type == Display.TYPE_EXTERNAL || info.type == Display.TYPE_OVERLAY
+                || desktopWifi || (
                 Flags.virtualSecondaryDisplays() && info.type == Display.TYPE_VIRTUAL))
                 && !mIsExtendedDisplayAllowed.getAsBoolean()) {
             if (shouldLog) {
