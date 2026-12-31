@@ -14,11 +14,19 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.systemui.statusbar.phone
 
 import android.app.Dialog
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import androidx.annotation.GravityInt
 import androidx.compose.foundation.clickable
@@ -60,6 +68,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.dimensionResource
@@ -76,6 +85,7 @@ import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.graphics.ColorUtils
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.internal.lightning.LightningMaterial
 import com.android.systemui.keyboard.shortcut.ui.composable.hasCompactWindowSize
 import com.android.systemui.res.R
 import com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled
@@ -207,6 +217,10 @@ fun SystemUIDialogFactory.createBottomSheet(
                 val isBlurSupported by
                     dialog.blurInteractor!!.isBlurCurrentlySupported.collectAsStateWithLifecycle()
                 val isBlurEnabled = isVolumeAndPowerBlurEnabled()
+                val materialContext = LocalContext.current
+                val material = remember { LightningMaterial.get(materialContext) }
+                val materialShape = remember { GradientDrawable() }
+                val materialLayers = remember { LayerDrawable(arrayOf<Drawable>(materialShape)) }
                 val backgroundBlurModifier =
                     if (isBlurEnabled) {
                         val bottomsheetBlurRadius =
@@ -217,7 +231,9 @@ fun SystemUIDialogFactory.createBottomSheet(
                         if (isBlurSupported) {
                             Modifier.drawBehind {
                                 drawable.apply {
-                                    setBlurRadius(bottomsheetBlurRadius.roundToPx())
+                                    setBlurRadius(
+                                        material.blurRadius(bottomsheetBlurRadius.roundToPx())
+                                    )
                                     setCornerRadius(cornerRadius.toPx())
                                 }
                                 drawIntoCanvas { canvas ->
@@ -243,6 +259,40 @@ fun SystemUIDialogFactory.createBottomSheet(
                     } else {
                         null
                     }
+                val sheetColor =
+                    if (isBlurEnabled) {
+                        if (isBlurSupported) {
+                            Color(
+                                ColorUtils.compositeColors(
+                                    LocalAndroidColorScheme.current.surfaceEffect0.toArgb(),
+                                    LocalAndroidColorScheme.current.surfaceEffect2.toArgb(),
+                                )
+                            )
+                        } else {
+                            LocalAndroidColorScheme.current.surfaceEffect0Fallback
+                        }
+                    } else {
+                        containerColorProvider()
+                    }
+                val materialModifier =
+                    if (material.isStock) {
+                        Modifier
+                    } else {
+                        Modifier.drawBehind {
+                            val corner = radius.toPx()
+                            materialShape.cornerRadii =
+                                floatArrayOf(corner, corner, corner, corner, 0f, 0f, 0f, 0f)
+                            material.apply(
+                                materialContext,
+                                materialLayers,
+                                materialShape,
+                                sheetColor.toArgb(),
+                                isBlurEnabled && isBlurSupported,
+                            )
+                            materialLayers.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                            drawIntoCanvas { materialLayers.draw(it.nativeCanvas) }
+                        }
+                    }
                 Surface(
                     modifier =
                         Modifier.bottomSheetPaddings()
@@ -253,23 +303,10 @@ fun SystemUIDialogFactory.createBottomSheet(
                                     if (maxWidth.isSpecified) maxWidth
                                     else DraggableBottomSheet.MaxWidth
                             )
-                            .then(backgroundBlurModifier ?: Modifier),
+                            .then(backgroundBlurModifier ?: Modifier)
+                            .then(materialModifier),
                     shape = RoundedCornerShape(topStart = radius, topEnd = radius),
-                    color =
-                        if (isBlurEnabled) {
-                            if (isBlurSupported) {
-                                Color(
-                                    ColorUtils.compositeColors(
-                                        LocalAndroidColorScheme.current.surfaceEffect0.toArgb(),
-                                        LocalAndroidColorScheme.current.surfaceEffect2.toArgb(),
-                                    )
-                                )
-                            } else {
-                                LocalAndroidColorScheme.current.surfaceEffect0Fallback
-                            }
-                        } else {
-                            containerColorProvider()
-                        },
+                    color = if (material.isStock) sheetColor else Color.Transparent,
                 ) {
                     Box(
                         Modifier.padding(
