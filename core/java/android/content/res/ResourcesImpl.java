@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package android.content.res;
 
 import static android.content.res.Resources.ID_NULL;
@@ -72,6 +76,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
+import java.io.RandomAccessFile;
 import java.lang.ref.Reference;
 import java.util.Arrays;
 import java.util.Locale;
@@ -1056,6 +1061,31 @@ public class ResourcesImpl {
         return decodeImageDrawable(src, isCapped);
     }
 
+    private static boolean isFrroXml(@NonNull File file, long offset, long size)
+            throws IOException {
+        if (size < 8 || size > 64 * 1024) {
+            return false;
+        }
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            in.seek(offset);
+            return in.readInt() == 0x03000800;
+        }
+    }
+
+    @Nullable
+    private Drawable loadFrroXmlDrawable(@NonNull Resources wrapper, @NonNull File file,
+            long offset, long size, int density) throws IOException, XmlPullParserException {
+        final byte[] data = new byte[(int) size];
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            in.seek(offset);
+            in.readFully(data);
+        }
+        try (XmlBlock block = new XmlBlock(data);
+                XmlResourceParser parser = block.newParser()) {
+            return Drawable.createFromXmlForDensity(wrapper, parser, density, null);
+        }
+    }
+
     @Nullable
     private Drawable decodeAssetDrawable(@NonNull Resources wrapper, @NonNull TypedValue value,
             @NonNull String file, boolean isCapped) throws IOException {
@@ -1170,7 +1200,9 @@ public class ResourcesImpl {
                             || !f.getCanonicalPath().endsWith(".frro") || !f.canRead()) {
                         throw new NotFoundException("invalid frro path");
                     }
-                    dr = decodeFrroDrawable(wrapper, f, offset, size, density, isCapped);
+                    dr = isFrroXml(f, offset, size)
+                            ? loadFrroXmlDrawable(wrapper, f, offset, size, density)
+                            : decodeFrroDrawable(wrapper, f, offset, size, density, isCapped);
                 } else {
                     dr = decodeAssetDrawable(wrapper, value, file, isCapped);
                 }
