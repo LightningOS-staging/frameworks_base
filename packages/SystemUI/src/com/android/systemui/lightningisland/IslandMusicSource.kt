@@ -125,6 +125,15 @@ constructor(
             live = playing,
             short = { format(position(it)) },
             progress = if (duration > 0) { now -> position(now).toFloat() / duration } else null,
+            seek =
+                if (
+                    duration > 0 &&
+                        (playback?.actions ?: 0L) and PlaybackState.ACTION_SEEK_TO != 0L
+                ) {
+                    { fraction -> controls.seekTo((fraction * duration).toLong()) }
+                } else {
+                    null
+                },
             times =
                 if (duration > 0) {
                     { now -> format(position(now)) to format(duration) }
