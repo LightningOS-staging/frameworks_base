@@ -54,9 +54,7 @@ data class LightningIslandPrefs(
                 enabled = int(ENABLED, 0) != 0,
                 types =
                     IslandType.entries
-                        .filter {
-                            int(it.settingsKey, if (it == IslandType.NOTIFICATION) 0 else 1) != 0
-                        }
+                        .filter { int(it.settingsKey, 1) != 0 }
                         .toSet(),
                 openStyle =
                     IslandOpenStyle.entries.getOrElse(int(OPEN_STYLE, 0)) { IslandOpenStyle.SPRING },

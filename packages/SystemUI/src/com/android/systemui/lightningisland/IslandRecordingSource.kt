@@ -14,6 +14,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
 import com.android.systemui.screenrecord.ScreenRecordUxController
+import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -23,6 +24,7 @@ class IslandRecordingSource
 constructor(
     private val context: Context,
     private val screenRecord: ScreenRecordUxController,
+    private val recordingService: ScreenRecordingServiceInteractor,
     @Main private val executor: Executor,
     private val state: LightningIslandState,
 ) {
@@ -62,7 +64,7 @@ constructor(
                             label = context.getString(R.string.lightning_island_stop),
                             icon = context.getDrawable(R.drawable.ic_stop),
                             danger = true,
-                            run = { screenRecord.stopRecording(StopReason.STOP_QS_TILE) },
+                            run = { recordingService.stopRecording(StopReason.STOP_QS_TILE) },
                         )
                     ),
             ),
