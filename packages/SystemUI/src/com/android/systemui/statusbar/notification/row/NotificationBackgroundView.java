@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2014 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -41,6 +42,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
+import com.android.internal.lightning.LightningMaterial;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
@@ -85,8 +87,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
         @Override
         public void onChange(boolean selfChange) {
             updateRowTransparency();
+            updateMaterial();
         }
     };
+    private LightningMaterial mMaterial;
     private int mDrawableAlpha = 255;
     private final ColorStateList mLightColoredStatefulColors;
     private final ColorStateList mDarkColoredStatefulColors;
@@ -135,6 +139,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
         mBlurRadius = getResources().getDimensionPixelSize(
                 R.dimen.notification_background_blur_radius);
+        mMaterial = LightningMaterial.get(getContext());
     }
 
     @Override
@@ -143,6 +148,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
         getContext().getContentResolver().registerContentObserver(
                 Settings.System.getUriFor(SETTING_ROW_TRANSPARENCY), false,
                 mRowTransparencyObserver);
+        for (String setting : LightningMaterial.SETTINGS) {
+            getContext().getContentResolver().registerContentObserver(
+                    Settings.System.getUriFor(setting), false, mRowTransparencyObserver);
+        }
+        updateMaterial();
         mRowTransparency = readRowTransparency();
         applyDrawableAlpha();
 
@@ -356,7 +366,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private void createBlurDrawableIfNull() {
         if (mShouldBlurBehind && mBlurDrawable == null) {
             mBlurDrawable = getViewRootImpl().createBackgroundBlurDrawable();
-            mBlurDrawable.setBlurRadius(mBlurRadius);
+            mBlurDrawable.setBlurRadius(mMaterial.blurRadius(mBlurRadius));
             mBlurDrawable.setXfermode(null);
             updateBackgroundRadii();
             mBlurDrawable.setVisible(false, false);
@@ -446,7 +456,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     public void setTint(int tintColor) {
         Drawable baseLayer = getBaseBackgroundLayer();
-        ((GradientDrawable) baseLayer.mutate()).setColor(tintColor);
+        mMaterial.apply(mContext, (LayerDrawable) mBackground,
+                (GradientDrawable) baseLayer.mutate(), tintColor, true);
         mTintColor = tintColor;
         setStatefulColors();
         invalidate();
@@ -579,6 +590,16 @@ public class NotificationBackgroundView extends View implements Dumpable,
         mRowTransparency = readRowTransparency();
         applyDrawableAlpha();
         invalidate();
+    }
+
+    private void updateMaterial() {
+        mMaterial = LightningMaterial.get(getContext());
+        if (mBlurDrawable != null) {
+            mBlurDrawable.setBlurRadius(mMaterial.blurRadius(mBlurRadius));
+        }
+        if (mBackground != null) {
+            setTint(mTintColor);
+        }
     }
 
     /**
