@@ -91,6 +91,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     };
     private LightningMaterial mMaterial;
+    private boolean mOverContent;
     private int mDrawableAlpha = 255;
     private final ColorStateList mLightColoredStatefulColors;
     private final ColorStateList mDarkColoredStatefulColors;
@@ -457,10 +458,19 @@ public class NotificationBackgroundView extends View implements Dumpable,
     public void setTint(int tintColor) {
         Drawable baseLayer = getBaseBackgroundLayer();
         mMaterial.apply(mContext, (LayerDrawable) mBackground,
-                (GradientDrawable) baseLayer.mutate(), tintColor, true);
+                (GradientDrawable) baseLayer.mutate(), tintColor, !mOverContent);
         mTintColor = tintColor;
         setStatefulColors();
         invalidate();
+    }
+
+    public void setOverContent(boolean overContent) {
+        if (mOverContent != overContent) {
+            mOverContent = overContent;
+            if (mBackground != null) {
+                setTint(mTintColor);
+            }
+        }
     }
 
     public void setActualHeight(int actualHeight) {
