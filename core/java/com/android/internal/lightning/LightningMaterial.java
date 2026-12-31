@@ -69,19 +69,25 @@ public final class LightningMaterial {
     }
 
     public static LightningMaterial get(Context context) {
-        final ContentResolver resolver = context.getContentResolver();
-        final int user = context.checkSelfPermission(
-                android.Manifest.permission.INTERACT_ACROSS_USERS)
-                == PackageManager.PERMISSION_GRANTED
-                ? UserHandle.USER_CURRENT : UserHandle.myUserId();
-        final int type = read(resolver, SETTINGS[0], SOLID, user);
+        return of(context, read(context.getContentResolver(), SETTINGS[0], SOLID, user(context)));
+    }
+
+    public static LightningMaterial of(Context context, int type) {
         if (type == SOLID) {
             return new LightningMaterial(SOLID, 100, 0, 0);
         }
+        final ContentResolver resolver = context.getContentResolver();
+        final int user = user(context);
         return new LightningMaterial(type,
                 read(resolver, SETTINGS[1], 100, user),
                 read(resolver, SETTINGS[2], 15, user),
                 read(resolver, SETTINGS[3], 60, user));
+    }
+
+    private static int user(Context context) {
+        return context.checkSelfPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
+                == PackageManager.PERMISSION_GRANTED
+                ? UserHandle.USER_CURRENT : UserHandle.myUserId();
     }
 
     private static int read(ContentResolver resolver, String key, int fallback, int user) {
