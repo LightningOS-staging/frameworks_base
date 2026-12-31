@@ -12,6 +12,8 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
  */
 
 package com.android.systemui.util.wrapper
@@ -23,10 +25,11 @@ import com.android.internal.widget.LockPatternChecker.OnVerifyCallback
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockPatternUtils.VerifyFlag
 import com.android.internal.widget.LockscreenCredential
+import com.android.systemui.lightning.secondspace.SecondSpaceUnlock
 import javax.inject.Inject
 
 /** Injectable wrapper around `LockPatternChecker` functions */
-class LockPatternCheckerWrapper @Inject constructor() {
+class LockPatternCheckerWrapper @Inject constructor(private val secondSpace: SecondSpaceUnlock) {
     fun verifyCredential(
         utils: LockPatternUtils,
         credential: LockscreenCredential,
@@ -43,7 +46,12 @@ class LockPatternCheckerWrapper @Inject constructor() {
         userId: Int,
         callback: OnCheckCallback,
     ): AsyncTask<*, *, *> {
-        return LockPatternChecker.checkCredential(utils, credential, userId, callback)
+        return LockPatternChecker.checkCredential(
+            utils,
+            credential,
+            userId,
+            secondSpace.wrap(userId, credential, callback),
+        )
     }
 
     /**

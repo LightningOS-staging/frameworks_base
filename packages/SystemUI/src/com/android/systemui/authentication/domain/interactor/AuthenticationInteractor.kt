@@ -12,6 +12,8 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
  */
 
 package com.android.systemui.authentication.domain.interactor
@@ -36,6 +38,7 @@ import com.android.systemui.authentication.shared.model.UserAuthResult
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.lightning.secondspace.SecondSpaceUnlock
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.time.SystemClock
 import java.util.concurrent.ConcurrentHashMap
@@ -56,6 +59,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /**
  * Hosts application business logic related to user authentication.
@@ -74,6 +78,7 @@ constructor(
     private val repository: AuthenticationRepository,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val latencyTracker: LatencyTracker,
+    private val secondSpace: SecondSpaceUnlock,
 ) {
     /**
      * The currently-configured authentication method. This determines how the authentication
@@ -290,8 +295,18 @@ constructor(
                         )
                     }
                 }
+            val peer =
+                if (authenticationResult.isSuccessful) null
+                else
+                    withContext(backgroundDispatcher) {
+                        secondSpace.unlock(authenticationResult.userId, credential)
+                    }
             credential.zeroize()
             latencyTracker.onActionEnd(LatencyTracker.ACTION_CHECK_CREDENTIAL_UNLOCKED)
+            if (peer != null) {
+                notifyOnAuthResultListeners(UserAuthResult(isSuccessful = true, userId = peer))
+                return AuthenticationResult.SUCCEEDED
+            }
             if (authenticationResult.isSuccessful) {
                 repository.reportAuthenticationAttempt(
                     result = AuthenticationResult.SUCCEEDED,

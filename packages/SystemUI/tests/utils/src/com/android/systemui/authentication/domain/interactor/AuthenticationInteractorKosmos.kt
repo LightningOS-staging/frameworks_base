@@ -12,10 +12,13 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
  */
 
 package com.android.systemui.authentication.domain.interactor
 
+import org.mockito.kotlin.mock
 import com.android.internal.logging.latencyTracker
 import com.android.systemui.authentication.data.repository.authenticationRepository
 import com.android.systemui.kosmos.Kosmos
@@ -33,5 +36,6 @@ val Kosmos.authenticationInteractor by
             repository = authenticationRepository,
             selectedUserInteractor = selectedUserInteractor,
             latencyTracker = latencyTracker,
+            secondSpace = mock(),
         )
     }

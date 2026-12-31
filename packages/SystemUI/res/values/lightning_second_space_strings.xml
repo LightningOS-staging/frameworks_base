@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="lightning_second_space_title">Second Space</string>
+    <string name="lightning_second_space_switch_back">Tap to switch to the main space</string>
+    <string name="lightning_second_space_chip">Second</string>
+</resources>
