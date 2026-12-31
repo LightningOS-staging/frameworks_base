@@ -119,11 +119,13 @@ class GosPackageStatePermissions {
                 // in some cases PermissionController handles user profile from profile parent user
                 .crossUserPermission(ALLOW_CROSS_USER_PROFILE_READS)
                 .apply(ksp.permissionController, computer);
-        builder()
-                .readFlags(playIntegrityFlags)
-                .readWriteFlag(SUPPRESS_PLAY_INTEGRITY_API_NOTIF)
-                .readWriteFields(FIELD_PACKAGE_FLAGS)
-                .apply(GmsCompatApp.PKG_NAME, computer);
+        if (computer.getPackageStateInternal(GmsCompatApp.PKG_NAME) != null) {
+            builder()
+                    .readFlags(playIntegrityFlags)
+                    .readWriteFlag(SUPPRESS_PLAY_INTEGRITY_API_NOTIF)
+                    .readWriteFields(FIELD_PACKAGE_FLAGS)
+                    .apply(GmsCompatApp.PKG_NAME, computer);
+        }
 
         @GosPackageStateFlag.Enum int[] settingsReadWriteFlags = {
                 ALLOW_ACCESS_TO_OBB_DIRECTORY,

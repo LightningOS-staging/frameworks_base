@@ -30,7 +30,7 @@ public final class SystemServerExt {
         SystemServerExt sse = new SystemServerExt(systemContext, pm);
         sse.bgHandler.post(sse::initBgThread);
 
-        AppCompatConf.init(systemContext);
+        SandboxGmsController.init(sse);
     }
 
     void initBgThread() {

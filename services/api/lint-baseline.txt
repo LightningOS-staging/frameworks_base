@@ -7,3 +7,15 @@ ProtectedMember: com.android.server.SystemService#publishBinderService(String, a
     Protected methods not allowed; must be public: method com.android.server.SystemService.publishBinderService(String,android.os.IBinder)}
 ProtectedMember: com.android.server.SystemService#publishBinderService(String, android.os.IBinder, boolean):
     Protected methods not allowed; must be public: method com.android.server.SystemService.publishBinderService(String,android.os.IBinder,boolean)}
+UnflaggedApi: com.android.server.SystemService#publishBinderService(String, android.os.IBinder):
+    Changes to modifiers, from 'protected final' to 'public final' must be flagged with @FlaggedApi: method com.android.server.SystemService.publishBinderService(String,android.os.IBinder)
+UnflaggedApi: com.android.server.pm.PackageManagerLocal#addGosPackageStateChangeCallback(com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback):
+    New API must be flagged with @FlaggedApi: method com.android.server.pm.PackageManagerLocal.addGosPackageStateChangeCallback(com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback)
+UnflaggedApi: com.android.server.pm.PackageManagerLocal#removeGosPackageStateChangeCallback(com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback):
+    New API must be flagged with @FlaggedApi: method com.android.server.pm.PackageManagerLocal.removeGosPackageStateChangeCallback(com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback)
+UnflaggedApi: com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback:
+    New API must be flagged with @FlaggedApi: class com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback
+UnflaggedApi: com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback#GosPackageStateChangeCallback(android.os.Handler):
+    New API must be flagged with @FlaggedApi: constructor com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback(android.os.Handler)
+UnflaggedApi: com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback#onGosPackageStateChanged(int, android.content.pm.GosPackageState, int):
+    New API must be flagged with @FlaggedApi: method com.android.server.pm.PackageManagerLocal.GosPackageStateChangeCallback.onGosPackageStateChanged(int,android.content.pm.GosPackageState,int)

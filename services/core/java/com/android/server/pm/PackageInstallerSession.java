@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.server.pm;
 
 import static android.app.AppOpsManager.MODE_DEFAULT;
@@ -94,6 +99,7 @@ import android.app.admin.DevicePolicyEventLogger;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.compat.CompatChanges;
+import android.app.compat.gms.GmsCompat;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.Disabled;
 import android.compat.annotation.EnabledSince;
@@ -179,6 +185,7 @@ import android.os.incremental.StorageHealthCheckParams;
 import android.os.incremental.V4Signature;
 import android.os.storage.StorageManager;
 import android.provider.DeviceConfig;
+import android.provider.Settings;
 import android.service.persistentdata.PersistentDataBlockManager;
 import android.stats.devicepolicy.DevicePolicyEnums;
 import android.system.ErrnoException;
@@ -5158,7 +5165,10 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         // {@link PackageLite#getTargetSdk()}
         mValidatedTargetSdk = packageLite.getTargetSdk();
 
-        if (mPackageName.equals(PackageId.GSF_NAME)) {
+        final boolean sandboxGms = GmsCompat.isSupported() && Settings.Global.getInt(
+                mContext.getContentResolver(), GmsCompat.SETTING_SANDBOX_GMS, 0) == 1;
+
+        if (sandboxGms && mPackageName.equals(PackageId.GSF_NAME)) {
             // Installation of GSF is not needed for GmsCompat. However, other apps might use
             // package that holds the GSF package name without permission checks since GSF is a
             // preinstalled package on GMS Android.
@@ -5166,7 +5176,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
 
         final String initiatingPackageName = mInstallSource.mInitiatingPackageName;
-        if (initiatingPackageName != null && !isInstallerShell
+        if (sandboxGms && initiatingPackageName != null && !isInstallerShell
                 && !android.util.PackageUtils.getFirstPartyAppSourcePackageName(mContext)
                         .equals(initiatingPackageName)) {
             final int errorCode = PackageManager.INSTALL_FAILED_SESSION_INVALID;

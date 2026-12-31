@@ -42,7 +42,7 @@ public class GmsCompatPkgParsingHooks extends PackageParsingHooks {
         Bundle metadata = pkg.getMetaData();
         boolean isGmsCoreClient = metadata != null && metadata.containsKey("com.google.android.gms.version");
 
-        if (!isGmsCoreClient) {
+        if (!isGmsCoreClient || !GmsCompat.isSupported()) {
             return null;
         }
 

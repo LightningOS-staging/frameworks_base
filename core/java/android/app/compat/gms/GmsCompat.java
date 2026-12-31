@@ -60,6 +60,14 @@ public final class GmsCompat {
     }
 
     @Hide
+    public static final String SETTING_SANDBOX_GMS = "lightning_sandbox_gms";
+
+    @Hide
+    public static boolean isSupported() {
+        return SystemProperties.getBoolean("ro.build.lightning.sandbox_gms", false);
+    }
+
+    @Hide
     public static boolean isDevBuild() {
         return !Build.IS_USER;
     }
@@ -106,7 +114,7 @@ public final class GmsCompat {
      */
     @Hide
     public static void maybeEnable(Context appCtx) {
-        if (!Process.isApplicationUid(Process.myUid())) {
+        if (!isSupported() || !Process.isApplicationUid(Process.myUid())) {
             // note that isApplicationUid() returns false for processes of services that have
             // 'android:isolatedProcess="true"' directive in AndroidManifest, which is fine,
             // because they have no need for GmsCompat
@@ -147,7 +155,7 @@ public final class GmsCompat {
 
     @Hide
     public static boolean isEnabledFor(int packageId, boolean isPrivileged) {
-        if (isPrivileged) {
+        if (isPrivileged || !isSupported()) {
             // don't enable GmsCompat for privileged GMS
             return false;
         }
@@ -169,6 +177,10 @@ public final class GmsCompat {
 
     @Hide
     public static boolean canBeEnabledFor(String pkgName) {
+        if (!isSupported()) {
+            return false;
+        }
+
         if (isDevBuild()) {
             if (maybeGetTestPackageId(pkgName) != PackageId.UNKNOWN) {
                 return true;
