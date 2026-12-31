@@ -2876,6 +2876,9 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
     private void migrateToPolicyRejectAll() {
         final Set<Integer> uidsAllowedOnRestrictedNetworks =
                 ConnectivitySettingsManager.getUidsAllowedOnRestrictedNetworks(mContext);
+        if (uidsAllowedOnRestrictedNetworks.isEmpty()) {
+            return;
+        }
         final Set<Integer> uidsToDeny = new ArraySet<>();
 
         for (final UserInfo userInfo : UserManager.get(mContext).getUsers()) {
