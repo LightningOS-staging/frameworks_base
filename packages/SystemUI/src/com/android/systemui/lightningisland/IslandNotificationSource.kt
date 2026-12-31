@@ -9,24 +9,33 @@ import android.app.ActivityOptions
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Person
+import android.app.RemoteInput
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
+import android.service.notification.NotificationStats
 import android.service.notification.StatusBarNotification
 import android.text.format.DateUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer as WidgetChronometer
 import android.widget.FrameLayout
+import com.android.internal.statusbar.IStatusBarService
+import com.android.internal.statusbar.NotificationVisibility
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
+import com.android.systemui.statusbar.notification.collection.NotifCollection
 import com.android.systemui.statusbar.notification.collection.NotifPipeline
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
+import com.android.systemui.statusbar.notification.collection.notifcollection.DismissedByUserStats
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
+import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController
 import javax.inject.Inject
 
@@ -39,20 +48,24 @@ class IslandNotificationSource
 constructor(
     private val context: Context,
     private val pipeline: NotifPipeline,
+    private val collection: NotifCollection,
     private val userManager: NotificationLockscreenUserManager,
     private val activityStarter: ActivityStarter,
     private val audioManager: AudioManager,
+    private val statusBarService: IStatusBarService,
+    private val keyguardStateController: KeyguardStateController,
     private val state: LightningIslandState,
     private val protection: SensitiveNotificationProtectionController,
     @Main private val handler: Handler,
 ) {
-    private val notifications = linkedMapOf<String, StatusBarNotification>()
+    private val notifications = linkedMapOf<String, NotificationEntry>()
 
     var shownKeys: Set<String> = emptySet()
         private set
 
     private val claimed = mutableSetOf<String>()
     private var cardKey: String? = null
+    private var replying = false
 
     private val dismissCard = Runnable {
         cardKey = null
@@ -72,12 +85,25 @@ constructor(
     fun start() {
         state.holdCard = {
             handler.removeCallbacks(dismissCard)
-            handler.postDelayed(dismissCard, HELD_CARD_MILLIS)
+            if (!replying) handler.postDelayed(dismissCard, HELD_CARD_MILLIS)
+        }
+        state.holdReply = { held ->
+            replying = held
+            handler.removeCallbacks(dismissCard)
+            if (!held) handler.postDelayed(dismissCard, HELD_CARD_MILLIS)
         }
         protection.registerSensitiveStateListener {
             removeCard()
             refresh()
         }
+        keyguardStateController.addCallback(
+            object : KeyguardStateController.Callback {
+                override fun onKeyguardShowingChanged() {
+                    removeCard()
+                    refresh()
+                }
+            }
+        )
         pipeline.addCollectionListener(
             object : NotifCollectionListener {
                 override fun onEntryAdded(entry: NotificationEntry) = put(entry)
@@ -97,7 +123,8 @@ constructor(
         val sbn = entry.sbn
         val notification = sbn.notification
         if (
-            sbn.isOngoing ||
+            replying ||
+                sbn.isOngoing ||
                 notification.fullScreenIntent != null ||
                 notification.category == Notification.CATEGORY_CALL ||
                 notification.category == Notification.CATEGORY_ALARM ||
@@ -114,6 +141,16 @@ constructor(
         handler.postDelayed(dismissCard, CARD_MILLIS)
         return true
     }
+
+    fun showCall(entry: NotificationEntry): Boolean {
+        if (!userManager.isCurrentProfile(entry.sbn.userId) || hidden) return false
+        put(entry)
+        val call = state.activities[IslandType.CALL]
+        return call?.key == entry.key && call.urgent
+    }
+
+    fun ringingScreen(key: String): PendingIntent? =
+        notifications[key]?.sbn?.notification?.fullScreenIntent
 
     private fun removeCard() {
         handler.removeCallbacks(dismissCard)
@@ -136,8 +173,11 @@ constructor(
                     },
                 )
             }
+        val reply = if (redacted) null else reply(entry)
         return IslandActivity(
             type = IslandType.NOTIFICATION,
+            key = entry.key,
+            dismiss = dismisser(entry),
             open = open?.run,
             icon = notification.smallIcon?.loadDrawable(context),
             title = if (redacted) app else extras.getCharSequence(Notification.EXTRA_TITLE) ?: app,
@@ -145,8 +185,66 @@ constructor(
                 if (redacted) context.getString(R.string.lightning_island_hidden)
                 else extras.getCharSequence(Notification.EXTRA_TEXT) ?: "",
             actions =
-                listOfNotNull(open) + if (redacted) emptyList() else actions(notification).take(2),
+                listOfNotNull(reply, open) +
+                    if (redacted) emptyList()
+                    else actions(notification).take(if (reply == null) 2 else 1),
             short = { app },
+        )
+    }
+
+    private fun dismisser(entry: NotificationEntry): (() -> Unit)? {
+        if (!entry.sbn.isClearable || !LightningIslandPrefs.read(context.contentResolver).dismiss) {
+            return null
+        }
+        return {
+            removeCard()
+            collection.dismissNotification(
+                entry,
+                DismissedByUserStats(
+                    NotificationStats.DISMISSAL_PEEK,
+                    NotificationStats.DISMISS_SENTIMENT_NEUTRAL,
+                    NotificationVisibility.obtain(
+                        entry.key,
+                        entry.ranking.rank,
+                        pipeline.allNotifs.size,
+                        true,
+                    ),
+                ),
+            )
+        }
+    }
+
+    private fun reply(entry: NotificationEntry): IslandAction? {
+        if (
+            keyguardStateController.isShowing ||
+                !LightningIslandPrefs.read(context.contentResolver).reply
+        ) {
+            return null
+        }
+        val action =
+            entry.sbn.notification.actions.orEmpty().firstOrNull { action ->
+                action.actionIntent != null &&
+                    action.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+            } ?: return null
+        val inputs = action.remoteInputs.orEmpty()
+        val resultKey = inputs.first { it.allowFreeFormInput }.resultKey
+        return IslandAction(
+            label = context.getString(R.string.lightning_island_reply),
+            run = {},
+            reply =
+                IslandReply { text ->
+                    if (!keyguardStateController.isShowing) {
+                        val results = Bundle().apply { putCharSequence(resultKey, text) }
+                        val fill = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                        RemoteInput.addResultsToIntent(inputs, fill, results)
+                        RemoteInput.setResultsSource(fill, RemoteInput.SOURCE_FREE_FORM_INPUT)
+                        try {
+                            action.actionIntent.send(context, 0, fill)
+                            statusBarService.onNotificationDirectReplied(entry.key)
+                        } catch (ignored: PendingIntent.CanceledException) {}
+                        removeCard()
+                    }
+                },
         )
     }
 
@@ -154,30 +252,47 @@ constructor(
         val sbn = entry.sbn
         val notification = sbn.notification
         val category = notification.category
+        val ringing =
+            category == Notification.CATEGORY_ALARM && notification.fullScreenIntent != null
         val relevant =
             !notification.isGroupSummary &&
                 (sbn.isOngoing || category == Notification.CATEGORY_CALL) &&
                 (category == Notification.CATEGORY_CALL ||
                     category == Notification.CATEGORY_NAVIGATION ||
+                    ringing ||
                     chronometer(notification) != null)
         if (relevant) {
-            notifications[entry.key] = sbn
+            notifications[entry.key] = entry
         } else if (notifications.remove(entry.key) == null) {
             return
         }
         refresh()
     }
 
+    private fun redacted(entry: NotificationEntry) =
+        hidden ||
+            keyguardStateController.isShowing &&
+                userManager.getRedactionType(entry) !=
+                    NotificationLockscreenUserManager.REDACTION_TYPE_NONE
+
+    private fun secret(entry: NotificationEntry) =
+        keyguardStateController.isShowing &&
+            (!userManager.shouldShowLockscreenNotifications() ||
+                entry.sbn.notification.visibility == Notification.VISIBILITY_SECRET)
+
     private fun refresh() {
-        val current = notifications.values.filter { userManager.isCurrentProfile(it.userId) }
-        val call = current.lastOrNull { it.notification.category == Notification.CATEGORY_CALL }
+        val current = notifications.values.filter { userManager.isCurrentProfile(it.sbn.userId) }
+        val call = current.lastOrNull { it.sbn.notification.category == Notification.CATEGORY_CALL }
+        val visible = current.filterNot(::secret)
         val navigation =
-            current.lastOrNull { it.notification.category == Notification.CATEGORY_NAVIGATION }
-        val timer = current.lastOrNull { it !== call && it !== navigation }
+            visible.lastOrNull {
+                it.sbn.notification.category == Notification.CATEGORY_NAVIGATION
+            }
+        val timer = visible.lastOrNull { it !== call && it !== navigation }
         shownKeys = setOfNotNull(call?.key, navigation?.key, timer?.key)
-        state.set(IslandType.CALL, call?.let(::call))
-        state.set(IslandType.NAVIGATION, navigation?.let(::navigation))
-        state.set(IslandType.TIMER, timer?.let(::timer))
+        state.set(IslandType.CALL, call?.let { call(it.sbn, redacted(it)) })
+        state.set(IslandType.NAVIGATION, navigation?.let { navigation(it.sbn, redacted(it)) })
+        state.set(IslandType.TIMER, timer?.let { timer(it.sbn, redacted(it)) })
     }
 
     private fun chronometer(notification: Notification): Chronometer? {
@@ -232,7 +347,7 @@ constructor(
             else -> null
         }
 
-    private fun call(sbn: StatusBarNotification): IslandActivity {
+    private fun call(sbn: StatusBarNotification, hidden: Boolean): IslandActivity {
         val notification = sbn.notification
         val extras = notification.extras
         val chronometer = chronometer(notification)
@@ -247,10 +362,26 @@ constructor(
             intent(Notification.EXTRA_HANG_UP_INTENT)
                 ?: intent(Notification.EXTRA_DECLINE_INTENT)
         val muted = audioManager.isMicrophoneMute
+        val ringing = answer != null || notification.fullScreenIntent != null
+        val mute =
+            IslandAction(
+                label =
+                    context.getString(
+                        if (muted) R.string.lightning_island_unmute
+                        else R.string.lightning_island_mute
+                    ),
+                icon = context.getDrawable(R.drawable.ic_mic_off),
+                accent = muted,
+                run = {
+                    audioManager.isMicrophoneMute = !muted
+                    refresh()
+                },
+            )
 
         val actions = mutableListOf<IslandAction>()
         if (end == null) {
             actions += actions(notification)
+            if (!ringing) actions += mute
         } else {
             if (answer != null) {
                 actions +=
@@ -261,20 +392,7 @@ constructor(
                         run = { send(answer) },
                     )
             } else {
-                actions +=
-                    IslandAction(
-                        label =
-                            context.getString(
-                                if (muted) R.string.lightning_island_unmute
-                                else R.string.lightning_island_mute
-                            ),
-                        icon = context.getDrawable(R.drawable.ic_mic_off),
-                        accent = muted,
-                        run = {
-                            audioManager.isMicrophoneMute = !muted
-                            refresh()
-                        },
-                    )
+                actions += mute
             }
             notification.contentIntent?.let { open ->
                 actions +=
@@ -283,6 +401,11 @@ constructor(
                         run = { send(open) },
                     )
             }
+            actions +=
+                actions(
+                    notification,
+                    setOfNotNull(answer, end, intent(Notification.EXTRA_DECLINE_INTENT)),
+                )
             actions +=
                 IslandAction(
                     label = context.getString(R.string.lightning_island_end_call),
@@ -294,6 +417,7 @@ constructor(
 
         return IslandActivity(
             type = IslandType.CALL,
+            key = sbn.key,
             packageName = sbn.packageName,
             open = opener(notification),
             icon = context.getDrawable(R.drawable.ic_call),
@@ -301,11 +425,13 @@ constructor(
             subtitle = text,
             actions = actions,
             live = true,
+            urgent =
+                ringing && actions.isNotEmpty(),
             short = { chronometer?.text(it) ?: title.toString() },
         )
     }
 
-    private fun navigation(sbn: StatusBarNotification): IslandActivity {
+    private fun navigation(sbn: StatusBarNotification, hidden: Boolean): IslandActivity {
         val notification = sbn.notification
         val extras = notification.extras
         val title =
@@ -321,13 +447,13 @@ constructor(
             icon = notification.smallIcon?.loadDrawable(context),
             title = title,
             subtitle = if (hidden) "" else extras.getCharSequence(Notification.EXTRA_TEXT) ?: "",
-            actions = actions(notification),
+            actions = if (hidden) emptyList() else actions(notification),
             short = { short },
             progress = if (max > 0) { _ -> progress.toFloat() / max } else null,
         )
     }
 
-    private fun timer(sbn: StatusBarNotification): IslandActivity {
+    private fun timer(sbn: StatusBarNotification, hidden: Boolean): IslandActivity {
         val notification = sbn.notification
         val extras = notification.extras
         val chronometer = chronometer(notification)
@@ -343,19 +469,24 @@ constructor(
             icon = notification.smallIcon?.loadDrawable(context),
             title = title,
             subtitle = if (hidden) "" else extras.getCharSequence(Notification.EXTRA_TEXT) ?: title,
-            actions = actions(notification),
-            short = { chronometer?.text(it) ?: "" },
-            headline = { chronometer?.text(it) ?: "" },
+            actions = if (hidden) emptyList() else actions(notification),
+            short = { chronometer?.text(it) ?: title.toString() },
+            headline = { chronometer?.text(it) ?: title.toString() },
         )
     }
 
     private fun opener(notification: Notification): (() -> Unit)? =
         notification.contentIntent?.let { intent -> { send(intent) } }
 
-    private fun actions(notification: Notification): List<IslandAction> =
+    private fun actions(
+        notification: Notification,
+        skip: Set<PendingIntent> = emptySet(),
+    ): List<IslandAction> =
         notification.actions
             .orEmpty()
-            .filter { it.actionIntent != null && it.remoteInputs == null }
+            .filter {
+                it.actionIntent != null && it.actionIntent !in skip && it.remoteInputs == null
+            }
             .take(3)
             .map { action ->
                 IslandAction(
