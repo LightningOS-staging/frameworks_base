@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2010 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -967,6 +968,9 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces,
 
     private ViewGroup getScrimOverlayContainer() {
         ViewGroup root = (ViewGroup) getNotificationShadeWindowView();
+        if (SceneContainerFlag.isEnabled() && root.getParent() instanceof ViewGroup) {
+            root = (ViewGroup) root.getParent();
+        }
 
         FrameLayout container = root.findViewById(R.id.custom_overlay_container);
         if (container != null) {
@@ -978,6 +982,10 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces,
         container.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+
+        if (SceneContainerFlag.isEnabled()) {
+            container.setTranslationZ(1f);
+        }
 
         View scrimInFront = root.findViewById(R.id.scrim_in_front);
         int scrimIndex = scrimInFront != null ? root.indexOfChild(scrimInFront) : -1;
@@ -999,7 +1007,11 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces,
         detachFromParent(mNowPlayingViewController.getNowPlayingView());
         detachFromParent(mChargingAnimationViewController.getChargingView());
 
-        overlay.addView(mMediaViewController.getMediaArtScrim(),
+        ViewGroup mediaArtParent = overlay;
+        if (SceneContainerFlag.isEnabled() && overlay.getParent() instanceof ViewGroup) {
+            mediaArtParent = (ViewGroup) overlay.getParent();
+        }
+        mediaArtParent.addView(mMediaViewController.getMediaArtScrim(), 0,
                 new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));

@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.qs.ui.viewmodel
 
@@ -76,7 +80,7 @@ class QuickSettingsShadeOverlayContentViewModel
 constructor(
     @param:Main private val mainDispatcher: CoroutineDispatcher,
     val desktopInteractor: DesktopInteractor,
-    audioStreamSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
+    private val audioStreamSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
     val audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
     val buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     val expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
@@ -207,6 +211,14 @@ constructor(
             null
         }
 
+    fun createStreamSlider(stream: Int, scope: CoroutineScope): AudioStreamSliderViewModel =
+        audioStreamSliderViewModelFactory.create(
+            AudioStreamSliderViewModel.FactoryAudioStreamWrapper(
+                SliderType.Stream(AudioStream(stream)).stream
+            ),
+            scope,
+        )
+
     /**
      * Monitors changes to the shade touchable state that would make this overlay stale, and
      * collapses it as necessary.
@@ -266,6 +278,10 @@ constructor(
             )
         }
         shadeInteractor.setShadeOverlayBounds(boundsRect)
+    }
+
+    fun showNotifications() {
+        shadeInteractor.expandNotificationsShade(loggingReason = "quick settings panel swipe")
     }
 
     fun onScrimClicked() {

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +25,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.TransitionKeys.ToSplitShade
+import com.android.systemui.scene.ui.viewmodel.QuickPulldownSource
 import com.android.systemui.scene.ui.viewmodel.SceneContainerArea
 
 private val singleShadeUserActionResult = UserActionResult(Scenes.Shade)
@@ -50,6 +52,13 @@ fun singleShadeActions(
                         }
                 )
                 add(swipeDownFromTopEdge(pointerCount = 2) to quickSettingsSceneUserActionResult)
+                add(
+                    Swipe.Down(fromSource = QuickPulldownSource) to quickSettingsSceneUserActionResult
+                )
+                add(
+                    Swipe.Down(fromSource = QuickPulldownSource, pointerCount = 2) to
+                        quickSettingsSceneUserActionResult
+                )
             }
         }
         .toTypedArray()

@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.notifications.ui.viewmodel
 
@@ -229,6 +233,10 @@ constructor(
                 hideOverlays = HideSome(Overlays.NotificationsShade),
             )
         }
+    }
+
+    fun showQuickSettings() {
+        shadeInteractor.expandQuickSettingsShade(loggingReason = "notification panel swipe")
     }
 
     fun onScrimClicked() {
