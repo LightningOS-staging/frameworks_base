@@ -5,6 +5,7 @@
 
 package com.android.wm.shell.lightningworkspace;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.LauncherActivityInfo;
 import android.content.res.ColorStateList;
@@ -31,6 +32,7 @@ import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -41,6 +43,7 @@ import com.android.internal.lightning.LightningMaterial;
 import com.android.wm.shell.R;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -50,14 +53,12 @@ final class WorkspaceViews {
         final int taskId;
         final CharSequence label;
         final Drawable icon;
-        final Bitmap thumbnail;
         final boolean pinned;
 
-        Entry(int taskId, CharSequence label, Drawable icon, Bitmap thumbnail, boolean pinned) {
+        Entry(int taskId, CharSequence label, Drawable icon, boolean pinned) {
             this.taskId = taskId;
             this.label = label;
             this.icon = icon;
-            this.thumbnail = thumbnail;
             this.pinned = pinned;
         }
     }
@@ -103,6 +104,11 @@ final class WorkspaceViews {
     private FrameLayout mHint;
     private FrameLayout mGuide;
     private boolean mCanFloat;
+    private String mBarKey;
+    private String mHeaderKey;
+    private String mStripKey;
+    private Apps mAdapter;
+    private LinearLayout mRecents;
 
     WorkspaceViews(Context context, Callback callback) {
         mContext = context;
@@ -114,14 +120,33 @@ final class WorkspaceViews {
             Rect strip, boolean row, Rect bar) {
         hideHandle();
         mCanFloat = canFloat;
-        mBar = show(mBar, bar(entries.size()), bar,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, "LightningWorkspaceBar");
-        mHeader = show(mHeader, header(entries.get(0)),
-                new Rect(main.left, main.top, main.right,
-                        main.top + dp(WorkspaceLayout.HEADER_DP)),
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, "LightningWorkspaceHeader");
-        mStrip = show(mStrip, strip(entries, canAdd, row), strip,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, "LightningWorkspaceApps");
+        final Entry top = entries.get(0);
+        final StringBuilder cards = new StringBuilder().append(canAdd).append(row)
+                .append(canFloat).append(surface());
+        for (int i = 1; i < entries.size(); i++) {
+            cards.append(',').append(entries.get(i).taskId).append(entries.get(i).pinned);
+        }
+        final String barKey = bar.toShortString();
+        final String headerKey = main.toShortString() + top.taskId + top.pinned + top.label
+                + surface();
+        final String stripKey = strip.toShortString() + cards;
+        if (mBar == null || !barKey.equals(mBarKey)) {
+            mBarKey = barKey;
+            mBar = show(mBar, bar(), bar,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, "LightningWorkspaceBar");
+        }
+        if (mHeader == null || !headerKey.equals(mHeaderKey)) {
+            mHeaderKey = headerKey;
+            mHeader = show(mHeader, header(top),
+                    new Rect(main.left, main.top, main.right,
+                            main.top + dp(WorkspaceLayout.HEADER_DP)),
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, "LightningWorkspaceHeader");
+        }
+        if (mStrip == null || !stripKey.equals(mStripKey)) {
+            mStripKey = stripKey;
+            mStrip = show(mStrip, strip(entries, canAdd, row), strip,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, "LightningWorkspaceApps");
+        }
     }
 
     void showHandle(List<Entry> entries, boolean right, int screenWidth, int screenHeight) {
@@ -135,7 +160,6 @@ final class WorkspaceViews {
         background.setCornerRadii(right ? new float[] {r, r, 0, 0, 0, 0, r, r}
                 : new float[] {0, 0, r, r, r, r, 0, 0});
         column.setBackground(background);
-        material(column);
         final int count = Math.min(4, entries.size());
         for (int i = 0; i < count; i++) {
             final ImageView icon = icon(entries.get(i).icon);
@@ -161,8 +185,8 @@ final class WorkspaceViews {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, "LightningWorkspaceHandle");
     }
 
-    void showPicker(List<LauncherActivityInfo> apps, List<String> open, List<Recent> recents,
-            boolean canReopen, int count, int max, int screenWidth, int screenHeight) {
+    void showPicker(List<String> open, boolean canReopen, int count, int max, int screenWidth,
+            int screenHeight) {
         final FrameLayout scrim = new FrameLayout(mContext);
         scrim.setBackgroundColor(0x66000000);
         scrim.setOnClickListener(v -> mCallback.onDismissPicker());
@@ -172,7 +196,7 @@ final class WorkspaceViews {
         sheet.setPadding(dp(18), dp(20), dp(18), dp(24));
         final GradientDrawable background = new GradientDrawable();
         background.setColor(surface());
-        final float r = dp(40);
+        final float r = dp(28);
         background.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
         sheet.setBackground(background);
         material(sheet);
@@ -205,21 +229,11 @@ final class WorkspaceViews {
         sheet.addView(search, searchParams);
         final LinearLayout recent = new LinearLayout(mContext);
         recent.setOrientation(LinearLayout.VERTICAL);
-        if (!recents.isEmpty()) {
-            recent.addView(section(R.string.lightning_workspace_recent));
-            final LinearLayout row = new LinearLayout(mContext);
-            for (int i = 0; i < 4; i++) {
-                final LinearLayout.LayoutParams params =
-                        new LinearLayout.LayoutParams(0, dp(128), 1);
-                params.leftMargin = i == 0 ? 0 : dp(10);
-                row.addView(i < recents.size() ? recentItem(recents.get(i))
-                        : new View(mContext), params);
-            }
-            recent.addView(row);
-        }
+        mRecents = recent;
         sheet.addView(recent);
         sheet.addView(section(R.string.lightning_workspace_all_apps));
-        final Apps adapter = new Apps(apps, open);
+        final Apps adapter = new Apps(open);
+        mAdapter = adapter;
         final GridView grid = new GridView(mContext);
         grid.setNumColumns(4);
         grid.setVerticalSpacing(dp(18));
@@ -255,6 +269,26 @@ final class WorkspaceViews {
             mPicker.findOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, mCallback::onDismissPicker);
         }
+    }
+
+    void fillPicker(List<LauncherActivityInfo> apps, List<Recent> recents) {
+        if (mPicker == null) {
+            return;
+        }
+        mRecents.removeAllViews();
+        if (!recents.isEmpty()) {
+            mRecents.addView(section(R.string.lightning_workspace_recent));
+            final LinearLayout row = new LinearLayout(mContext);
+            for (int i = 0; i < 4; i++) {
+                final LinearLayout.LayoutParams params =
+                        new LinearLayout.LayoutParams(0, dp(128), 1);
+                params.leftMargin = i == 0 ? 0 : dp(10);
+                row.addView(i < recents.size() ? recentItem(recents.get(i))
+                        : new View(mContext), params);
+            }
+            mRecents.addView(row);
+        }
+        mAdapter.setApps(apps);
     }
 
     private TextView section(int label) {
@@ -294,6 +328,8 @@ final class WorkspaceViews {
 
     void hidePicker() {
         mPicker = remove(mPicker);
+        mAdapter = null;
+        mRecents = null;
     }
 
     void hideWorkspace() {
@@ -324,7 +360,6 @@ final class WorkspaceViews {
         final float r = dp(WorkspaceLayout.RADIUS_DP);
         background.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
         bar.setBackground(background);
-        material(bar);
         bar.addView(icon(entry.icon), new LinearLayout.LayoutParams(dp(28), dp(28)));
         final TextView name = text(entry.label, 13, onSurface());
         name.setTypeface(Typeface.DEFAULT_BOLD);
@@ -345,37 +380,24 @@ final class WorkspaceViews {
         return bar;
     }
 
-    private View bar(int count) {
+    private View bar() {
         final LinearLayout bar = new LinearLayout(mContext);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        final TextView title = text(mContext.getString(R.string.lightning_workspace_bar, count),
-                13, onSurface());
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setPadding(dp(14), 0, dp(14), 0);
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        title.setBackground(ripple(surface(), dp(18)));
-        material(title);
-        final FrameLayout chip = new FrameLayout(mContext);
-        chip.addView(title, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(36), Gravity.CENTER_VERTICAL | Gravity.START));
-        bar.addView(chip, new LinearLayout.LayoutParams(0, dp(44), 1));
         bar.addView(barButton(R.drawable.lightning_workspace_layout,
                 R.string.lightning_workspace_layout, v -> mCallback.onLayout()));
+        bar.addView(new View(mContext), new LinearLayout.LayoutParams(0, dp(1), 1));
         bar.addView(barButton(R.drawable.lightning_workspace_minimise,
                 R.string.lightning_workspace_minimise, v -> mCallback.onMinimise()));
-        final View exit = barButton(R.drawable.lightning_workspace_close,
-                R.string.lightning_workspace_exit, v -> mCallback.onExit());
-        ((ImageView) exit).setImageTintList(ColorStateList.valueOf(onPrimary()));
-        exit.setBackground(ripple(primary(), dp(20)));
-        bar.addView(exit);
+        bar.addView(barButton(R.drawable.lightning_workspace_close,
+                R.string.lightning_workspace_exit, v -> mCallback.onExit()));
         return bar;
     }
 
     private ImageView barButton(int image, int description, View.OnClickListener listener) {
         final ImageView view = button(image, description, listener);
-        view.setBackground(ripple(surface(), dp(20)));
-        material(view);
-        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(40), dp(40));
+        view.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        view.setBackground(ripple(0x33ffffff, dp(22)));
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
         params.leftMargin = dp(8);
         view.setLayoutParams(params);
         return view;
@@ -384,10 +406,8 @@ final class WorkspaceViews {
     private View strip(List<Entry> entries, boolean canAdd, boolean row) {
         final LinearLayout cards = new LinearLayout(mContext);
         cards.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        final int cardWidth = row
-                ? (mWindowManager.getMaximumWindowMetrics().getBounds().width()
-                        - 2 * dp(WorkspaceLayout.MARGIN_DP) - 3 * dp(7)) / 4
-                : dp(WorkspaceLayout.CARD_WIDTH_DP);
+        final int cardWidth = dp(row ? WorkspaceLayout.ROW_CARD_WIDTH_DP
+                : WorkspaceLayout.CARD_WIDTH_DP);
         final int cardHeight = dp(row ? WorkspaceLayout.ROW_HEIGHT_DP
                 : WorkspaceLayout.CARD_HEIGHT_DP);
         for (int i = 1; i < entries.size(); i++) {
@@ -399,50 +419,42 @@ final class WorkspaceViews {
                 return true;
             });
             card.setOnTouchListener(new CardTouch(entry, i, entries.size() - 1, row,
-                    (row ? cardWidth + dp(7) : cardHeight + dp(12))));
+                    (row ? cardWidth + dp(12) : cardHeight + dp(13))));
             cards.addView(card, spaced(cardWidth, cardHeight, i - 1, row));
         }
         if (canAdd) {
             final ImageView add = button(R.drawable.lightning_workspace_add,
                     R.string.lightning_workspace_add_title, v -> mCallback.onAdd());
             add.setImageTintList(ColorStateList.valueOf(Color.WHITE));
-            add.setBackground(ripple(0x55000000, dp(20)));
+            add.setBackground(ripple(0x24ffffff, dp(12)));
             cards.addView(add, spaced(row ? cardWidth : dp(WorkspaceLayout.CARD_WIDTH_DP),
                     row ? cardHeight : dp(WorkspaceLayout.CARD_WIDTH_DP), entries.size() - 1,
                     row));
         }
-        if (row) {
-            return cards;
-        }
-        final ScrollView scroll = new ScrollView(mContext);
+        final FrameLayout scroll = row ? new HorizontalScrollView(mContext)
+                : new ScrollView(mContext);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(cards);
         return scroll;
     }
 
     private View card(Entry entry) {
         final FrameLayout card = new FrameLayout(mContext);
-        card.setBackground(ripple(surface(), dp(18)));
-        material(card);
+        card.setBackground(ripple(0x2effffff, dp(12)));
         card.setClipToOutline(true);
-        if (entry.thumbnail != null) {
-            final ImageView preview = new ImageView(mContext);
-            preview.setImageBitmap(entry.thumbnail);
-            preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            card.addView(preview);
-            card.addView(icon(entry.icon), new FrameLayout.LayoutParams(dp(22), dp(22),
-                    Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
-        } else {
-            final LinearLayout column = new LinearLayout(mContext);
-            column.setOrientation(LinearLayout.VERTICAL);
-            column.setGravity(Gravity.CENTER);
-            column.addView(icon(entry.icon), new LinearLayout.LayoutParams(dp(34), dp(34)));
-            final TextView name = text(entry.label, 10, onSurface());
-            name.setGravity(Gravity.CENTER);
-            name.setPadding(dp(4), dp(6), dp(4), 0);
-            column.addView(name);
-            card.addView(column);
-        }
+        final LinearLayout column = new LinearLayout(mContext);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(Gravity.CENTER);
+        final int size = dp(34);
+        column.addView(icon(entry.icon), new LinearLayout.LayoutParams(size, size));
+        final TextView name = text(entry.label, 11, Color.WHITE);
+        name.setGravity(Gravity.CENTER);
+        name.setPadding(dp(4), dp(5), dp(4), 0);
+        column.addView(name);
+        card.addView(column);
+        card.setAlpha(0f);
+        card.animate().alpha(1f).setDuration(250);
         if (entry.pinned) {
             final ImageView badge = new ImageView(mContext);
             badge.setImageResource(R.drawable.lightning_workspace_pin);
@@ -618,7 +630,8 @@ final class WorkspaceViews {
 
     private ImageView icon(Drawable drawable) {
         final ImageView view = new ImageView(mContext);
-        view.setImageDrawable(drawable);
+        final Drawable.ConstantState state = drawable.getConstantState();
+        view.setImageDrawable(state == null ? drawable : state.newDrawable());
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return view;
     }
@@ -825,17 +838,24 @@ final class WorkspaceViews {
     }
 
     private final class Apps extends BaseAdapter {
-        private final List<LauncherActivityInfo> mAll;
-        private final ArrayList<LauncherActivityInfo> mApps;
+        private final ArrayList<LauncherActivityInfo> mAll = new ArrayList<>();
+        private final ArrayList<LauncherActivityInfo> mApps = new ArrayList<>();
         private final ArrayList<String> mOpen;
+        private final HashMap<ComponentName, Drawable> mIcons = new HashMap<>();
+        private String mQuery = "";
 
-        Apps(List<LauncherActivityInfo> apps, List<String> open) {
-            mAll = apps;
-            mApps = new ArrayList<>(apps);
+        Apps(List<String> open) {
             mOpen = new ArrayList<>(open);
         }
 
+        void setApps(List<LauncherActivityInfo> apps) {
+            mAll.clear();
+            mAll.addAll(apps);
+            filter(mQuery);
+        }
+
         void filter(String query) {
+            mQuery = query;
             final String needle = query.trim().toLowerCase(Locale.getDefault());
             mApps.clear();
             for (LauncherActivityInfo app : mAll) {
@@ -864,15 +884,23 @@ final class WorkspaceViews {
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             final LauncherActivityInfo app = mApps.get(position);
-            final LinearLayout item = new LinearLayout(mContext);
-            item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER_HORIZONTAL);
-            item.addView(icon(app.getBadgedIcon(0)),
-                    new LinearLayout.LayoutParams(dp(56), dp(56)));
-            final TextView name = text(app.getLabel(), 12, onSurface());
-            name.setGravity(Gravity.CENTER);
-            name.setPadding(0, dp(6), 0, 0);
-            item.addView(name);
+            final LinearLayout item;
+            if (convertView == null) {
+                item = new LinearLayout(mContext);
+                item.setOrientation(LinearLayout.VERTICAL);
+                item.setGravity(Gravity.CENTER_HORIZONTAL);
+                item.addView(new ImageView(mContext),
+                        new LinearLayout.LayoutParams(dp(56), dp(56)));
+                final TextView name = text("", 12, onSurface());
+                name.setGravity(Gravity.CENTER);
+                name.setPadding(0, dp(6), 0, 0);
+                item.addView(name);
+            } else {
+                item = (LinearLayout) convertView;
+            }
+            ((ImageView) item.getChildAt(0)).setImageDrawable(mIcons.computeIfAbsent(
+                    app.getComponentName(), key -> app.getBadgedIcon(0)));
+            ((TextView) item.getChildAt(1)).setText(app.getLabel());
             item.setAlpha(mOpen.contains(app.getComponentName().getPackageName()) ? .35f : 1f);
             return item;
         }

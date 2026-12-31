@@ -11,21 +11,20 @@ final class WorkspaceLayout {
 
     static final int HEADER_DP = 44;
     static final int BAR_DP = 44;
-    static final int RADIUS_DP = 28;
+    static final int RADIUS_DP = 12;
     static final int MARGIN_DP = 12;
     static final int CARD_WIDTH_DP = 56;
-    static final int CARD_HEIGHT_DP = 98;
-    static final int ROW_HEIGHT_DP = 118;
+    static final int CARD_HEIGHT_DP = 74;
+    static final int ROW_HEIGHT_DP = 144;
+    static final int ROW_CARD_WIDTH_DP = 152;
 
     private WorkspaceLayout() {}
 
     static Rect main(int width, int height, float density, boolean row, boolean rightColumn) {
         if (row) {
-            final int top = Math.round(100 * density);
-            final int rowSpace = Math.round((ROW_HEIGHT_DP + 16 + 40) * density);
-            final int bottom = Math.min(top + Math.round(470 * density), height - rowSpace);
             final int margin = Math.round(MARGIN_DP * density);
-            return new Rect(margin, top, width - margin, bottom);
+            return new Rect(margin, Math.round(240 * density), width - margin,
+                    height - Math.round(40 * density));
         }
         final int side = Math.round((2 * MARGIN_DP + CARD_WIDTH_DP) * density);
         final int margin = Math.round(MARGIN_DP * density);
@@ -36,15 +35,17 @@ final class WorkspaceLayout {
         return new Rect(left, top, left + width - side - margin, bottom);
     }
 
-    static Rect bar(Rect main, float density) {
-        final int top = Math.max(0, main.top - Math.round((BAR_DP + 8) * density));
-        return new Rect(main.left, top, main.right, top + Math.round(BAR_DP * density));
+    static Rect bar(Rect main, int width, float density, boolean row) {
+        final int margin = Math.round(MARGIN_DP * density);
+        final int top = row ? Math.round(36 * density)
+                : Math.max(0, main.top - Math.round((BAR_DP + 20) * density));
+        return new Rect(margin, top, width - margin, top + Math.round(BAR_DP * density));
     }
 
     static Rect strip(Rect main, int width, float density, boolean row, boolean rightColumn) {
         final int margin = Math.round(MARGIN_DP * density);
         if (row) {
-            final int top = main.bottom + Math.round(16 * density);
+            final int top = Math.round(86 * density);
             return new Rect(margin, top, width - margin,
                     top + Math.round(ROW_HEIGHT_DP * density));
         }

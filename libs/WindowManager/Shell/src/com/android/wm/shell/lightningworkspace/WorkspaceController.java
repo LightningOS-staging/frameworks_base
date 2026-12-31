@@ -50,6 +50,8 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.Interpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
+import android.util.ArrayMap;
+import android.util.Pair;
 import android.widget.Toast;
 import android.window.TaskAppearedInfo;
 import android.window.TaskCreationParams;
@@ -69,7 +71,9 @@ import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayLayout;
+import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.dagger.WMSingleton;
+import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.sysui.KeyguardChangeListener;
 import com.android.wm.shell.sysui.ShellController;
@@ -106,7 +110,10 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     private final ShellController mShellController;
     private final Handler mHandler;
     private final RootTaskDisplayAreaOrganizer mDisplayAreaOrganizer;
+    private final ShellExecutor mBackgroundExecutor;
+    private final ArrayMap<String, Pair<CharSequence, Drawable>> mAppCache = new ArrayMap<>();
     private SurfaceControl mBackdrop;
+    private int mPickerRequest;
 
     private final ArrayList<RunningTaskInfo> mMembers = new ArrayList<>();
     private final SparseArray<SurfaceControl> mLeashes = new SparseArray<>();
@@ -131,7 +138,8 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
             ShellTaskOrganizer taskOrganizer, Transitions transitions,
             DisplayController displayController, ShellController shellController,
             @ShellMainThread Handler handler,
-            RootTaskDisplayAreaOrganizer displayAreaOrganizer) {
+            RootTaskDisplayAreaOrganizer displayAreaOrganizer,
+            @ShellBackgroundThread ShellExecutor backgroundExecutor) {
         mContext = context;
         mTaskOrganizer = taskOrganizer;
         mTransitions = transitions;
@@ -139,6 +147,7 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         mShellController = shellController;
         mHandler = handler;
         mDisplayAreaOrganizer = displayAreaOrganizer;
+        mBackgroundExecutor = backgroundExecutor;
         if (Transitions.ENABLE_SHELL_TRANSITIONS) {
             shellInit.addInitCallback(this::onInit, this);
         }
@@ -321,7 +330,6 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         if (mState == STATE_MINIMISED) {
             onRestore();
         }
-        capture();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         evict(wct, mSettings.maxApps() - 1);
         reparentIn(wct, task);
@@ -404,6 +412,7 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         mRowOverride = null;
         mLastRow = false;
         mViews.hideAll();
+        mAppCache.clear();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         for (int i = mMembers.size() - 1; i >= 0; i--) {
             wct.reparent(mMembers.get(i).token, null, keepMain && i == 0);
@@ -424,7 +433,6 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
             close(false);
             return;
         }
-        capture();
         mState = STATE_MINIMISED;
         mViews.hidePopups();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
@@ -456,7 +464,6 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         if (index <= 0) {
             return;
         }
-        capture();
         final RunningTaskInfo task = mMembers.get(index);
         mMembers.set(index, mMembers.get(0));
         mMembers.set(0, task);
@@ -560,22 +567,11 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         }
     }
 
-    private void capture() {
-        if (mState != STATE_OPEN || mMembers.isEmpty()) {
-            return;
-        }
-        try {
-            TaskSnapshotManager.getInstance().takeTaskSnapshot(mMembers.get(0).taskId, true);
-        } catch (RemoteException | RuntimeException e) {
-            Slog.w(TAG, "Failed to take snapshot", e);
-        }
-    }
-
     @Nullable
     private static Bitmap thumbnail(int taskId) {
         try {
             final TaskSnapshot snapshot = TaskSnapshotManager.getInstance()
-                    .getTaskSnapshot(taskId, TaskSnapshotManager.RESOLUTION_ANY);
+                    .getTaskSnapshot(taskId, TaskSnapshotManager.RESOLUTION_LOW);
             return snapshot == null ? null : snapshot.wrapToBitmap();
         } catch (RemoteException | RuntimeException e) {
             Slog.w(TAG, "Failed to read snapshot", e);
@@ -586,29 +582,38 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     @Override
     public void onAdd() {
         mReplaceId = INVALID_TASK_ID;
-        final LauncherApps launcherApps = mContext.getSystemService(LauncherApps.class);
-        final List<LauncherActivityInfo> apps =
-                launcherApps.getActivityList(null, UserHandle.of(userId()));
-        apps.removeIf(app -> mSettings.blocked(app.getComponentName().getPackageName()));
-        apps.sort((a, b) -> a.getLabel().toString().compareToIgnoreCase(b.getLabel().toString()));
         final ArrayList<String> open = new ArrayList<>();
         for (RunningTaskInfo task : mMembers) {
             if (task.baseActivity != null) {
                 open.add(task.baseActivity.getPackageName());
             }
         }
+        final int user = userId();
+        final int request = ++mPickerRequest;
         final DisplayLayout display = mDisplayController.getDisplayLayout(DEFAULT_DISPLAY);
-        mViews.showPicker(apps, open, recents(apps, open),
-                mMembers.isEmpty() && mSettings.last().size() > 1, mMembers.size(),
-                mSettings.maxApps(), display.width(), display.height());
+        mViews.showPicker(open, mMembers.isEmpty() && mSettings.last().size() > 1,
+                mMembers.size(), mSettings.maxApps(), display.width(), display.height());
+        mBackgroundExecutor.execute(() -> {
+            final List<LauncherActivityInfo> apps = mContext.getSystemService(LauncherApps.class)
+                    .getActivityList(null, UserHandle.of(user));
+            apps.removeIf(app -> mSettings.blocked(app.getComponentName().getPackageName()));
+            apps.sort((a, b) ->
+                    a.getLabel().toString().compareToIgnoreCase(b.getLabel().toString()));
+            final List<WorkspaceViews.Recent> recents = recents(apps, open, user);
+            mHandler.post(() -> {
+                if (request == mPickerRequest) {
+                    mViews.fillPicker(apps, recents);
+                }
+            });
+        });
     }
 
     private List<WorkspaceViews.Recent> recents(List<LauncherActivityInfo> apps,
-            List<String> open) {
+            List<String> open, int user) {
         final ArrayList<WorkspaceViews.Recent> recents = new ArrayList<>();
         final ArrayList<String> seen = new ArrayList<>(open);
         for (ActivityManager.RecentTaskInfo task : ActivityTaskManager.getInstance()
-                .getRecentTasks(20, ActivityManager.RECENT_IGNORE_UNAVAILABLE, userId())) {
+                .getRecentTasks(20, ActivityManager.RECENT_IGNORE_UNAVAILABLE, user)) {
             final ComponentName component = task.baseIntent.getComponent();
             if (component == null || seen.contains(component.getPackageName())) {
                 continue;
@@ -668,7 +673,6 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
                 return;
             }
         }
-        capture();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         if (replaced >= 0) {
             reparentOut(wct, mMembers.remove(replaced).token);
@@ -762,11 +766,9 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         }
         final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
         if (visible) {
-            final float density = mContext.getResources().getDisplayMetrics().density;
             t.setRelativeLayer(mBackdrop, root, -1)
-                    .setColor(mBackdrop, new float[] {0f, 0f, 0f})
-                    .setAlpha(mBackdrop, .35f)
-                    .setBackgroundBlurRadius(mBackdrop, Math.round(28 * density))
+                    .setColor(mBackdrop, new float[] {10 / 255f, 12 / 255f, 24 / 255f})
+                    .setAlpha(mBackdrop, .55f)
                     .show(mBackdrop);
         } else {
             t.hide(mBackdrop);
@@ -790,23 +792,10 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         }
         remember();
         final ArrayList<WorkspaceViews.Entry> entries = new ArrayList<>();
-        final PackageManager pm = mContext.getPackageManager();
         for (int i = 0; i < mMembers.size(); i++) {
             final RunningTaskInfo task = mMembers.get(i);
-            CharSequence label = "";
-            Drawable icon = pm.getDefaultActivityIcon();
-            if (task.baseActivity != null) {
-                try {
-                    final ApplicationInfo app = pm.getApplicationInfoAsUser(
-                            task.baseActivity.getPackageName(), 0, task.userId);
-                    label = app.loadLabel(pm);
-                    icon = pm.getUserBadgedIcon(app.loadIcon(pm), UserHandle.of(task.userId));
-                } catch (PackageManager.NameNotFoundException e) {
-                    Slog.w(TAG, "Missing package " + task.baseActivity, e);
-                }
-            }
-            entries.add(new WorkspaceViews.Entry(task.taskId, label, icon,
-                    i > 0 && mState == STATE_OPEN ? thumbnail(task.taskId) : null,
+            final Pair<CharSequence, Drawable> app = appInfo(task);
+            entries.add(new WorkspaceViews.Entry(task.taskId, app.first, app.second,
                     mPinned != null && isPackage(task, mPinned.getPackageName())));
         }
         final DisplayLayout display = mDisplayController.getDisplayLayout(DEFAULT_DISPLAY);
@@ -820,9 +809,32 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         mViews.showWorkspace(entries, canFloat(),
                 mMembers.size() < mSettings.maxApps(), mMainBounds,
                 WorkspaceLayout.strip(mMainBounds, display.width(), density, row, right), row,
-                WorkspaceLayout.bar(mMainBounds, density));
+                WorkspaceLayout.bar(mMainBounds, display.width(), density, row));
         if (!mSettings.tutorialSeen() && !mViews.isPickerShowing()) {
             mViews.showGuide();
+        }
+    }
+
+    private Pair<CharSequence, Drawable> appInfo(RunningTaskInfo task) {
+        final PackageManager pm = mContext.getPackageManager();
+        if (task.baseActivity == null) {
+            return Pair.create("", pm.getDefaultActivityIcon());
+        }
+        final String key = task.userId + "/" + task.baseActivity.getPackageName();
+        final Pair<CharSequence, Drawable> cached = mAppCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        try {
+            final ApplicationInfo app = pm.getApplicationInfoAsUser(
+                    task.baseActivity.getPackageName(), 0, task.userId);
+            final Pair<CharSequence, Drawable> info = Pair.create(app.loadLabel(pm),
+                    pm.getUserBadgedIcon(app.loadIcon(pm), UserHandle.of(task.userId)));
+            mAppCache.put(key, info);
+            return info;
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.w(TAG, "Missing package " + task.baseActivity, e);
+            return Pair.create("", pm.getDefaultActivityIcon());
         }
     }
 
@@ -1089,10 +1101,10 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
             fromX = 0;
             fromAlpha = 0f;
         } else {
-            interpolator = new PathInterpolator(.2f, 1.25f, .35f, 1f);
-            duration = 550;
-            fromScale = .2f;
-            fromX = direction * 260 * density;
+            interpolator = new PathInterpolator(.25f, .1f, .25f, 1f);
+            duration = 500;
+            fromScale = .92f;
+            fromX = direction * 24 * density;
             fromAlpha = .3f;
         }
         final SurfaceControl.Transaction t = new SurfaceControl.Transaction();

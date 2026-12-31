@@ -30,4 +30,5 @@
     <string name="lightning_workspace_guide_title">Lightning Workspace</string>
     <string name="lightning_workspace_guide_body">Tap a small window to make it the main app.\nTouch and hold one to pin, replace or move it.\nSwipe it away to remove it.\nTap + to add another app.</string>
     <string name="lightning_workspace_guide_done">Got it</string>
+    <string name="lightning_float_window">Floating window</string>
 </resources>

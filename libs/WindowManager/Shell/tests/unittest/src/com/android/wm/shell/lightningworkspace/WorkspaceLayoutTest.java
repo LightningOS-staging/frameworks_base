@@ -35,7 +35,7 @@ public class WorkspaceLayoutTest {
     }
 
     @Test
-    public void rowSitsBelowMainOnScreen() {
+    public void rowStaysClearOfMainOnScreen() {
         final Rect main = WorkspaceLayout.main(360, 640, 1f, true, false);
         final Rect strip = WorkspaceLayout.strip(main, 360, 1f, true, false);
         assertFalse(Rect.intersects(main, strip));
