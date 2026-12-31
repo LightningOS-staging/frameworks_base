@@ -10,7 +10,11 @@
  * License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
  * KIND, either express or implied. See the License for the specific language governing
  * permissions and limitations under the License.
+ *//*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  */
+
 package com.android.systemui.shared.clocks
 
 import android.content.Context
@@ -69,7 +73,7 @@ constructor(
         return listOf(
             ClockMetadata(DEFAULT_CLOCK_ID),
             ClockMetadata(FLEX_CLOCK_ID, isDeprecated = true, replacementTarget = DEFAULT_CLOCK_ID),
-        )
+        ) + LightningClockFace.entries.map { ClockMetadata(it.id) }
     }
 
     override fun createClock(
@@ -79,6 +83,10 @@ constructor(
     ): ClockController {
         if (getClocks().all { it.clockId != settings.clockId }) {
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
+        }
+
+        LightningClockFace.of(settings.clockId)?.let {
+            return LightningClockController(ctx, it, settings, timeKeeperFactory())
         }
 
         val buffers = messageBuffers ?: ClockMessageBuffers(ClockLogger.DEFAULT_MESSAGE_BUFFER)
@@ -110,6 +118,10 @@ constructor(
     override fun getClockPickerConfig(settings: ClockSettings): ClockPickerConfig {
         if (getClocks().all { it.clockId != settings.clockId }) {
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
+        }
+
+        LightningClockFace.of(settings.clockId)?.let {
+            return LightningClockFace.pickerConfig(it, settings)
         }
 
         val fontAxes = getDefaultAxes(settings).merge(settings.axes)
