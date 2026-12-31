@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,7 +41,7 @@ val LocalAndroidColorScheme =
  * `MaterialTheme.colorScheme` instead.
  */
 @Immutable
-class AndroidColorScheme(
+data class AndroidColorScheme(
     // fixed tokens
     val primaryFixed: Color,
     val primaryFixedDim: Color,

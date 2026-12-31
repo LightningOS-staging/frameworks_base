@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package android.widget;
 
 import static com.android.internal.util.Preconditions.checkState;
@@ -41,6 +46,7 @@ import android.view.accessibility.IAccessibilityManager;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.lightning.LightningMaterial;
 import com.android.internal.util.ArrayUtils;
 
 import java.lang.ref.WeakReference;
@@ -353,6 +359,7 @@ public class ToastPresenter {
         }
         try {
             windowManager.addView(mView, mParams);
+            LightningMaterial.install(mView, false);
         } catch (WindowManager.BadTokenException e) {
             // Since the notification manager service cancels the token right after it notifies us
             // to cancel the toast there is an inherent race and we may attempt to add a window

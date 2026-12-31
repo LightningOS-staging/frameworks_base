@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package android.app;
 
 import static com.android.hardware.input.Flags.enableCtrlWFallback;
@@ -69,6 +74,7 @@ import android.window.WindowOnBackInvokedDispatcher;
 
 import com.android.internal.R;
 import com.android.internal.app.WindowDecorActionBar;
+import com.android.internal.lightning.LightningMaterial;
 import com.android.internal.policy.PhoneWindow;
 
 import java.lang.ref.WeakReference;
@@ -354,6 +360,7 @@ public class Dialog implements DialogInterface, Window.Callback,
         }
 
         mWindowManager.addView(mDecor, l);
+        LightningMaterial.install(mWindow);
         if (restoreSoftInputMode) {
             l.softInputMode &=
                     ~WindowManager.LayoutParams.SOFT_INPUT_IS_FORWARD_NAVIGATION;

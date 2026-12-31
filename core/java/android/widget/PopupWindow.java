@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package android.widget;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
@@ -62,6 +67,7 @@ import android.window.OnBackInvokedDispatcher;
 import android.window.WindowOnBackInvokedDispatcher;
 
 import com.android.internal.R;
+import com.android.internal.lightning.LightningMaterial;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -1579,6 +1585,7 @@ public class PopupWindow {
         setLayoutDirectionFromAnchor();
 
         mWindowManager.addView(decorView, p);
+        LightningMaterial.install(mBackgroundView, true);
 
         if (mEnterTransition != null) {
             decorView.requestEnterTransition(mEnterTransition);
