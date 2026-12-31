@@ -26,6 +26,7 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.util.kotlin.JavaAdapter;
+import com.android.systemui.volume.dialog.lightning.LightningVolumeButton;
 import com.android.systemui.volume.domain.interactor.AudioSharingInteractor;
 import com.android.systemui.volume.shared.VolumeLogger;
 import com.android.systemui.volume.ui.navigation.VolumeNavigator;
@@ -77,6 +78,7 @@ public class VolumeUI implements CoreStartable, ConfigurationController.Configur
         if (!mEnabled) return;
 
         mVolumeNavigator.start();
+        new LightningVolumeButton(mContext).start();
         mVolumeComponent.setEnableDialogs(enableVolumeUi, enableSafetyWarning);
         setDefaultVolumeController();
         Function1<Throwable, Unit> errorCallback = (ex) -> {

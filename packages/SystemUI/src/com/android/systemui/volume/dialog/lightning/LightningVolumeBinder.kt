@@ -7,8 +7,10 @@ package com.android.systemui.volume.dialog.lightning
 
 import android.app.Dialog
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.media.AppVolume
 import android.media.AudioManager
 import android.os.UserHandle
 import android.provider.Settings
@@ -26,6 +28,7 @@ import com.android.app.tracing.coroutines.launchTraced
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.common.ui.view.onApplyWindowInsets
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.util.kotlin.awaitCancellationThenDispose
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import com.android.systemui.volume.Events
@@ -58,6 +61,7 @@ const val STYLE_ORBIT = 3
 const val STYLE_ISLAND = 4
 const val STYLE_DOCK = 5
 const val STYLE_SLIM = 6
+const val STYLE_FROSTED = 7
 
 fun lightningVolumeStyle(context: Context): Int {
     if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) return 0
@@ -65,10 +69,10 @@ fun lightningVolumeStyle(context: Context): Int {
         Settings.System.getIntForUser(
             context.contentResolver,
             KEY_STYLE,
-            0,
+            STYLE_FROSTED,
             UserHandle.USER_CURRENT,
         )
-    return if (style in STYLE_COLUMNS..STYLE_SLIM) style else 0
+    return if (style in STYLE_COLUMNS..STYLE_FROSTED) style else 0
 }
 
 @VolumeDialogScope
@@ -86,7 +90,19 @@ constructor(
     val appVolumeViewModel: VolumeDialogAppVolumeButtonViewModel,
     private val tracer: VolumeTracer,
     private val audioManager: AudioManager,
+    private val activityStarter: ActivityStarter,
 ) {
+
+    val packageManager: PackageManager
+        get() = context.packageManager
+
+    fun listAppVolumes(): List<AppVolume> = audioManager.listAppVolumes().filter { it.isActive }
+
+    fun setAppLevel(packageName: String, volume: Float) {
+        audioManager.setAppVolume(packageName, volume)
+    }
+
+    fun open(intent: Intent) = activityStarter.startActivity(intent, true)
 
     private val sliders = mutableMapOf<VolumeDialogSliderType, VolumeDialogSliderViewModel>()
     private val bounds = Rect()

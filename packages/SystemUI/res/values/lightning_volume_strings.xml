@@ -10,4 +10,15 @@
     <string name="lightning_volume_apps">App volume</string>
     <string name="lightning_qs_expand">Expand</string>
     <string name="lightning_qs_collapse">Collapse</string>
+    <string name="lightning_volume_header">Volume</string>
+    <string name="lightning_volume_customise">Customise volume panel</string>
+    <string name="lightning_volume_ring">Ring</string>
+    <string name="lightning_volume_media">Media</string>
+    <string name="lightning_volume_alerts">Alerts</string>
+    <string name="lightning_volume_system">System</string>
+    <string name="lightning_volume_alarm">Alarm</string>
+    <string name="lightning_volume_playing">Apps playing sound</string>
+    <string name="lightning_volume_output">Output</string>
+    <string name="lightning_volume_captions">Live Caption</string>
+    <string name="lightning_volume_equaliser">Equaliser</string>
 </resources>

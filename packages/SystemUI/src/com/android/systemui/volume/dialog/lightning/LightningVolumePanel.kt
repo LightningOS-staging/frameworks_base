@@ -136,7 +136,7 @@ private val SlimStreams =
 private val SlimPanel = Color(0xE020263A)
 private val SlimFill = Color(0xFFC9D6FF)
 
-private class Volumes(
+internal class Volumes(
     val binder: LightningVolumeBinder,
     val main: VolumeDialogSliderType,
     val all: List<VolumeDialogSliderType>,
@@ -144,7 +144,7 @@ private class Volumes(
     val zen: Boolean,
 )
 
-private class Level(
+internal class Level(
     val state: VolumeDialogSliderStateModel,
     val fraction: Float,
     val set: (Float) -> Unit,
@@ -201,6 +201,7 @@ fun LightningVolumePanel(
             STYLE_COLUMNS,
             STYLE_ORBIT -> if (expanded) Alignment.Center else side
             STYLE_DOCK -> Alignment.BottomCenter
+            STYLE_FROSTED -> Alignment.TopStart
             STYLE_SLIM ->
                 if (onLeft) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight
             else -> Alignment.TopCenter
@@ -214,7 +215,9 @@ fun LightningVolumePanel(
         )
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(scrim).padding(12.dp),
+        Modifier.fillMaxSize()
+            .background(scrim)
+            .padding(if (style == STYLE_FROSTED) 0.dp else 12.dp),
         contentAlignment = alignment,
     ) {
         val available = maxHeight
@@ -244,6 +247,7 @@ fun LightningVolumePanel(
             STYLE_ORBIT -> Orbit(volumes, expanded, toggle, available, onLeft, track)
             STYLE_ISLAND -> Island(volumes, expanded, toggle, available, track)
             STYLE_SLIM -> Slim(volumes, expanded, toggle, available, track)
+            STYLE_FROSTED -> Frosted(volumes, expanded, toggle, onLeft, track)
             else -> Dock(volumes, expanded, toggle, available, track)
         }
     }
@@ -687,7 +691,7 @@ private fun LabeledBars(volumes: Volumes, height: Dp, shape: Shape) {
 }
 
 @Composable
-private fun level(volumes: Volumes, type: VolumeDialogSliderType): Level? {
+internal fun level(volumes: Volumes, type: VolumeDialogSliderType): Level? {
     val viewModel = remember(type) { volumes.binder.slider(type) }
     val collected by viewModel.state.collectAsStateWithLifecycle(null)
     val state = collected ?: return null
@@ -717,7 +721,7 @@ private fun level(volumes: Volumes, type: VolumeDialogSliderType): Level? {
     )
 }
 
-private fun Modifier.levelSemantics(level: Level): Modifier =
+internal fun Modifier.levelSemantics(level: Level): Modifier =
     semantics(mergeDescendants = true) {
         val state = level.state
         contentDescription = state.label
@@ -753,45 +757,8 @@ private fun Bar(
     fill: Color = MaterialTheme.colorScheme.primaryContainer,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val current by rememberUpdatedState(level)
     val enabled = !level.state.isDisabled
-    val input =
-        Modifier.pointerInput(enabled, vertical, rtl) {
-                if (!enabled) return@pointerInput
-                detectTapGestures { position ->
-                    current.set(fractionAt(position, size.toSize(), vertical, rtl))
-                    current.finish()
-                }
-            }
-            .pointerInput(enabled, vertical, rtl) {
-                if (!enabled) return@pointerInput
-                val onStart: (Offset) -> Unit = {
-                    current.start()
-                    current.set(fractionAt(it, size.toSize(), vertical, rtl))
-                }
-                val onEnd = { current.finish() }
-                if (vertical) {
-                    detectVerticalDragGestures(
-                        onDragStart = onStart,
-                        onDragEnd = onEnd,
-                        onDragCancel = onEnd,
-                    ) { change, _ ->
-                        change.consume()
-                        current.set(fractionAt(change.position, size.toSize(), true, rtl))
-                    }
-                } else {
-                    detectHorizontalDragGestures(
-                        onDragStart = onStart,
-                        onDragEnd = onEnd,
-                        onDragCancel = onEnd,
-                    ) { change, _ ->
-                        change.consume()
-                        current.set(fractionAt(change.position, size.toSize(), false, rtl))
-                    }
-                }
-            }
-    Box(modifier.levelSemantics(level).then(input), contentAlignment = Alignment.Center) {
+    Box(modifier.levelSemantics(level).levelInput(level, vertical), contentAlignment = Alignment.Center) {
         val body =
             if (thickness == null) Modifier.fillMaxSize()
             else Modifier.fillMaxWidth().height(thickness)
@@ -810,6 +777,47 @@ private fun Bar(
         }
         content()
     }
+}
+
+@Composable
+internal fun Modifier.levelInput(level: Level, vertical: Boolean): Modifier {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val current by rememberUpdatedState(level)
+    val enabled = !level.state.isDisabled
+    return pointerInput(enabled, vertical, rtl) {
+            if (!enabled) return@pointerInput
+            detectTapGestures { position ->
+                current.set(fractionAt(position, size.toSize(), vertical, rtl))
+                current.finish()
+            }
+        }
+        .pointerInput(enabled, vertical, rtl) {
+            if (!enabled) return@pointerInput
+            val onStart: (Offset) -> Unit = {
+                current.start()
+                current.set(fractionAt(it, size.toSize(), vertical, rtl))
+            }
+            val onEnd = { current.finish() }
+            if (vertical) {
+                detectVerticalDragGestures(
+                    onDragStart = onStart,
+                    onDragEnd = onEnd,
+                    onDragCancel = onEnd,
+                ) { change, _ ->
+                    change.consume()
+                    current.set(fractionAt(change.position, size.toSize(), true, rtl))
+                }
+            } else {
+                detectHorizontalDragGestures(
+                    onDragStart = onStart,
+                    onDragEnd = onEnd,
+                    onDragCancel = onEnd,
+                ) { change, _ ->
+                    change.consume()
+                    current.set(fractionAt(change.position, size.toSize(), false, rtl))
+                }
+            }
+        }
 }
 
 private fun fractionAt(position: Offset, size: Size, vertical: Boolean, rtl: Boolean): Float =
@@ -1031,7 +1039,7 @@ private fun ringerIcon(mode: Int): Int =
         else -> R.drawable.ic_notifications_active
     }
 
-private fun ringerLabel(mode: Int): Int =
+internal fun ringerLabel(mode: Int): Int =
     when (mode) {
         AudioManager.RINGER_MODE_SILENT -> R.string.volume_ringer_status_silent
         AudioManager.RINGER_MODE_VIBRATE -> R.string.volume_ringer_status_vibrate
@@ -1045,10 +1053,10 @@ private val RingerOrder =
         AudioManager.RINGER_MODE_SILENT,
     )
 
-private fun availableRingerModes(ringer: VolumeDialogRingerModel): List<Int> =
+internal fun availableRingerModes(ringer: VolumeDialogRingerModel): List<Int> =
     RingerOrder.filter { mode -> ringer.availableModes.fastAny { it.value == mode } }
 
-private fun Volumes.setRinger(mode: Int) {
+internal fun Volumes.setRinger(mode: Int) {
     val target = ringer?.availableModes?.find { it.value == mode } ?: return
     binder.ringerInteractor.setRingerMode(target)
     binder.onRingerChanged(mode)
