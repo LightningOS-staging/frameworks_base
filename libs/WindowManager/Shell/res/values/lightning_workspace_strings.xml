@@ -10,7 +10,24 @@
     <string name="lightning_workspace_open">Open workspace</string>
     <string name="lightning_workspace_pin">Pin</string>
     <string name="lightning_workspace_unpin">Unpin</string>
-    <string name="lightning_workspace_minimise">Minimise</string>
+    <string name="lightning_workspace_minimise">Minimize</string>
     <string name="lightning_workspace_close">Close app</string>
     <string name="lightning_workspace_unsupported">This app can\'t be used in a workspace</string>
+    <string name="lightning_workspace_bar">Lightning Workspace · %1$d</string>
+    <string name="lightning_workspace_layout">Change layout</string>
+    <string name="lightning_workspace_exit">Exit workspace</string>
+    <string name="lightning_workspace_switched">Switched to top and bottom layout</string>
+    <string name="lightning_workspace_make_main">Make main app</string>
+    <string name="lightning_workspace_replace">Replace app</string>
+    <string name="lightning_workspace_float">Open as floating window</string>
+    <string name="lightning_workspace_menu_hint">Drag to reorder · swipe away to remove</string>
+    <string name="lightning_workspace_search">Search apps</string>
+    <string name="lightning_workspace_recent">Recent</string>
+    <string name="lightning_workspace_all_apps">All apps</string>
+    <string name="lightning_workspace_reopen">Reopen last workspace</string>
+    <string name="lightning_workspace_release">Release to open Lightning Workspace</string>
+    <string name="lightning_workspace_minimised">Workspace minimized. Tap the side tab to bring back %1$d apps.</string>
+    <string name="lightning_workspace_guide_title">Lightning Workspace</string>
+    <string name="lightning_workspace_guide_body">Tap a small window to make it the main app.\nTouch and hold one to pin, replace or move it.\nSwipe it away to remove it.\nTap + to add another app.</string>
+    <string name="lightning_workspace_guide_done">Got it</string>
 </resources>

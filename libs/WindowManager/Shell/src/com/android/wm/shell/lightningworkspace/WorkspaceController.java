@@ -36,10 +36,12 @@ import android.content.pm.LauncherActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.RemoteException;
 import android.os.UserHandle;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -52,6 +54,8 @@ import android.widget.Toast;
 import android.window.TaskAppearedInfo;
 import android.window.TaskCreationParams;
 import android.window.TaskPropertiesRequest;
+import android.window.TaskSnapshot;
+import android.window.TaskSnapshotManager;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerToken;
@@ -61,6 +65,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.wm.shell.R;
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayLayout;
@@ -84,6 +89,12 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
 
     private static final String TAG = "LightningWorkspace";
 
+    private static final String FREEFORM_PACKAGE = "com.libremobileos.freeform";
+    private static final String FREEFORM_ACTION = "com.libremobileos.freeform.START_FREEFORM";
+
+    private static final String ACTION_ADD = "com.lightning.workspace.ADD";
+    private static final String EXTRA_TASK_ID = "taskId";
+
     private static final int STATE_CLOSED = 0;
     private static final int STATE_OPEN = 1;
     private static final int STATE_MINIMISED = 2;
@@ -94,6 +105,8 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     private final DisplayController mDisplayController;
     private final ShellController mShellController;
     private final Handler mHandler;
+    private final RootTaskDisplayAreaOrganizer mDisplayAreaOrganizer;
+    private SurfaceControl mBackdrop;
 
     private final ArrayList<RunningTaskInfo> mMembers = new ArrayList<>();
     private final SparseArray<SurfaceControl> mLeashes = new SparseArray<>();
@@ -109,18 +122,23 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     private ComponentName mPinned;
     private int mState = STATE_CLOSED;
     private boolean mKeyguardShowing;
+    private boolean mLastRow;
+    private Boolean mRowOverride;
+    private int mReplaceId = INVALID_TASK_ID;
 
     @Inject
     public WorkspaceController(Context context, ShellInit shellInit,
             ShellTaskOrganizer taskOrganizer, Transitions transitions,
             DisplayController displayController, ShellController shellController,
-            @ShellMainThread Handler handler) {
+            @ShellMainThread Handler handler,
+            RootTaskDisplayAreaOrganizer displayAreaOrganizer) {
         mContext = context;
         mTaskOrganizer = taskOrganizer;
         mTransitions = transitions;
         mDisplayController = displayController;
         mShellController = shellController;
         mHandler = handler;
+        mDisplayAreaOrganizer = displayAreaOrganizer;
         if (Transitions.ENABLE_SHELL_TRANSITIONS) {
             shellInit.addInitCallback(this::onInit, this);
         }
@@ -129,7 +147,13 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     private void onInit() {
         mSettings = new WorkspaceSettings(mContext);
         mViews = new WorkspaceViews(mContext, this);
-        mGesture = new WorkspaceGesture(mContext, this::open);
+        mGesture = new WorkspaceGesture(mContext, this::open, ready -> {
+            if (ready && (mState != STATE_OPEN || mMembers.isEmpty())) {
+                mViews.showHint();
+            } else {
+                mViews.hideHint();
+            }
+        });
         final TaskCreationParams params = new TaskCreationParams.Builder()
                 .setName("LightningWorkspace")
                 .setDisplayId(DEFAULT_DISPLAY)
@@ -175,19 +199,28 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         mShellController.addUserChangeListener(new UserChangeListener() {
             @Override
             public void onUserChanged(int newUserId, @NonNull Context userContext) {
-                close();
+                close(false);
                 updateGesture();
             }
         });
         mContext.registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
+                mViews.hideMenu();
+                mViews.hideGuide();
                 if (mViews.isPickerShowing()) {
                     onDismissPicker();
                 }
             }
         }, new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), null, mHandler,
                 Context.RECEIVER_EXPORTED);
+        mContext.registerReceiverForAllUsers(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                addTask(intent.getIntExtra(EXTRA_TASK_ID, INVALID_TASK_ID));
+            }
+        }, new IntentFilter(ACTION_ADD), android.Manifest.permission.MANAGE_ACTIVITY_TASKS,
+                mHandler, Context.RECEIVER_EXPORTED);
         mSettings.observe(mHandler, this::onSettingsChanged);
         updateGesture();
     }
@@ -229,11 +262,14 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
                 || current.getWindowingMode() != WINDOWING_MODE_FULLSCREEN)) {
             current = null;
         }
-        if (current != null && !current.supportsMultiWindow) {
-            Toast.makeText(mContext, R.string.lightning_workspace_unsupported, Toast.LENGTH_SHORT)
-                    .show();
+        if (current != null && !canJoin(current)) {
+            toastUnsupported();
             return;
         }
+        openWith(current);
+    }
+
+    private void openWith(@Nullable RunningTaskInfo current) {
         mState = STATE_OPEN;
         mPinned = mSettings.rememberPin() ? mSettings.pinned() : null;
         final WindowContainerTransaction wct = new WindowContainerTransaction();
@@ -259,16 +295,76 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         }
     }
 
+    private void addTask(int taskId) {
+        if (mRoot == null || mKeyguardShowing || indexOf(taskId) >= 0) {
+            return;
+        }
+        RunningTaskInfo task = null;
+        for (RunningTaskInfo info : ActivityTaskManager.getInstance().getTasks(100)) {
+            if (info.taskId == taskId) {
+                task = info;
+                break;
+            }
+        }
+        if (task == null || task.token == null || task.displayId != DEFAULT_DISPLAY
+                || task.getActivityType() != ACTIVITY_TYPE_STANDARD) {
+            return;
+        }
+        if (!canJoin(task)) {
+            toastUnsupported();
+            return;
+        }
+        if (mState == STATE_CLOSED) {
+            openWith(task);
+            return;
+        }
+        if (mState == STATE_MINIMISED) {
+            onRestore();
+        }
+        capture();
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        evict(wct, mSettings.maxApps() - 1);
+        reparentIn(wct, task);
+        wct.reorder(mRoot.token, true);
+        start(wct, true);
+    }
+
+    private boolean canJoin(RunningTaskInfo task) {
+        return task.supportsMultiWindow && (task.baseActivity == null
+                || !mSettings.blocked(task.baseActivity.getPackageName()));
+    }
+
+    private void toastUnsupported() {
+        Toast.makeText(mContext, R.string.lightning_workspace_unsupported, Toast.LENGTH_SHORT)
+                .show();
+    }
+
     private void add(WindowContainerTransaction wct, ComponentName component, int userId) {
+        if (mSettings.blocked(component.getPackageName())) {
+            return;
+        }
         final RunningTaskInfo running = findRunning(component.getPackageName(), userId);
         if (running != null) {
             if (running.supportsMultiWindow) {
                 reparentIn(wct, running);
+            } else {
+                toastUnsupported();
             }
             return;
         }
         final LauncherApps launcherApps = mContext.getSystemService(LauncherApps.class);
-        final PendingIntent intent = launcherApps.getMainActivityLaunchIntent(component, null,
+        final List<LauncherActivityInfo> activities =
+                launcherApps.getActivityList(component.getPackageName(), UserHandle.of(userId));
+        if (activities.isEmpty()) {
+            return;
+        }
+        ComponentName target = activities.get(0).getComponentName();
+        for (LauncherActivityInfo activity : activities) {
+            if (activity.getComponentName().equals(component)) {
+                target = component;
+            }
+        }
+        final PendingIntent intent = launcherApps.getMainActivityLaunchIntent(target, null,
                 UserHandle.of(userId));
         if (intent == null) {
             return;
@@ -300,17 +396,20 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         }
     }
 
-    private void close() {
+    private void close(boolean keepMain) {
         if (mState == STATE_CLOSED) {
             return;
         }
         mState = STATE_CLOSED;
+        mRowOverride = null;
+        mLastRow = false;
         mViews.hideAll();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
-        for (RunningTaskInfo task : mMembers) {
-            reparentOut(wct, task.token);
+        for (int i = mMembers.size() - 1; i >= 0; i--) {
+            wct.reparent(mMembers.get(i).token, null, keepMain && i == 0);
         }
         mMembers.clear();
+        updateBackdrop();
         wct.setAlwaysOnTop(mRoot.token, false);
         wct.reorder(mRoot.token, false);
         start(wct, false);
@@ -322,16 +421,19 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
             return;
         }
         if (mMembers.isEmpty()) {
-            close();
+            close(false);
             return;
         }
+        capture();
         mState = STATE_MINIMISED;
-        mViews.hidePicker();
+        mViews.hidePopups();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         wct.setAlwaysOnTop(mRoot.token, false);
         wct.reorder(mRoot.token, false);
         start(wct, false);
         render();
+        Toast.makeText(mContext, mContext.getString(R.string.lightning_workspace_minimised,
+                mMembers.size()), Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -354,6 +456,7 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         if (index <= 0) {
             return;
         }
+        capture();
         final RunningTaskInfo task = mMembers.get(index);
         mMembers.set(index, mMembers.get(0));
         mMembers.set(0, task);
@@ -366,38 +469,131 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     }
 
     @Override
-    public void onPin() {
-        if (mMembers.isEmpty()) {
+    public void onPin(int taskId) {
+        final int index = indexOf(taskId);
+        if (index < 0) {
             return;
         }
-        final RunningTaskInfo top = mMembers.get(0);
-        final ComponentName component = top.baseIntent.getComponent();
+        final RunningTaskInfo task = mMembers.get(index);
+        final ComponentName component = task.baseIntent.getComponent();
         if (component == null) {
             return;
         }
-        mPinned = mPinned != null && isPackage(top, mPinned.getPackageName()) ? null : component;
+        mPinned = mPinned != null && isPackage(task, mPinned.getPackageName()) ? null : component;
         mSettings.setPinned(mSettings.rememberPin() ? mPinned : null);
         render();
     }
 
     @Override
-    public void onClose() {
-        if (mMembers.isEmpty()) {
+    public void onClose(int taskId) {
+        final int index = indexOf(taskId);
+        if (index < 0) {
             return;
         }
         final WindowContainerTransaction wct = new WindowContainerTransaction();
-        wct.removeTask(mMembers.get(0).token);
-        if (mMembers.size() > 1) {
+        wct.removeTask(mMembers.get(index).token);
+        if (index == 0 && mMembers.size() > 1) {
             wct.reorder(mMembers.get(1).token, true);
         }
         start(wct, true);
     }
 
     @Override
+    public void onRemove(int taskId) {
+        final int index = indexOf(taskId);
+        if (index < 0) {
+            return;
+        }
+        if (mMembers.size() == 1) {
+            close(false);
+            return;
+        }
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        reparentOut(wct, mMembers.remove(index).token);
+        applyBounds(wct);
+        start(wct, false);
+        render();
+    }
+
+    @Override
+    public void onReorder(int taskId, int target) {
+        final int index = indexOf(taskId);
+        if (index > 0 && target > 0 && target < mMembers.size()) {
+            mMembers.add(target, mMembers.remove(index));
+        }
+        render();
+    }
+
+    @Override
+    public void onReplace(int taskId) {
+        onAdd();
+        mReplaceId = taskId;
+    }
+
+    @Override
+    public void onFloat(int taskId) {
+        final int index = indexOf(taskId);
+        if (index < 0) {
+            return;
+        }
+        final ComponentName component = mMembers.get(index).baseActivity;
+        final int user = mMembers.get(index).userId;
+        if (component == null) {
+            return;
+        }
+        onRemove(taskId);
+        final Intent intent = new Intent(FREEFORM_ACTION)
+                .setPackage(FREEFORM_PACKAGE)
+                .putExtra("packageName", component.getPackageName())
+                .putExtra("activityName", component.getClassName())
+                .putExtra("userId", user)
+                .putExtra("taskId", taskId);
+        mHandler.postDelayed(() -> mContext.sendBroadcastAsUser(intent, UserHandle.SYSTEM), 300);
+    }
+
+    private boolean canFloat() {
+        try {
+            mContext.getPackageManager().getApplicationInfo(FREEFORM_PACKAGE, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private void capture() {
+        if (mState != STATE_OPEN || mMembers.isEmpty()) {
+            return;
+        }
+        try {
+            TaskSnapshotManager.getInstance().takeTaskSnapshot(mMembers.get(0).taskId, true);
+        } catch (RemoteException | RuntimeException e) {
+            Slog.w(TAG, "Failed to take snapshot", e);
+        }
+    }
+
+    @Nullable
+    private static Bitmap thumbnail(int taskId) {
+        try {
+            final TaskSnapshot snapshot = TaskSnapshotManager.getInstance()
+                    .getTaskSnapshot(taskId, TaskSnapshotManager.RESOLUTION_ANY);
+            if (snapshot == null) {
+                return null;
+            }
+            return Bitmap.wrapHardwareBuffer(snapshot.getHardwareBuffer(),
+                    snapshot.getColorSpace());
+        } catch (RemoteException | RuntimeException e) {
+            Slog.w(TAG, "Failed to read snapshot", e);
+            return null;
+        }
+    }
+
+    @Override
     public void onAdd() {
+        mReplaceId = INVALID_TASK_ID;
         final LauncherApps launcherApps = mContext.getSystemService(LauncherApps.class);
         final List<LauncherActivityInfo> apps =
                 launcherApps.getActivityList(null, UserHandle.of(userId()));
+        apps.removeIf(app -> mSettings.blocked(app.getComponentName().getPackageName()));
         apps.sort((a, b) -> a.getLabel().toString().compareToIgnoreCase(b.getLabel().toString()));
         final ArrayList<String> open = new ArrayList<>();
         for (RunningTaskInfo task : mMembers) {
@@ -406,21 +602,81 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
             }
         }
         final DisplayLayout display = mDisplayController.getDisplayLayout(DEFAULT_DISPLAY);
-        mViews.showPicker(apps, open, mMembers.size(), mSettings.maxApps(), display.width(),
-                display.height());
+        mViews.showPicker(apps, open, recents(apps, open),
+                mMembers.isEmpty() && mSettings.last().size() > 1, mMembers.size(),
+                mSettings.maxApps(), display.width(), display.height());
+    }
+
+    private List<WorkspaceViews.Recent> recents(List<LauncherActivityInfo> apps,
+            List<String> open) {
+        final ArrayList<WorkspaceViews.Recent> recents = new ArrayList<>();
+        final ArrayList<String> seen = new ArrayList<>(open);
+        for (ActivityManager.RecentTaskInfo task : ActivityTaskManager.getInstance()
+                .getRecentTasks(20, ActivityManager.RECENT_IGNORE_UNAVAILABLE, userId())) {
+            final ComponentName component = task.baseIntent.getComponent();
+            if (component == null || seen.contains(component.getPackageName())) {
+                continue;
+            }
+            for (LauncherActivityInfo app : apps) {
+                if (app.getComponentName().getPackageName().equals(component.getPackageName())) {
+                    seen.add(component.getPackageName());
+                    recents.add(new WorkspaceViews.Recent(app,
+                            task.taskId > 0 ? thumbnail(task.taskId) : null));
+                    break;
+                }
+            }
+            if (recents.size() == 4) {
+                break;
+            }
+        }
+        return recents;
+    }
+
+    @Override
+    public void onReopen() {
+        mViews.hidePicker();
+        final List<ComponentName> components = mSettings.last();
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        for (int i = Math.min(components.size(), mSettings.maxApps()) - 1; i >= 0; i--) {
+            add(wct, components.get(i), userId());
+        }
+        if (wct.isEmpty()) {
+            close(false);
+            return;
+        }
+        start(wct, true);
+    }
+
+    private void remember() {
+        final ArrayList<ComponentName> components = new ArrayList<>();
+        for (RunningTaskInfo task : mMembers) {
+            final ComponentName component = task.baseIntent.getComponent();
+            if (component != null) {
+                components.add(component);
+            }
+        }
+        if (components.size() > 1 && !components.equals(mSettings.last())) {
+            mSettings.setLast(components);
+        }
     }
 
     @Override
     public void onPick(LauncherActivityInfo app) {
         mViews.hidePicker();
         final String packageName = app.getComponentName().getPackageName();
+        final int replaced = indexOf(mReplaceId);
+        mReplaceId = INVALID_TASK_ID;
         for (RunningTaskInfo task : mMembers) {
             if (isPackage(task, packageName)) {
                 onSwap(task.taskId);
                 return;
             }
         }
+        capture();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
+        if (replaced >= 0) {
+            reparentOut(wct, mMembers.remove(replaced).token);
+        }
         evict(wct, mSettings.maxApps() - 1);
         add(wct, app.getComponentName(), app.getUser().getIdentifier());
         start(wct, true);
@@ -430,15 +686,26 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     public void onDismissPicker() {
         mViews.hidePicker();
         if (mMembers.isEmpty()) {
-            close();
+            close(false);
         }
+    }
+
+    @Override
+    public void onExit() {
+        close(true);
+    }
+
+    @Override
+    public void onLayout() {
+        mRowOverride = !isRowLayout();
+        relayout();
     }
 
     private void relayout() {
         if (mState == STATE_CLOSED) {
             return;
         }
-        mViews.hidePicker();
+        mViews.hidePopups();
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         applyBounds(wct);
         start(wct, false);
@@ -450,6 +717,12 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         if (display.width() > display.height() || mMembers.isEmpty()) {
             return false;
         }
+        if (mRowOverride != null) {
+            return mRowOverride;
+        }
+        if (!mSettings.autoLayout()) {
+            return false;
+        }
         final ActivityInfo info = mMembers.get(0).topActivityInfo;
         return info != null && ActivityInfo.isFixedOrientationLandscape(info.screenOrientation);
     }
@@ -457,14 +730,60 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
     private void applyBounds(WindowContainerTransaction wct) {
         final DisplayLayout display = mDisplayController.getDisplayLayout(DEFAULT_DISPLAY);
         final float density = mContext.getResources().getDisplayMetrics().density;
+        final boolean row = isRowLayout();
+        if (row && !mLastRow && mRowOverride == null) {
+            Toast.makeText(mContext, R.string.lightning_workspace_switched, Toast.LENGTH_SHORT)
+                    .show();
+        }
+        mLastRow = row;
         mMainBounds.set(WorkspaceLayout.main(display.width(), display.height(), density,
-                isRowLayout(), mSettings.rightColumn()));
+                row, mSettings.rightColumn()));
         mTaskBounds.set(mMainBounds);
         mTaskBounds.top += Math.round(WorkspaceLayout.HEADER_DP * density);
         wct.setBounds(mRoot.token, mTaskBounds);
     }
 
+    @Override
+    public void onGuideDone() {
+        mSettings.setTutorialSeen();
+        mViews.hideGuide();
+    }
+
+    private void updateBackdrop() {
+        final SurfaceControl root = mLeashes.get(mRoot.taskId);
+        final boolean visible = mState == STATE_OPEN && !mKeyguardShowing && !mMembers.isEmpty()
+                && root != null && root.isValid();
+        if (!visible && mBackdrop == null) {
+            return;
+        }
+        if (mBackdrop == null) {
+            final SurfaceControl.Builder builder = new SurfaceControl.Builder()
+                    .setName("LightningWorkspaceBackdrop")
+                    .setColorLayer()
+                    .setCallsite(TAG);
+            mDisplayAreaOrganizer.attachToDisplayArea(DEFAULT_DISPLAY, builder);
+            mBackdrop = builder.build();
+        }
+        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+        if (visible) {
+            final float density = mContext.getResources().getDisplayMetrics().density;
+            t.setRelativeLayer(mBackdrop, root, -1)
+                    .setColor(mBackdrop, new float[] {0f, 0f, 0f})
+                    .setAlpha(mBackdrop, .35f)
+                    .setBackgroundBlurRadius(mBackdrop, Math.round(28 * density))
+                    .show(mBackdrop);
+        } else {
+            t.hide(mBackdrop);
+        }
+        t.apply();
+        t.close();
+    }
+
     private void render() {
+        if (mRoot == null) {
+            return;
+        }
+        updateBackdrop();
         if (mState == STATE_CLOSED || mKeyguardShowing || mMembers.isEmpty()) {
             mViews.hideWorkspace();
             mViews.hideHandle();
@@ -473,9 +792,11 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
             }
             return;
         }
+        remember();
         final ArrayList<WorkspaceViews.Entry> entries = new ArrayList<>();
         final PackageManager pm = mContext.getPackageManager();
-        for (RunningTaskInfo task : mMembers) {
+        for (int i = 0; i < mMembers.size(); i++) {
+            final RunningTaskInfo task = mMembers.get(i);
             CharSequence label = "";
             Drawable icon = pm.getDefaultActivityIcon();
             if (task.baseActivity != null) {
@@ -488,7 +809,9 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
                     Slog.w(TAG, "Missing package " + task.baseActivity, e);
                 }
             }
-            entries.add(new WorkspaceViews.Entry(task.taskId, label, icon));
+            entries.add(new WorkspaceViews.Entry(task.taskId, label, icon,
+                    i > 0 && mState == STATE_OPEN ? thumbnail(task.taskId) : null,
+                    mPinned != null && isPackage(task, mPinned.getPackageName())));
         }
         final DisplayLayout display = mDisplayController.getDisplayLayout(DEFAULT_DISPLAY);
         final boolean right = mSettings.rightColumn();
@@ -498,10 +821,13 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         }
         final boolean row = isRowLayout();
         final float density = mContext.getResources().getDisplayMetrics().density;
-        mViews.showWorkspace(entries,
-                mPinned != null && isPackage(mMembers.get(0), mPinned.getPackageName()),
+        mViews.showWorkspace(entries, canFloat(),
                 mMembers.size() < mSettings.maxApps(), mMainBounds,
-                WorkspaceLayout.strip(mMainBounds, display.width(), density, row, right), row);
+                WorkspaceLayout.strip(mMainBounds, display.width(), density, row, right), row,
+                WorkspaceLayout.bar(mMainBounds, density));
+        if (!mSettings.tutorialSeen() && !mViews.isPickerShowing()) {
+            mViews.showGuide();
+        }
     }
 
     private void start(WindowContainerTransaction wct, boolean animate) {
@@ -607,7 +933,7 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
             return;
         }
         if (mMembers.isEmpty()) {
-            close();
+            close(false);
         } else {
             relayout();
         }
@@ -681,7 +1007,9 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
 
     @Override
     public void onTransitionFinished(@NonNull IBinder transition, boolean aborted) {
-        mOwnTransitions.remove(transition);
+        if (mOwnTransitions.remove(transition) != null && mState == STATE_OPEN) {
+            mHandler.post(this::render);
+        }
     }
 
     @Nullable

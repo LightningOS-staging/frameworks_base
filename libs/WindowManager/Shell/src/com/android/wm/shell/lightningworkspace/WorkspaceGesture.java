@@ -18,6 +18,8 @@ import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 
+import java.util.function.Consumer;
+
 final class WorkspaceGesture {
 
     private static final int CORNER_DP = 56;
@@ -25,6 +27,8 @@ final class WorkspaceGesture {
 
     private final Context mContext;
     private final Runnable mOnSwipe;
+    private final Consumer<Boolean> mOnReady;
+    private boolean mReady;
     private InputMonitor mMonitor;
     private InputEventReceiver mReceiver;
     private float mDownX;
@@ -32,9 +36,10 @@ final class WorkspaceGesture {
     private int mInward;
     private boolean mCaptured;
 
-    WorkspaceGesture(Context context, Runnable onSwipe) {
+    WorkspaceGesture(Context context, Runnable onSwipe, Consumer<Boolean> onReady) {
         mContext = context;
         mOnSwipe = onSwipe;
+        mOnReady = onReady;
     }
 
     void setEnabled(boolean enabled) {
@@ -42,6 +47,7 @@ final class WorkspaceGesture {
             return;
         }
         if (!enabled) {
+            setReady(false);
             mReceiver.dispose();
             mMonitor.dispose();
             mReceiver = null;
@@ -59,6 +65,13 @@ final class WorkspaceGesture {
                 finishInputEvent(event, true);
             }
         };
+    }
+
+    private void setReady(boolean ready) {
+        if (ready != mReady) {
+            mReady = ready;
+            mOnReady.accept(ready);
+        }
     }
 
     private void onMotion(MotionEvent event) {
@@ -83,8 +96,13 @@ final class WorkspaceGesture {
             case MotionEvent.ACTION_POINTER_DOWN:
             case MotionEvent.ACTION_CANCEL:
                 mInward = 0;
+                setReady(false);
                 break;
             case MotionEvent.ACTION_MOVE: {
+                if (mCaptured && mInward != 0) {
+                    setReady(Math.hypot(event.getRawX() - mDownX, event.getRawY() - mDownY)
+                            > TRIGGER_DP * density);
+                }
                 if (mInward == 0 || mCaptured) {
                     break;
                 }
@@ -103,6 +121,7 @@ final class WorkspaceGesture {
                 break;
             }
             case MotionEvent.ACTION_UP:
+                setReady(false);
                 if (mCaptured && Math.hypot(event.getRawX() - mDownX, event.getRawY() - mDownY)
                         > TRIGGER_DP * density) {
                     mOnSwipe.run();
