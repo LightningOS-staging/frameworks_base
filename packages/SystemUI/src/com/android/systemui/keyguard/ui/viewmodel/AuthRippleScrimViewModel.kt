@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,10 +33,12 @@ import com.android.internal.graphics.ColorUtils
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.settingslib.Utils
+import com.android.systemui.biometrics.FingerprintEffects
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.deviceentry.domain.interactor.AuthRippleInteractor
 import com.android.systemui.deviceentry.domain.interactor.AuthRippleInteractor.DwellRipplePhase
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
@@ -189,7 +192,14 @@ constructor(
 
     override suspend fun onActivated() {
         super.onActivated()
-        authRippleInteractor.showUnlockRipple.collect { showUnlockRipple = true }
+        authRippleInteractor.showUnlockRipple.collect { source ->
+            if (
+                source != BiometricUnlockSource.FINGERPRINT_SENSOR ||
+                    !FingerprintEffects.isUnlockEffect(unlockAnimation)
+            ) {
+                showUnlockRipple = true
+            }
+        }
     }
 
     override suspend fun onDeactivated() {

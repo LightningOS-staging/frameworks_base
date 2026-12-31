@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -83,6 +84,8 @@ constructor(
     rippleView: AuthRippleView?,
 ) : ViewController<AuthRippleView>(rippleView), CoreStartable {
 
+    private val fingerprintEffects = FingerprintEffects(sysuiContext, authController)
+
     var fingerprintSensorLocation: Point? = null
     private var faceSensorLocation: Point? = null
     private var circleReveal: LightRevealEffect? = null
@@ -93,6 +96,11 @@ constructor(
     private val isRippleEnabled: Boolean
         get() = Settings.System.getIntForUser(context.contentResolver,
             Settings.System.ENABLE_RIPPLE_EFFECT, 1, UserHandle.USER_CURRENT) == 1
+
+    private val selectedUnlockAnimation: Int
+        get() =
+            Settings.System.getIntForUser(context.contentResolver,
+                Settings.System.LOCKSCREEN_UNLOCK_ANIMATION, 0, UserHandle.USER_CURRENT)
 
     private val unlockAnimation: Int
         get() {
@@ -152,7 +160,23 @@ constructor(
         commandRegistry.unregisterCommand("auth-ripple")
 
         mView.cancelUnlockedRipple()
+        fingerprintEffects.hideTouch()
+        fingerprintEffects.cancelUnlock()
         notificationShadeWindowController.setForcePluginOpen(false, this)
+    }
+
+    private fun playFingerprintUnlockEffect() {
+        if (
+            keyguardStateController.isShowing &&
+                !keyguardStateController.isOccluded &&
+                !statusBarStateController.isDozing &&
+                isRippleEnabled &&
+                keyguardUpdateMonitor.isUnlockingWithBiometricAllowed(
+                    BiometricSourceType.FINGERPRINT
+                )
+        ) {
+            fingerprintEffects.playUnlock()
+        }
     }
 
     private fun showUnlockRippleInternal(biometricSourceType: BiometricSourceType) {
@@ -166,6 +190,7 @@ constructor(
 
         updateSensorLocation()
         if (biometricSourceType == BiometricSourceType.FINGERPRINT) {
+            if (FingerprintEffects.isUnlockEffect(selectedUnlockAnimation)) return
             fingerprintSensorLocation?.let {
                 mView.setFingerprintSensorLocation(it, udfpsRadius)
                 circleReveal =
@@ -250,15 +275,21 @@ constructor(
             override fun onStartedGoingToSleep(why: Int) {
                 // Don't leave an unlock effect running over the screen that turned off.
                 mView.cancelUnlockedRipple()
+                fingerprintEffects.hideTouch()
+                fingerprintEffects.cancelUnlock()
             }
 
             override fun onKeyguardVisibilityChanged(visible: Boolean) {
                 // Relocking must not leave the previous unlock effect above the keyguard.
-                if (visible) mView.cancelUnlockedRipple()
+                if (visible) {
+                    mView.cancelUnlockedRipple()
+                    fingerprintEffects.cancelUnlock()
+                }
             }
 
             override fun onUserSwitching(userId: Int) {
                 mView.cancelUnlockedRipple()
+                fingerprintEffects.cancelUnlock()
             }
 
             override fun onBiometricAuthenticated(
@@ -267,6 +298,8 @@ constructor(
                 isStrongBiometric: Boolean,
             ) {
                 if (biometricSourceType == BiometricSourceType.FINGERPRINT) {
+                    fingerprintEffects.hideTouch()
+                    playFingerprintUnlockEffect()
                     if (SceneContainerFlag.isEnabled) {
                         authRippleInteractor.sendAuthRippleEvent(
                             AuthRippleInteractor.AuthRippleEvent.FadeOut
@@ -311,6 +344,7 @@ constructor(
 
             override fun onKeyguardBouncerStateChanged(bouncerIsOrWillBeShowing: Boolean) {
                 if (bouncerIsOrWillBeShowing) {
+                    fingerprintEffects.hideTouch()
                     if (SceneContainerFlag.isEnabled) {
                         authRippleInteractor.sendAuthRippleEvent(
                             AuthRippleInteractor.AuthRippleEvent.FadeOut
@@ -336,6 +370,14 @@ constructor(
     private val udfpsControllerCallback =
         object : UdfpsController.Callback {
             override fun onFingerDown() {
+                if (
+                    keyguardUpdateMonitor.isFingerprintDetectionRunning &&
+                        keyguardStateController.isShowing &&
+                        fingerprintEffects.hasTouchEffect
+                ) {
+                    sysuiContext.mainExecutor.execute { fingerprintEffects.showTouch() }
+                    return
+                }
                 // only show dwell ripple for device entry
                 if (keyguardUpdateMonitor.isFingerprintDetectionRunning &&
                         udfpsController?.isAnimationEnabled() == false) {
@@ -350,6 +392,7 @@ constructor(
             }
 
             override fun onFingerUp() {
+                sysuiContext.mainExecutor.execute { fingerprintEffects.hideTouch() }
                 if (SceneContainerFlag.isEnabled) {
                     authRippleInteractor.sendAuthRippleEvent(
                         AuthRippleInteractor.AuthRippleEvent.Retract
