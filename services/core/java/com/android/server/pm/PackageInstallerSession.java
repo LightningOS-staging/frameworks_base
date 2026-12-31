@@ -1134,6 +1134,17 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * @return {@code true} iff we need to ask to confirm the permissions?
      */
     @UserActionRequirement
+    private boolean isBuiltInStore(Computer snapshot) {
+        final String installer = getInstallerPackageName();
+        if (installer == null || !Arrays.asList(mContext.getResources().getStringArray(
+                com.android.internal.R.array.config_silentInstallStores)).contains(installer)) {
+            return false;
+        }
+        final PackageStateInternal state = snapshot.getPackageStateInternal(installer);
+        return state != null && state.isSystem()
+                && snapshot.getPackageUid(installer, 0, userId) == mInstallerUid;
+    }
+
     private int computeUserActionRequirement() {
         final String packageName;
         final boolean hasDeviceAdminReceiver;
@@ -1283,6 +1294,10 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 getInstallerPackageName(), mInstallerUid)) {
             // inform the installer to account for the external sources policy.
             return USER_ACTION_REQUIRED;
+        }
+
+        if (isBuiltInStore(snapshot)) {
+            return userActionNotTypicallyNeededResponse;
         }
 
 
