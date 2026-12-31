@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -191,6 +192,7 @@ constructor(
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     @DisplayAware private val statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
     private val shadeWindowRootView: WindowRootView,
+    private val statusBarGestures: StatusBarGestures,
 ) {
     fun create(root: ViewGroup, andThen: (ViewGroup) -> Unit): ComposeView {
         val composeView = ComposeView(root.context)
@@ -235,6 +237,7 @@ constructor(
                                 statusBarRegionSamplingViewModelFactory =
                                     statusBarRegionSamplingViewModelFactory,
                                 onViewCreated = andThen,
+                                statusBarGestures = statusBarGestures,
                                 modifier = Modifier.sysUiResTagContainer(),
                             )
                         }
@@ -288,6 +291,7 @@ fun StatusBarRoot(
     eventAnimationInteractor: SystemStatusEventAnimationInteractor,
     statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     onViewCreated: (ViewGroup) -> Unit,
+    statusBarGestures: StatusBarGestures,
     modifier: Modifier = Modifier,
 ) {
     val displayId = parent.context.displayId
@@ -357,6 +361,7 @@ fun StatusBarRoot(
                         }
                     }
                 )
+                .then(statusBarGestures.modifier(displayId, onLockscreen = false))
                 .thenIf(StatusBarEventForwardingModernization.isEnabled) {
                     Modifier.forwardVerticalDragAndSwipeToShadeRootView(
                         shadeWindowRootView,

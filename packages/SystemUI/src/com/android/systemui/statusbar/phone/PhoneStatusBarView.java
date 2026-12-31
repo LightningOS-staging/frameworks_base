@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -42,6 +43,7 @@ import androidx.annotation.NonNull;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.Flags;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.lightningisland.IslandStatusBarSpace;
 import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector;
@@ -85,6 +87,9 @@ public class PhoneStatusBarView extends FrameLayout {
      * Draw this many pixels into the left/right side of the cutout to optimally use the space
      */
     private int mCutoutSideNudge = 0;
+
+    private int mIslandWidth = 0;
+    private final IslandStatusBarSpace.Listener mIslandListener = this::setIslandSpace;
 
     public PhoneStatusBarView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -135,6 +140,9 @@ public class PhoneStatusBarView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (mContext.getDisplayId() == Display.DEFAULT_DISPLAY) {
+            IslandStatusBarSpace.INSTANCE.addListener(mIslandListener);
+        }
         if (updateDisplayParameters()) {
             updateLayoutForCutout();
         }
@@ -148,6 +156,7 @@ public class PhoneStatusBarView extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        IslandStatusBarSpace.INSTANCE.removeListener(mIslandListener);
         mDisplayCutout = null;
         ViewRootImpl viewRootImpl = getViewRootImpl();
         if (viewRootImpl != null) {
@@ -370,6 +379,15 @@ public class PhoneStatusBarView extends FrameLayout {
         );
     }
 
+    private void setIslandSpace(int width, int extraEnd) {
+        mIslandWidth = width;
+        findViewById(R.id.status_bar_end_side_container).setPaddingRelative(extraEnd, 0, 0, 0);
+        updateCutoutLocation();
+        if (mCutoutSpace != null) {
+            mCutoutSpace.requestLayout();
+        }
+    }
+
     private void updateLayoutForCutout() {
         updateStatusBarHeight();
         updateCutoutLocation();
@@ -379,6 +397,14 @@ public class PhoneStatusBarView extends FrameLayout {
     private void updateCutoutLocation() {
         // Not all layouts have a cutout (e.g., Car)
         if (mCutoutSpace == null) {
+            return;
+        }
+
+        if (mIslandWidth > 0) {
+            mCutoutSpace.setVisibility(View.VISIBLE);
+            ViewGroup.LayoutParams islandParams = mCutoutSpace.getLayoutParams();
+            islandParams.width = mIslandWidth;
+            islandParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
             return;
         }
 

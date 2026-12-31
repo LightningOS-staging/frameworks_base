@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.android.systemui.statusbar.phone
 
 import android.app.StatusBarManager.WINDOW_STATUS_BAR
@@ -42,6 +46,7 @@ import com.android.systemui.shade.domain.interactor.PanelExpansionInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController
+import com.android.systemui.statusbar.data.repository.StatusBarModePerDisplayRepository
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
 import com.android.systemui.statusbar.policy.Clock
@@ -90,7 +95,10 @@ private constructor(
     private val lazyShadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
     private val statusBarWindowControllerStore: StatusBarWindowControllerStore,
     private val tunerService: TunerService,
+    private val statusBarModeRepository: StatusBarModePerDisplayRepository? = null,
 ) : ViewController<PhoneStatusBarView>(view), TunerService.Tunable {
+
+    private val gameSwipeGuard = LightningGameSwipeGuard(view.context)
 
     private lateinit var clock: Clock
     private lateinit var clockCenter: Clock
@@ -374,6 +382,7 @@ private constructor(
         private var initialTouchX = 0f
         private var initialTouchY = 0f
         private var isIntercepting = false
+        private var isGuarded = false
         private val cachedEvents = mutableListOf<MotionEvent>()
 
         override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
@@ -381,6 +390,7 @@ private constructor(
 
             if (event.action == MotionEvent.ACTION_DOWN) {
                 dispatchEventToShadeDisplayPolicy(event)
+                isGuarded = false
             }
 
             // Let ShadeViewController intercept touch events when flexiglass is disabled.
@@ -400,8 +410,14 @@ private constructor(
                     if (dy > touchSlop) {
                         if (!isIntercepting) {
                             isIntercepting = true
-                            dispatchCachedEvents()
+                            isGuarded = blockForGame()
+                            if (isGuarded) {
+                                clearCachedEvents()
+                            } else {
+                                dispatchCachedEvents()
+                            }
                         }
+                        if (isGuarded) return true
                         windowRootView.get().dispatchTouchEvent(event)
                         return true
                     }
@@ -442,6 +458,11 @@ private constructor(
             // If scene framework is enabled, route the touch to it and
             // ignore the rest of the gesture.
             if (SceneContainerFlag.isEnabled) {
+                if (event.action == MotionEvent.ACTION_DOWN) {
+                    isGuarded = blockForGame()
+                }
+                if (isGuarded) return true
+
                 windowRootView.get().dispatchTouchEvent(event)
                 return true
             }
@@ -465,6 +486,10 @@ private constructor(
 
             return shadeViewController.handleExternalTouch(event)
         }
+
+        private fun blockForGame(): Boolean =
+            statusBarModeRepository?.isTransientShown?.value != true &&
+                gameSwipeGuard.shouldBlock()
 
         private fun cacheEvent(event: MotionEvent) {
             cachedEvents.add(MotionEvent.obtain(event))
@@ -519,6 +544,11 @@ private constructor(
         private val statusBarWindowControllerStore: StatusBarWindowControllerStore,
         private val tunerService: TunerService,
     ) {
+        @field:Inject
+        @field:DisplayAware
+        @JvmField
+        var statusBarModeRepository: StatusBarModePerDisplayRepository? = null
+
         fun create(view: PhoneStatusBarView): PhoneStatusBarViewController {
             return PhoneStatusBarViewController(
                 view,
@@ -544,6 +574,7 @@ private constructor(
                 lazyShadeDisplaysRepository,
                 statusBarWindowControllerStore,
                 tunerService,
+                statusBarModeRepository,
             )
         }
     }
