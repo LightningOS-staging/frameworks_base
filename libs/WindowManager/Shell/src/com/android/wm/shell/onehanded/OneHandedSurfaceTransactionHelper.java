@@ -14,12 +14,18 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.wm.shell.onehanded;
 
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Rect;
 import android.view.SurfaceControl;
+import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 
@@ -36,9 +42,11 @@ public class OneHandedSurfaceTransactionHelper {
     private final boolean mEnableCornerRadius;
     private final float mCornerRadius;
     private final float mCornerRadiusAdjustment;
+    private final WindowManager mWindowManager;
 
     public OneHandedSurfaceTransactionHelper(Context context) {
         final Resources res = context.getResources();
+        mWindowManager = context.getSystemService(WindowManager.class);
         mCornerRadiusAdjustment = res.getDimension(
                 com.android.internal.R.dimen.rounded_corner_radius_adjustment);
         mCornerRadius = res.getDimension(com.android.internal.R.dimen.rounded_corner_radius)
@@ -53,7 +61,10 @@ public class OneHandedSurfaceTransactionHelper {
      */
     OneHandedSurfaceTransactionHelper translate(SurfaceControl.Transaction tx, SurfaceControl leash,
             float offset) {
-        tx.setPosition(leash, 0, offset);
+        final Rect screen = mWindowManager.getMaximumWindowMetrics().getBounds();
+        final float scale = 1f - Math.max(0f, offset) / screen.height();
+        tx.setScale(leash, scale, scale)
+                .setPosition(leash, screen.width() * (1f - scale), offset);
         return this;
     }
 

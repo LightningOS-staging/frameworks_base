@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.wm.shell.onehanded;
 
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -117,7 +122,9 @@ public class OneHandedTouchHandler implements OneHandedTransitionCallback {
     }
 
     private boolean isWithinTouchOutsideRegion(float x, float y) {
-        return Math.round(y) < mLastUpdatedBounds.top;
+        return Math.round(y) < mLastUpdatedBounds.top
+                || x * mLastUpdatedBounds.height()
+                        < (float) mLastUpdatedBounds.top * mLastUpdatedBounds.width();
     }
 
     private void onInputEvent(InputEvent ev) {

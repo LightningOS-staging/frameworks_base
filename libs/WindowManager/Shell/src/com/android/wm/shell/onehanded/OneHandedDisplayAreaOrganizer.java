@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.wm.shell.onehanded;
 
 import static com.android.internal.jank.Cuj.CUJ_ONE_HANDED_ENTER_TRANSITION;
@@ -250,6 +255,7 @@ public class OneHandedDisplayAreaOrganizer extends DisplayAreaOrganizer {
                         animator.cancel();
                     }
                     tx.setPosition(leash, 0, 0)
+                            .setScale(leash, 1f, 1f)
                             .setWindowCrop(leash, -1, -1)
                             .setCornerRadius(leash, -1);
                 });
