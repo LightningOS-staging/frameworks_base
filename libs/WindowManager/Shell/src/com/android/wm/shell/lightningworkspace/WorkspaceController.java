@@ -576,11 +576,7 @@ public class WorkspaceController implements ShellTaskOrganizer.TaskListener,
         try {
             final TaskSnapshot snapshot = TaskSnapshotManager.getInstance()
                     .getTaskSnapshot(taskId, TaskSnapshotManager.RESOLUTION_ANY);
-            if (snapshot == null) {
-                return null;
-            }
-            return Bitmap.wrapHardwareBuffer(snapshot.getHardwareBuffer(),
-                    snapshot.getColorSpace());
+            return snapshot == null ? null : snapshot.wrapToBitmap();
         } catch (RemoteException | RuntimeException e) {
             Slog.w(TAG, "Failed to read snapshot", e);
             return null;
