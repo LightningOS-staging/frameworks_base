@@ -7,7 +7,10 @@ package com.android.systemui.volume.dialog.lightning
 
 import android.media.AudioManager
 import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -127,6 +131,11 @@ private val StreamOrder =
 
 private const val STREAM_BLUETOOTH_SCO = 6
 
+private val SlimStreams =
+    listOf(AudioManager.STREAM_RING, AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC)
+private val SlimPanel = Color(0xE020263A)
+private val SlimFill = Color(0xFFC9D6FF)
+
 private class Volumes(
     val binder: LightningVolumeBinder,
     val main: VolumeDialogSliderType,
@@ -192,10 +201,22 @@ fun LightningVolumePanel(
             STYLE_COLUMNS,
             STYLE_ORBIT -> if (expanded) Alignment.Center else side
             STYLE_DOCK -> Alignment.BottomCenter
+            STYLE_SLIM ->
+                if (onLeft) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight
             else -> Alignment.TopCenter
         }
 
-    BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp), contentAlignment = alignment) {
+    val scrim by
+        animateColorAsState(
+            if (style == STYLE_SLIM && expanded) Color.Black.copy(alpha = .45f)
+            else Color.Transparent,
+            tween(300, easing = CubicBezierEasing(.25f, .1f, .25f, 1f)),
+        )
+
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(scrim).padding(12.dp),
+        contentAlignment = alignment,
+    ) {
         val available = maxHeight
         val track =
             Modifier.onGloballyPositioned {
@@ -222,7 +243,88 @@ fun LightningVolumePanel(
             STYLE_RIBBON -> Ribbon(volumes, expanded, toggle, available, track)
             STYLE_ORBIT -> Orbit(volumes, expanded, toggle, available, onLeft, track)
             STYLE_ISLAND -> Island(volumes, expanded, toggle, available, track)
+            STYLE_SLIM -> Slim(volumes, expanded, toggle, available, track)
             else -> Dock(volumes, expanded, toggle, available, track)
+        }
+    }
+}
+
+@Composable
+private fun Slim(
+    volumes: Volumes,
+    expanded: Boolean,
+    toggle: () -> Unit,
+    available: Dp,
+    modifier: Modifier,
+) {
+    val streams =
+        if (expanded) {
+            (SlimStreams.mapNotNull { stream ->
+                    volumes.all.find { it.audioStream == stream }
+                } + volumes.main)
+                .distinctBy { it.audioStream }
+        } else {
+            listOf(volumes.main)
+        }
+    val height = (available - 130.dp).coerceIn(90.dp, 145.dp)
+    val top = (available - 270.dp).coerceIn(0.dp, 117.dp)
+    val colors = MaterialTheme.colorScheme
+    MaterialTheme(
+        colorScheme =
+            colors.copy(
+                onSurface = Color.White,
+                surfaceContainerHigh = Color.White.copy(alpha = .12f),
+            )
+    ) {
+        Panel(
+            RoundedCornerShape(if (expanded) 25.dp else 21.dp),
+            Modifier.padding(top = top).then(modifier),
+            SlimPanel,
+        ) {
+            Column(
+                Modifier.padding(horizontal = if (expanded) 11.dp else 6.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                    streams.forEach { type ->
+                        key(type.audioStream) {
+                            Column(
+                                Modifier.width(41.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                val level = level(volumes, type)
+                                if (level != null) {
+                                    Bar(
+                                        level,
+                                        vertical = true,
+                                        shape = RoundedCornerShape(16.5.dp),
+                                        track = Color.White.copy(alpha = .12f),
+                                        fill = SlimFill,
+                                        modifier = Modifier.width(41.dp).height(height),
+                                    ) {
+                                        CompositionLocalProvider(
+                                            LocalContentColor provides
+                                                if (level.fraction > .2f) SlimPanel.copy(alpha = 1f)
+                                                else Color.White
+                                        ) {
+                                            Icon(
+                                                level.state.icon,
+                                                Modifier.align(Alignment.BottomCenter)
+                                                    .padding(bottom = 10.dp)
+                                                    .size(19.dp),
+                                            )
+                                        }
+                                    }
+                                    if (expanded) Label(level.state.label)
+                                }
+                            }
+                        }
+                    }
+                }
+                MoreButton(expanded, toggle)
+            }
         }
     }
 }

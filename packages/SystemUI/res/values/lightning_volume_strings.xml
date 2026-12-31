@@ -8,4 +8,6 @@
     <string name="lightning_volume_expand">Show all volumes</string>
     <string name="lightning_volume_collapse">Show one volume</string>
     <string name="lightning_volume_apps">App volume</string>
+    <string name="lightning_qs_expand">Expand</string>
+    <string name="lightning_qs_collapse">Collapse</string>
 </resources>

@@ -57,6 +57,7 @@ const val STYLE_RIBBON = 2
 const val STYLE_ORBIT = 3
 const val STYLE_ISLAND = 4
 const val STYLE_DOCK = 5
+const val STYLE_SLIM = 6
 
 fun lightningVolumeStyle(context: Context): Int {
     if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) return 0
@@ -67,7 +68,7 @@ fun lightningVolumeStyle(context: Context): Int {
             0,
             UserHandle.USER_CURRENT,
         )
-    return if (style in STYLE_COLUMNS..STYLE_DOCK) style else 0
+    return if (style in STYLE_COLUMNS..STYLE_SLIM) style else 0
 }
 
 @VolumeDialogScope
@@ -157,7 +158,8 @@ constructor(
         fun hiddenX() =
             when (style) {
                 STYLE_COLUMNS,
-                STYLE_ORBIT -> if (onLeft.value) -distance else distance
+                STYLE_ORBIT,
+                STYLE_SLIM -> if (onLeft.value) -distance else distance
                 else -> 0f
             }
         val hiddenY =
