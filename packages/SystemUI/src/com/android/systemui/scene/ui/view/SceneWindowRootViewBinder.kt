@@ -12,6 +12,8 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
  */
 
 package com.android.systemui.scene.ui.view
@@ -30,6 +32,7 @@ import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
@@ -63,6 +66,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneContainerConfig
 import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.DualShadeEducationalTooltips
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.Scene
@@ -78,10 +82,12 @@ import com.android.systemui.shade.ui.composable.rememberStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
+import com.android.systemui.util.WallpaperDepthUtils
 import com.android.tunable.LocalTunableRegistry
 import com.android.tunable.TunableRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 
 /** View binder that wires up scene container specific view bindings. */
 object SceneWindowRootViewBinder {
@@ -189,6 +195,16 @@ object SceneWindowRootViewBinder {
                         sharedNotificationContainer
                     )
                     view.addView(sharedNotificationContainer)
+                    WallpaperDepthUtils.get()?.let { depth ->
+                        val subject = depth.depthWallpaperView
+                        if (subject.parent == null) {
+                            view.addView(subject, view.indexOfChild(sharedNotificationContainer))
+                        }
+                        launch {
+                            snapshotFlow { viewModel.currentScene == Scenes.Lockscreen }
+                                .collect { depth.onLockscreenSceneChanged(it) }
+                        }
+                    }
                     // Reset any margins in case the sharedNotificationContainer still holds
                     // non-zero margins from its time as a child of legacyView.
                     val marginLayoutParams =

@@ -1161,7 +1161,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces,
         // Z-order: wallpaper -> clock -> depth image -> notifications
         ViewGroup root = getNotificationShadeWindowView();
         View depthWallpaperView = mWallpaperDepthUtils.getDepthWallpaperView();
-        if (depthWallpaperView.getParent() == null) {
+        if (!SceneContainerFlag.isEnabled() && depthWallpaperView.getParent() == null) {
             root.setClipChildren(false);
             root.setClipToPadding(false);
             // Insert after KeyguardRootView (clock) but before SharedNotificationContainer

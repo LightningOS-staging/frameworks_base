@@ -91,6 +91,7 @@ public class WallpaperDepthUtils {
     private boolean mDozing;
     private boolean mBouncerShowing;
     private boolean mGlanceableHubShowing;
+    private boolean mOnLockscreenScene = true;
     private boolean mWallpaperLoaded = false;
     private boolean mWallpaperColorsListenerRegistered = false;
     private String mPreviousWallpaperPath;
@@ -295,6 +296,19 @@ public class WallpaperDepthUtils {
         updateSpatialEffectActive();
     }
 
+    public void onLockscreenSceneChanged(boolean onLockscreen) {
+        if (mOnLockscreenScene == onLockscreen) {
+            return;
+        }
+        mOnLockscreenScene = onLockscreen;
+        if (onLockscreen) {
+            updateDepthWallpaperVisibility();
+        } else {
+            hideDepthWallpaper();
+        }
+        updateSpatialEffectActive();
+    }
+
     private final TunerService.Tunable mTunable = new TunerService.Tunable() {
         @Override
         public void onTuningChanged(String key, String newValue) {
@@ -477,6 +491,7 @@ public class WallpaperDepthUtils {
                 && !mDozing
                 && !mBouncerShowing
                 && !mGlanceableHubShowing
+                && mOnLockscreenScene
                 && !mUnlocking
                 && onKeyguard
                 && !isLandscape()
