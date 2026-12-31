@@ -13,6 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.brightness.ui.compose
 
@@ -30,6 +39,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
@@ -52,11 +62,11 @@ import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfig
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,6 +96,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -103,13 +114,13 @@ import com.android.compose.modifiers.sliderPercentage
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.drawInOverlay
+import com.android.internal.util.lightning.ControlStyles
 import com.android.server.display.feature.flags.Flags
 import com.android.systemui.biometrics.Utils.toBitmap
 import com.android.systemui.brightness.domain.model.GammaBrightness
 import com.android.systemui.brightness.ui.compose.AnimationSpecs.IconAppearSpec
 import com.android.systemui.brightness.ui.compose.AnimationSpecs.IconDisappearSpec
 import com.android.systemui.brightness.ui.compose.InternalDimensions.IconPadding
-import com.android.systemui.brightness.ui.compose.InternalDimensions.SliderTrackRoundedCorner
 import com.android.systemui.brightness.ui.compose.InternalDimensions.ThumbTrackGapSize
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
 import com.android.systemui.brightness.ui.viewmodel.Drag
@@ -120,8 +131,13 @@ import com.android.systemui.haptics.slider.SeekableSliderTrackerConfig
 import com.android.systemui.haptics.slider.SliderHapticFeedbackConfig
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.lightning.controls.LightningSliderTrack
+import com.android.systemui.lightning.controls.rememberSliderStyle
+import com.android.systemui.lightning.material.lightningMaterial
+import com.android.systemui.lightning.material.rememberLightningMaterial
 import com.android.systemui.res.R
 import com.android.systemui.util.policy.PolicyRestriction
+import kotlin.math.max
 import lineageos.providers.LineageSettings
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
@@ -329,6 +345,7 @@ private fun drawAutoBrightnessButton(
             MaterialTheme.colorScheme.primary
         } else {
             LocalAndroidColorScheme.current.surfaceEffect1
+                .lightningMaterial(rememberLightningMaterial())
         }
     )
     val iconTint by animateColorAsState(
@@ -419,6 +436,7 @@ fun BrightnessSliderContainer(
         )
 
     val isRestricted = restriction is PolicyRestriction.Restricted
+    val backgroundCorner = dimensions.styled().backgroundRoundedCorner
     Box(
         modifier =
             modifier
@@ -458,7 +476,7 @@ fun BrightnessSliderContainer(
                                     dimensions.backgroundFrameWidth,
                                     dimensions.backgroundFrameHeight,
                                 ),
-                                dimensions.backgroundRoundedCorner,
+                                backgroundCorner,
                                 containerColor,
                             )
                         }
@@ -498,9 +516,27 @@ data class ContainerColors(val idleColor: Color, val mirrorColor: Color) {
         fun singleColor(color: Color) = ContainerColors(color, color)
 
         val defaultContainerColor: Color
-            @Composable @ReadOnlyComposable get() = colorResource(R.color.shade_panel_fallback)
+            @Composable
+            get() =
+                colorResource(R.color.shade_panel_fallback)
+                    .lightningMaterial(rememberLightningMaterial())
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun BrightnessSliderDimensions.styled(): BrightnessSliderDimensions =
+    if (this != BrightnessSliderDimensions.Default) {
+        this
+    } else {
+        copy(
+            thumbHeight = dimensionResource(R.dimen.lightning_slider_thumb_height),
+            thumbWidth = dimensionResource(R.dimen.lightning_slider_thumb_width),
+            trackHeight = dimensionResource(R.dimen.lightning_slider_track_height),
+            backgroundRoundedCorner =
+                dimensionResource(R.dimen.lightning_slider_track_corner) * 2,
+        )
+    }
 
 data class BrightnessSliderDimensions(
     val iconSize: DpSize,
@@ -541,6 +577,15 @@ fun BrightnessSliderContent(
     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
     colors: SliderColors = SystemUISliderColors.Defaults,
 ) {
+    val styled = dimensions.styled()
+    val trackCorner = dimensionResource(R.dimen.lightning_slider_track_corner)
+    val isDefault = dimensions == BrightnessSliderDimensions.Default
+    val trackGap =
+        if (isDefault) dimensionResource(R.dimen.lightning_slider_track_gap)
+        else ThumbTrackGapSize
+    val trackInsideCorner = dimensionResource(R.dimen.lightning_slider_track_inside_corner)
+    val thumbBorder = dimensionResource(R.dimen.lightning_slider_thumb_border)
+    val thumbBorderColor = colorResource(R.color.lightning_slider_thumb_border_color)
     val resolvedPainterProvider: () -> Painter =
         if (iconPainterProvider != null) {
             iconPainterProvider
@@ -571,6 +616,8 @@ fun BrightnessSliderContent(
             }
         }
 
+    val sliderStyle = rememberSliderStyle()
+
     Slider(
         value = value,
         valueRange = valueRange,
@@ -581,14 +628,51 @@ fun BrightnessSliderContent(
         modifier = modifier,
         interactionSource = interactionSource,
         thumb = {
+            if (sliderStyle != ControlStyles.DEFAULT) {
+                Spacer(Modifier.size(styled.thumbWidth, styled.thumbHeight))
+                return@Slider
+            }
             SliderDefaults.Thumb(
                 interactionSource = interactionSource,
                 enabled = enabled,
-                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
+                thumbSize = DpSize(styled.thumbWidth, styled.thumbHeight),
                 colors = colors,
+                modifier =
+                    Modifier.thenIf(thumbBorder > 0.dp) {
+                        Modifier.border(thumbBorder, thumbBorderColor, CircleShape)
+                    },
             )
         },
         track = { sliderState ->
+            if (sliderStyle != ControlStyles.DEFAULT) {
+                LightningSliderTrack(
+                    style = sliderStyle,
+                    fraction = { sliderState.coercedValueAsFraction },
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                    modifier = Modifier.fillMaxWidth().height(styled.trackHeight),
+                ) {
+                    if (
+                        sliderStyle == ControlStyles.SLIDER_GAPLINE ||
+                            sliderStyle == ControlStyles.SLIDER_VESSEL
+                    ) {
+                        val iconWidth = iconSize.toSize().width
+                        val onFill =
+                            size.width * sliderState.coercedValueAsFraction >
+                                iconWidth + IconPadding.toPx() * 2 ||
+                                sliderStyle == ControlStyles.SLIDER_VESSEL
+                        trackIcon(
+                            Offset(
+                                iconWidth + IconPadding.toPx() * 2,
+                                size.height / 2 - iconSize.toSize().height / 2,
+                            ),
+                            if (onFill) activeIconColor else inactiveIconColor,
+                            1f,
+                        )
+                    }
+                }
+                return@Slider
+            }
             var showIconActive by remember { mutableStateOf(true) }
             val iconActiveAlphaAnimatable = remember {
                 Animatable(
@@ -625,24 +709,25 @@ fun BrightnessSliderContent(
                             iconInactiveAlphaAnimatable.value exportAs
                                 BrightnessSliderMotionTestKeys.InactiveIconAlpha
                         }
-                        .height(dimensions.trackHeight)
+                        .height(styled.trackHeight)
                         .drawWithContent {
                             drawContent()
 
                             val yOffset = size.height / 2 - iconSize.toSize().height / 2
                             val activeTrackStart = 0f
+                            val iconGap = max(trackGap.toPx(), styled.thumbWidth.toPx() / 2)
                             val activeTrackEnd =
-                                size.width * sliderState.coercedValueAsFraction -
-                                    ThumbTrackGapSize.toPx()
-                            val inactiveTrackStart = activeTrackEnd + ThumbTrackGapSize.toPx() * 2
+                                size.width * sliderState.coercedValueAsFraction - iconGap
+                            val inactiveTrackStart = activeTrackEnd + iconGap * 2
                             val inactiveTrackEnd = size.width
 
                             val activeTrackWidth = activeTrackEnd - activeTrackStart
                             val inactiveTrackWidth = inactiveTrackEnd - inactiveTrackStart
 
                             if (
-                                iconSize.toSize().width <
-                                    inactiveTrackWidth - IconPadding.toPx() * 2
+                                iconSize.toSize().height <= size.height &&
+                                    iconSize.toSize().width <
+                                        inactiveTrackWidth - IconPadding.toPx() * 2
                             ) {
                                 showIconActive = false
                                 trackIcon(
@@ -651,7 +736,8 @@ fun BrightnessSliderContent(
                                     iconInactiveAlphaAnimatable.value,
                                 )
                             } else if (
-                                iconSize.toSize().width < activeTrackWidth - IconPadding.toPx() * 2
+                                iconSize.toSize().height <= size.height &&
+                                    iconSize.toSize().width < activeTrackWidth - IconPadding.toPx() * 2
                             ) {
                                 showIconActive = true
                                 trackIcon(
@@ -661,10 +747,10 @@ fun BrightnessSliderContent(
                                 )
                             }
                         },
-                trackCornerSize = SliderTrackRoundedCorner,
-                trackInsideCornerSize = 2.dp,
+                trackCornerSize = trackCorner,
+                trackInsideCornerSize = trackInsideCorner,
                 drawStopIndicator = null,
-                thumbTrackGapSize = ThumbTrackGapSize,
+                thumbTrackGapSize = trackGap,
                 colors = colors,
             )
         },
@@ -672,7 +758,6 @@ fun BrightnessSliderContent(
 }
 
 private object InternalDimensions {
-    val SliderTrackRoundedCorner = 12.dp
     val IconPadding = 6.dp
     val ThumbTrackGapSize = 6.dp
 }

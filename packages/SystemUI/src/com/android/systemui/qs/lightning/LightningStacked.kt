@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.theme.LocalAndroidColorScheme
+import com.android.systemui.lightning.controls.LightningSwitch
 import com.android.systemui.lightning.material.lightningMaterial
 import com.android.systemui.lightning.material.lightningMaterialRim
 import com.android.systemui.lightning.material.rememberLightningMaterial
@@ -541,7 +541,7 @@ private fun ArrangeBlocks(blocks: StackedBlocks, onDone: () -> Unit) {
                     ) {
                         save(blocks.move(block, 1))
                     }
-                    Switch(
+                    LightningSwitch(
                         checked = block !in blocks.hidden,
                         onCheckedChange = { save(blocks.show(block, it)) },
                         modifier = Modifier.semantics { contentDescription = name },
