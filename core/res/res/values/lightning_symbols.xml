@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
      SPDX-FileCopyrightText: Evolution X
+     SPDX-FileCopyrightText: 2026 LightningOS
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
@@ -107,4 +108,9 @@
     <java-symbol type="dimen" format="float" name="presentation_clock_text_size" />
     <java-symbol type="dimen" format="float" name="large_clock_text_size" />
     <java-symbol type="dimen" format="float" name="small_clock_text_size" />
+    <java-symbol type="string" name="theme_store_off_title" />
+    <java-symbol type="string" name="theme_store_off_text" />
+
+    <java-symbol type="drawable" name="switch_track_material" />
+    <java-symbol type="drawable" name="switch_thumb_material_anim" />
 </resources>
