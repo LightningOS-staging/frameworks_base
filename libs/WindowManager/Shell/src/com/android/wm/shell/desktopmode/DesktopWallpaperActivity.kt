@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,18 +18,28 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager.getCurrentUser
+import android.app.ActivityOptions
 import android.app.TaskInfo
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.os.Bundle
+import android.os.UserHandle
+import android.provider.Settings
+import android.text.TextUtils
 import android.util.Log
+import android.view.Display
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -114,6 +125,7 @@ class DesktopWallpaperActivity : FragmentActivity() {
         )
         initialDisplayId = displayId
         gestureDetector = createWallpaperTouchGestureDetector()
+        if (displayId != Display.DEFAULT_DISPLAY) addDesktopShortcuts()
     }
 
     override fun onResume() {
@@ -136,6 +148,63 @@ class DesktopWallpaperActivity : FragmentActivity() {
 
     override fun onTouchEvent(event: MotionEvent): Boolean =
         gestureDetector.onTouchEvent(event) || super.onTouchEvent(event)
+
+    private fun addDesktopShortcuts() {
+        val userContext = createContextAsUser(UserHandle.of(currentUser), 0)
+        val pm = userContext.packageManager
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val column =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+            }
+        val queries =
+            listOf(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_FILES),
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY),
+                Intent(Settings.ACTION_SETTINGS),
+            )
+        for (query in queries) {
+            val target = pm.queryIntentActivities(query, 0).firstOrNull() ?: continue
+            val intent =
+                pm.getLaunchIntentForPackage(target.activityInfo.packageName) ?: continue
+            val app = pm.resolveActivity(intent, 0) ?: continue
+            val icon = app.loadIcon(pm).apply { setBounds(0, 0, dp(44), dp(44)) }
+            val shortcut =
+                TextView(this).apply {
+                    text = app.loadLabel(pm)
+                    textSize = 11f
+                    setTextColor(Color.WHITE)
+                    setShadowLayer(dp(2).toFloat(), 0f, 0f, Color.BLACK)
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    compoundDrawablePadding = dp(4)
+                    setCompoundDrawables(null, icon, null, null)
+                    isFocusable = true
+                    setOnClickListener {
+                        val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId)
+                        userContext.startActivity(intent, options.toBundle())
+                    }
+                }
+            column.addView(
+                shortcut,
+                LinearLayout.LayoutParams(dp(64), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(14)
+                },
+            )
+        }
+        val root = FrameLayout(this).apply { fitsSystemWindows = true }
+        root.addView(
+            column,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        setContentView(root)
+    }
 
     private fun createWallpaperTouchGestureDetector() =
         GestureDetector(
