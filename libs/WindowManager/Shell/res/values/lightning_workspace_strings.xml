@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="lightning_workspace_add_title">Add to workspace</string>
+    <string name="lightning_workspace_count">%1$d of %2$d open</string>
+    <string name="lightning_workspace_switch">Switch to %1$s</string>
+    <string name="lightning_workspace_open">Open workspace</string>
+    <string name="lightning_workspace_pin">Pin</string>
+    <string name="lightning_workspace_unpin">Unpin</string>
+    <string name="lightning_workspace_minimise">Minimise</string>
+    <string name="lightning_workspace_close">Close app</string>
+    <string name="lightning_workspace_unsupported">This app can\'t be used in a workspace</string>
+</resources>
