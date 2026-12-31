@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
@@ -146,6 +147,8 @@ fun LightningMediaCard(
     square: Boolean,
     modifier: Modifier = Modifier,
     onOpen: (() -> Unit)? = null,
+    previous: Boolean = false,
+    radius: Dp = 24.dp,
 ) {
     val context = LocalContext.current
     val viewModel =
@@ -157,11 +160,11 @@ fun LightningMediaCard(
         }
     val card = viewModel.cards.getOrNull(viewModel.currentIndex)
     if (card == null) {
-        LightningIdleMediaCard(square, modifier)
+        LightningIdleMediaCard(square, modifier, radius)
         return
     }
     val material = rememberLightningMaterial()
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(radius)
     var expandableModifier =
         modifier
             .clip(shape)
@@ -203,6 +206,7 @@ fun LightningMediaCard(
             MediaArt(card, Modifier.size(44.dp))
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) { MediaLabels(card) }
+            if (previous) MediaButton(card.navigation.left, Modifier.size(40.dp))
             PlayPause(card.playPauseAction, Modifier.size(40.dp))
             MediaButton(card.navigation.right, Modifier.size(40.dp))
         }
@@ -211,12 +215,12 @@ fun LightningMediaCard(
 
 @OptIn(ExperimentalAnimationGraphicsApi::class)
 @Composable
-fun LightningIdleMediaCard(square: Boolean, modifier: Modifier = Modifier) {
+fun LightningIdleMediaCard(square: Boolean, modifier: Modifier = Modifier, radius: Dp = 24.dp) {
     val context = LocalContext.current
     val audio = remember(context) { context.getSystemService(AudioManager::class.java)!! }
     val sessions = remember(context) { context.getSystemService(MediaSessionManager::class.java)!! }
     val material = rememberLightningMaterial()
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(radius)
     val open = {
         val intent =
             context.packageManager.getLaunchIntentForPackage(

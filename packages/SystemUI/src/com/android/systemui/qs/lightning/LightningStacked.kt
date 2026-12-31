@@ -99,6 +99,15 @@ fun ContentScope.LightningStackedPanel(
         )
         return
     }
+    if (qs.horizon) {
+        LightningHorizonPanel(
+            containerViewModel,
+            listening,
+            detailsViewModel,
+            modifier,
+        )
+        return
+    }
     val context = LocalContext.current
     val tiles = containerViewModel.tileGridViewModel.tileViewModels
     val bySpec = tiles.associateBy { it.spec.spec }

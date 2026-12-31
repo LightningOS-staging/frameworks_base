@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,6 +89,7 @@ fun LightningSlider(
     enabled: Boolean = true,
     onLongPress: (() -> Unit)? = null,
     iconTint: Color? = null,
+    corner: Dp? = null,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val interactionSource = remember { MutableInteractionSource() }
@@ -135,7 +137,10 @@ fun LightningSlider(
     val material = rememberLightningMaterial()
     val colors = MaterialTheme.colorScheme
     val track = LocalAndroidColorScheme.current.surfaceEffect1.lightningMaterial(material)
-    val shape = RoundedCornerShape(dimensionResource(R.dimen.lightning_slider_track_corner) * 2)
+    val shape =
+        RoundedCornerShape(
+            corner ?: (dimensionResource(R.dimen.lightning_slider_track_corner) * 2)
+        )
     val style = LocalLightningQs.current.style
     val outlineWidth = dimensionResource(R.dimen.lightning_ui_outline_width)
     val border = style?.border?.invoke(colors)
@@ -266,6 +271,7 @@ fun LightningBrightnessSlider(
     vertical: Boolean = true,
     onLongPress: (() -> Unit)? = null,
     iconTint: Color? = null,
+    corner: Dp? = null,
 ) {
     val gamma = viewModel.currentBrightness.value
     if (gamma == BrightnessSliderViewModel.initialValue.value) {
@@ -333,6 +339,7 @@ fun LightningBrightnessSlider(
         vertical = vertical,
         onLongPress = onLongPress,
         iconTint = iconTint,
+        corner = corner,
     )
 }
 
@@ -343,6 +350,7 @@ fun LightningVolumeSlider(
     vertical: Boolean = true,
     onLongPress: (() -> Unit)? = null,
     iconTint: Color? = null,
+    corner: Dp? = null,
 ) {
     val state by viewModel.slider.collectAsStateWithLifecycle()
     if (state == SliderState.Empty) {
@@ -362,5 +370,6 @@ fun LightningVolumeSlider(
         enabled = state.isEnabled,
         onLongPress = onLongPress,
         iconTint = iconTint,
+        corner = corner,
     )
 }

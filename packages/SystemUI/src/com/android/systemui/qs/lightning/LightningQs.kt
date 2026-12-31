@@ -50,6 +50,7 @@ private const val KEY_TILE_MIX = "lightning_qs_tile_mix"
 const val KEY_BLOCKS = "lightning_qs_blocks"
 private const val STYLE_STACKED = 11
 private const val STYLE_CONTROL = 12
+private const val STYLE_HORIZON = 13
 
 const val LIGHTNING_TOP_DECK = 1
 const val LIGHTNING_TOP_FLAT = 2
@@ -169,6 +170,7 @@ data class LightningQs(
     val depth: Boolean = false,
     val stacked: Boolean = false,
     val control: Boolean = false,
+    val horizon: Boolean = false,
     val blocks: String? = null,
 ) {
     fun tileRadius(active: Boolean, default: Dp): Dp =
@@ -177,7 +179,8 @@ data class LightningQs(
             2 -> 22.dp
             3 -> 8.dp
             else ->
-                if (stacked) 99.dp
+                if (horizon) 18.dp
+                else if (stacked) 99.dp
                 else style?.let { if (active) it.activeRadius else it.radius } ?: default
         }
 
@@ -186,7 +189,7 @@ data class LightningQs(
             1 -> 99.dp
             2 -> 16.dp
             3 -> 6.dp
-            else -> if (stacked) 99.dp else default
+            else -> if (horizon) 18.dp else if (stacked) 99.dp else default
         }
 }
 
@@ -210,8 +213,9 @@ private fun ContentResolver.readLightningQs(): LightningQs =
         pageSwipe = lightningInt(KEY_PAGE_SWIPE) != 0,
         overpull = lightningInt(KEY_OVERPULL) != 0,
         depth = lightningInt(KEY_DEPTH) != 0,
-        stacked = lightningInt(KEY_STYLE) in STYLE_STACKED..STYLE_CONTROL,
+        stacked = lightningInt(KEY_STYLE) in STYLE_STACKED..STYLE_HORIZON,
         control = lightningInt(KEY_STYLE) == STYLE_CONTROL,
+        horizon = lightningInt(KEY_STYLE) == STYLE_HORIZON,
         blocks = Settings.System.getStringForUser(this, KEY_BLOCKS, UserHandle.USER_CURRENT),
     )
 
@@ -270,7 +274,7 @@ fun LightningQsTheme(qs: LightningQs, content: @Composable () -> Unit) {
     val baseColors = MaterialTheme.colorScheme
     val baseAndroidColors = LocalAndroidColorScheme.current
     val (colors, androidColors) =
-        remember(style, qs.control, qs.tint, baseColors, baseAndroidColors) {
+        remember(style, qs.control, qs.horizon, qs.tint, baseColors, baseAndroidColors) {
             var colors = baseColors
             var androidColors = baseAndroidColors
             if (style != null) {
@@ -301,6 +305,21 @@ fun LightningQsTheme(qs: LightningQs, content: @Composable () -> Unit) {
                     )
                 androidColors =
                     androidColors.copy(surfaceEffect1 = ControlCard, surfaceEffect2 = raised)
+            }
+            if (qs.horizon) {
+                val faint = Color.White.copy(alpha = .18f)
+                val track = Color.White.copy(alpha = .22f)
+                colors =
+                    colors.copy(
+                        onSurface = Color.White,
+                        onSurfaceVariant = Color.White.copy(alpha = .7f),
+                        surfaceContainer = faint,
+                        surfaceContainerHigh = faint,
+                        surfaceContainerHighest = faint,
+                        secondaryContainer = faint,
+                    )
+                androidColors =
+                    androidColors.copy(surfaceEffect1 = track, surfaceEffect2 = faint)
             }
             qs.tint?.let { colors = colors.copy(primary = it, onPrimary = TintInk) }
             colors to androidColors
