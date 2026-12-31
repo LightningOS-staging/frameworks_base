@@ -215,12 +215,10 @@ fun LightningMediaCard(
 
 @OptIn(ExperimentalAnimationGraphicsApi::class)
 @Composable
-fun LightningIdleMediaCard(square: Boolean, modifier: Modifier = Modifier, radius: Dp = 24.dp) {
+internal fun rememberIdleMediaActions(): Pair<() -> Unit, () -> Unit> {
     val context = LocalContext.current
     val audio = remember(context) { context.getSystemService(AudioManager::class.java)!! }
     val sessions = remember(context) { context.getSystemService(MediaSessionManager::class.java)!! }
-    val material = rememberLightningMaterial()
-    val shape = RoundedCornerShape(radius)
     val open = {
         val intent =
             context.packageManager.getLaunchIntentForPackage(
@@ -240,6 +238,16 @@ fun LightningIdleMediaCard(square: Boolean, modifier: Modifier = Modifier, radiu
             }
         }
     }
+    return open to play
+}
+
+@OptIn(ExperimentalAnimationGraphicsApi::class)
+@Composable
+fun LightningIdleMediaCard(square: Boolean, modifier: Modifier = Modifier, radius: Dp = 24.dp) {
+    val context = LocalContext.current
+    val material = rememberLightningMaterial()
+    val shape = RoundedCornerShape(radius)
+    val (open, play) = rememberIdleMediaActions()
     val cardModifier =
         modifier
             .clip(shape)

@@ -48,9 +48,11 @@ private const val KEY_OVERPULL = "lightning_qs_overpull"
 internal const val KEY_PAGE_SWIPE = "lightning_qs_page_swipe"
 private const val KEY_TILE_MIX = "lightning_qs_tile_mix"
 const val KEY_BLOCKS = "lightning_qs_blocks"
+const val KEY_GRID = "lightning_qs_grid"
 private const val STYLE_STACKED = 11
 private const val STYLE_CONTROL = 12
 private const val STYLE_HORIZON = 13
+private const val STYLE_BLOCKS = 14
 
 const val LIGHTNING_TOP_DECK = 1
 const val LIGHTNING_TOP_FLAT = 2
@@ -71,6 +73,7 @@ private val Keys =
         KEY_OVERPULL,
         KEY_DEPTH,
         KEY_BLOCKS,
+        KEY_GRID,
     )
 
 private val TintInk = Color(0xFF14161C)
@@ -172,7 +175,10 @@ data class LightningQs(
     val control: Boolean = false,
     val horizon: Boolean = false,
     val blocks: String? = null,
+    val frost: Boolean = false,
+    val grid: String? = null,
 ) {
+
     fun tileRadius(active: Boolean, default: Dp): Dp =
         when (shape) {
             1 -> 99.dp
@@ -198,9 +204,10 @@ val LocalLightningQs = staticCompositionLocalOf { LightningQs() }
 private fun ContentResolver.lightningInt(key: String, default: Int = 0): Int =
     Settings.System.getIntForUser(this, key, default, UserHandle.USER_CURRENT)
 
-private fun ContentResolver.readLightningQs(): LightningQs =
-    LightningQs(
-        style = Styles.getOrNull(lightningInt(KEY_STYLE) - 1),
+private fun ContentResolver.readLightningQs(): LightningQs {
+    val selected = lightningInt(KEY_STYLE, STYLE_BLOCKS)
+    return LightningQs(
+        style = Styles.getOrNull(selected - 1),
         shape = lightningInt(KEY_SHAPE),
         tint = Tints.getOrNull(lightningInt(KEY_TINT) - 1),
         labels = lightningInt(KEY_LABELS, 1) != 0,
@@ -213,11 +220,14 @@ private fun ContentResolver.readLightningQs(): LightningQs =
         pageSwipe = lightningInt(KEY_PAGE_SWIPE) != 0,
         overpull = lightningInt(KEY_OVERPULL) != 0,
         depth = lightningInt(KEY_DEPTH) != 0,
-        stacked = lightningInt(KEY_STYLE) in STYLE_STACKED..STYLE_HORIZON,
-        control = lightningInt(KEY_STYLE) == STYLE_CONTROL,
-        horizon = lightningInt(KEY_STYLE) == STYLE_HORIZON,
+        stacked = selected in STYLE_STACKED..STYLE_BLOCKS,
+        control = selected == STYLE_CONTROL,
+        horizon = selected == STYLE_HORIZON,
         blocks = Settings.System.getStringForUser(this, KEY_BLOCKS, UserHandle.USER_CURRENT),
+        frost = selected == STYLE_BLOCKS,
+        grid = Settings.System.getStringForUser(this, KEY_GRID, UserHandle.USER_CURRENT),
     )
+}
 
 @Composable
 fun rememberLightningQs(visible: Boolean): LightningQs {

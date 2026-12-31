@@ -54,6 +54,9 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.material3.Text
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
@@ -90,6 +93,7 @@ fun LightningSlider(
     onLongPress: (() -> Unit)? = null,
     iconTint: Color? = null,
     corner: Dp? = null,
+    caption: String? = null,
 ) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val interactionSource = remember { MutableInteractionSource() }
@@ -113,6 +117,8 @@ fun LightningSlider(
     val start = valueRange.start
     val span = (valueRange.endInclusive - start).takeIf { it > 0f } ?: 1f
     val fraction = (((pending ?: value) - start) / span).coerceIn(0f, 1f)
+
+    val shownFraction = if (caption == null) fraction else fraction.coerceAtLeast(.12f)
 
     val set by
         rememberUpdatedState { position: Offset, width: Int, height: Int ->
@@ -238,14 +244,30 @@ fun LightningSlider(
             Modifier.align(if (vertical) Alignment.BottomCenter else Alignment.CenterStart)
                 .then(
                     if (vertical) {
-                        Modifier.fillMaxWidth().fillMaxHeight(fraction)
+                        Modifier.fillMaxWidth().fillMaxHeight(shownFraction)
                     } else {
-                        Modifier.fillMaxHeight().fillMaxWidth(fraction)
+                        Modifier.fillMaxHeight().fillMaxWidth(shownFraction)
                     }
                 )
                 .background(colors.primary)
         )
-        if (icon != null) {
+        if (caption != null) {
+            Text(
+                text = caption,
+                color = colors.onPrimary,
+                fontSize = if (vertical) 11.sp else 12.sp,
+                maxLines = 1,
+                modifier =
+                    Modifier.align(
+                            if (vertical) Alignment.BottomCenter else Alignment.CenterStart
+                        )
+                        .padding(
+                            start = if (vertical) 0.dp else 18.dp,
+                            bottom = if (vertical) 12.dp else 0.dp,
+                        )
+                        .clearAndSetSemantics {},
+            )
+        } else if (icon != null) {
             Icon(
                 painter = icon,
                 contentDescription = null,
@@ -272,6 +294,7 @@ fun LightningBrightnessSlider(
     onLongPress: (() -> Unit)? = null,
     iconTint: Color? = null,
     corner: Dp? = null,
+    caption: String? = null,
 ) {
     val gamma = viewModel.currentBrightness.value
     if (gamma == BrightnessSliderViewModel.initialValue.value) {
@@ -340,6 +363,7 @@ fun LightningBrightnessSlider(
         onLongPress = onLongPress,
         iconTint = iconTint,
         corner = corner,
+        caption = caption,
     )
 }
 
@@ -351,6 +375,7 @@ fun LightningVolumeSlider(
     onLongPress: (() -> Unit)? = null,
     iconTint: Color? = null,
     corner: Dp? = null,
+    caption: String? = null,
 ) {
     val state by viewModel.slider.collectAsStateWithLifecycle()
     if (state == SliderState.Empty) {
@@ -371,5 +396,6 @@ fun LightningVolumeSlider(
         onLongPress = onLongPress,
         iconTint = iconTint,
         corner = corner,
+        caption = caption,
     )
 }

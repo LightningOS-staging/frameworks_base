@@ -90,6 +90,15 @@ fun ContentScope.LightningStackedPanel(
     modifier: Modifier = Modifier,
 ) {
     val qs = LocalLightningQs.current
+    if (qs.frost) {
+        LightningBlockPanel(
+            containerViewModel,
+            listening,
+            detailsViewModel,
+            modifier,
+        )
+        return
+    }
     if (qs.control) {
         LightningControlPanel(
             containerViewModel,
@@ -450,12 +459,28 @@ private fun DarkThemeButton() {
         label = stringResource(R.string.quick_settings_ui_mode_night_label),
         active = dark,
     ) {
-        val keyguard = context.getSystemService(KeyguardManager::class.java)
-        if (keyguard?.isKeyguardLocked == false) {
-            context.getSystemService(UiModeManager::class.java)?.setNightModeActivated(!dark)
-        }
+        setDarkTheme(context, !dark)
     }
 }
+
+internal fun setDarkTheme(context: Context, dark: Boolean) {
+    val keyguard = context.getSystemService(KeyguardManager::class.java)
+    if (keyguard?.isKeyguardLocked == false) {
+        context.getSystemService(UiModeManager::class.java)?.setNightModeActivated(dark)
+    }
+}
+
+internal fun nextRingerMode(context: Context, mode: Int): Int =
+    when (mode) {
+        AudioManager.RINGER_MODE_NORMAL ->
+            if (context.getSystemService(Vibrator::class.java)?.hasVibrator() == true) {
+                AudioManager.RINGER_MODE_VIBRATE
+            } else {
+                AudioManager.RINGER_MODE_SILENT
+            }
+        AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
+        else -> AudioManager.RINGER_MODE_NORMAL
+    }
 
 @Composable
 internal fun rememberRingerMode(): MutableState<Int> {
@@ -491,8 +516,6 @@ internal fun rememberRingerMode(): MutableState<Int> {
 @Composable
 private fun SoundModeButton() {
     val context = LocalContext.current
-    val hasVibrator =
-        remember { context.getSystemService(Vibrator::class.java)?.hasVibrator() == true }
     var ringer by rememberRingerMode()
     val (icon, label) =
         when (ringer) {
@@ -507,15 +530,7 @@ private fun SoundModeButton() {
         label = stringResource(label),
         active = ringer == AudioManager.RINGER_MODE_NORMAL,
     ) {
-        val next =
-            when (ringer) {
-                AudioManager.RINGER_MODE_NORMAL ->
-                    if (hasVibrator) AudioManager.RINGER_MODE_VIBRATE
-                    else AudioManager.RINGER_MODE_SILENT
-                AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
-                else -> AudioManager.RINGER_MODE_NORMAL
-            }
-        ringer = next
+        ringer = nextRingerMode(context, ringer)
     }
 }
 

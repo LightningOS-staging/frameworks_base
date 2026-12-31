@@ -282,6 +282,12 @@ constructor(
                 statusBarHeightPx = contentViewModel.statusBarHeightPx,
                 dimensions = shadeDimensions,
                 enableTransparency = contentViewModel.isTransparencyEnabled,
+                background =
+                    when {
+                        !LocalLightningQs.current.frost -> null
+                        contentViewModel.isTransparencyEnabled -> Color(0x470A0C1C)
+                        else -> Color(0xFF12162E)
+                    },
                 addShadow = contentViewModel.addShadow,
                 onScrimClicked = contentViewModel::onScrimClicked,
                 onBackgroundPlaced = { bounds, topRadius, bottomRadius ->
@@ -511,7 +517,11 @@ private fun ContentScope.QuickSettingsLayout(
                 .then(if (pull != null) Modifier.lightningOverpull(pull) else Modifier)
                 .lightningReveal()
                 .lightningPanel()
-                .padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
+                .padding(
+                    horizontal =
+                        if (lightningQs.frost) 14.dp
+                        else QuickSettingsShade.Dimensions.HorizontalPadding
+                ),
     ) {
         if (ShadeDimens.IsFullWidth) {
             QuickSettingsOverlayPrivacyChip(qsContainerViewModel.shadeHeaderViewModel)
@@ -553,8 +563,10 @@ private fun ContentScope.QuickSettingsLayout(
                 listening = { shown },
                 detailsViewModel = qsContainerViewModel.detailsViewModel,
                 modifier =
-                    Modifier.verticalScroll(rememberScrollState())
-                        .padding(bottom = QuickSettingsShade.Dimensions.VerticalPadding),
+                    if (lightningQs.frost) Modifier
+                    else
+                        Modifier.verticalScroll(rememberScrollState())
+                            .padding(bottom = QuickSettingsShade.Dimensions.VerticalPadding),
             )
             return@Column
         }

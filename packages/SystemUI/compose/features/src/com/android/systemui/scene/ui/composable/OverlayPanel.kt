@@ -89,6 +89,7 @@ fun ContentScope.OverlayPanel(
     },
     header: @Composable () -> Unit,
     backdrop: @Composable () -> Unit = {},
+    background: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val panelAlignment =
@@ -119,6 +120,7 @@ fun ContentScope.OverlayPanel(
                 panelElement = panelElement,
                 panelSpec = panelSpec,
                 panelWidth = dimensions?.width ?: dimensionResource(R.dimen.overlay_panel_width),
+                background = background,
                 enableTransparency = enableTransparency,
                 addShadow = addShadow,
                 onBackgroundPlaced = onBackgroundPlaced,
@@ -153,12 +155,14 @@ fun ContentScope.VerticalExpandContainer(
     header: @Composable (() -> Unit)? = null,
     backdrop: @Composable () -> Unit = {},
     fillHeight: Boolean = false,
+    background: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val panelCornerRadiusPx = with(LocalDensity.current) { panelSpec.radius.toPx() }
 
     Panel(
         enableTransparency = enableTransparency,
+        background = background,
         spec = panelSpec,
         modifier =
             Modifier.overscroll(verticalOverscrollEffect)
@@ -237,13 +241,17 @@ private fun ContentScope.Panel(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)?,
     backdrop: @Composable () -> Unit,
+    background: Color?,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier =
             modifier
                 .disableSwipesWhenScrolling()
-                .verticalExpandContainerBackground(Colors.panelBackground(enableTransparency), spec)
+                .verticalExpandContainerBackground(
+                    background ?: Colors.panelBackground(enableTransparency),
+                    spec,
+                )
                 .consumePanelTaps()
     ) {
         backdrop()
