@@ -64,7 +64,13 @@ constructor(
                             label = context.getString(R.string.lightning_island_stop),
                             icon = context.getDrawable(R.drawable.ic_stop),
                             danger = true,
-                            run = { recordingService.stopRecording(StopReason.STOP_QS_TILE) },
+                            run = {
+                                if (recordingService.status.value.isRecording) {
+                                    recordingService.stopRecording(StopReason.STOP_QS_TILE)
+                                } else {
+                                    screenRecord.stopRecording(StopReason.STOP_QS_TILE)
+                                }
+                            },
                         )
                     ),
             ),

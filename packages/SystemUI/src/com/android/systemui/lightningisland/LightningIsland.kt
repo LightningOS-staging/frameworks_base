@@ -97,10 +97,11 @@ private val Danger = Color(0xFFE5484D)
 private val OnAccent = Color(0xFF111111)
 
 private val PillHeight = 28.dp
-private val PillSide = 48.dp
+private val PeekRow = 36.dp
+private val PillSide = 40.dp
 private val SpaceMargin = 4.dp
 private val BubbleGap = 6.dp
-private val ExpandedWidth = 366.dp
+private val ExpandedWidth = 300.dp
 private const val EXPANDED_TIMEOUT_MILLIS = 8_000L
 
 @Composable
@@ -128,12 +129,18 @@ fun LightningIsland(
     val card = state.activities[IslandType.NOTIFICATION]
     LaunchedEffect(card) {
         if (card != null) {
-            pinned = card.type
-            onExpandedChange(true)
+            if (pinned != card.type) {
+                pinned = card.type
+                onExpandedChange(false)
+            }
         } else if (pinned == IslandType.NOTIFICATION) {
             pinned = null
             onExpandedChange(false)
         }
+    }
+    val peek = shown?.type == IslandType.NOTIFICATION
+    LaunchedEffect(expanded, peek) {
+        if (expanded && peek) state.holdCard()
     }
     LaunchedEffect(expanded) {
         if (expanded) {
@@ -177,13 +184,14 @@ fun LightningIsland(
     val position = islandMotion(expanded, prefs).position
     val islandTop by
         animateDpAsState(if (expanded) 8.dp else anchor.top, position, label = "islandTop")
-    val islandX by animateDpAsState(if (expanded) 0.dp else anchor.dx, position, label = "islandX")
+    val islandX by
+        animateDpAsState(if (expanded || peek) 0.dp else anchor.dx, position, label = "islandX")
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Bubble(
             anchor = anchor,
             activity = second,
-            visible = second != null && !expanded && prefs.bubbleStyle != IslandBubbleStyle.OFF,
+            visible = second != null && !expanded && !peek && prefs.bubbleStyle != IslandBubbleStyle.OFF,
             prefs = prefs,
             onClick = { pinned = second?.type },
             onTouchRect = onTouchRect,
@@ -271,8 +279,12 @@ private fun Island(
     val radius = remember { Animatable(PillHeight / 2, Dp.VectorConverter) }
     val effect = remember { Animatable(1f) }
     var animatedExpanded by remember { mutableStateOf(expanded) }
+    val peek = activity.type == IslandType.NOTIFICATION
+    val restWidth = if (peek) expandedWidth else pillWidth
+    val restHeight = if (peek) PillHeight + PeekRow else PillHeight
+    val restRadius = if (peek) 24.dp else PillHeight / 2
 
-    LaunchedEffect(expanded, expandedWidth, expandedHeight, pillWidth) {
+    LaunchedEffect(expanded, expandedWidth, expandedHeight, pillWidth, peek) {
         val motion = islandMotion(expanded, prefs)
         if (animatedExpanded != expanded) {
             animatedExpanded = expanded
@@ -283,14 +295,14 @@ private fun Island(
         }
         launch {
             delay(motion.widthDelay)
-            width.animateTo(if (expanded) expandedWidth else pillWidth, motion.width)
+            width.animateTo(if (expanded) expandedWidth else restWidth, motion.width)
         }
         launch {
             delay(motion.heightDelay)
-            height.animateTo(if (expanded) expandedHeight else PillHeight, motion.height)
+            height.animateTo(if (expanded) expandedHeight else restHeight, motion.height)
         }
         radius.animateTo(
-            if (expanded) 44.dp else PillHeight / 2,
+            if (expanded) 36.dp else restRadius,
             tween(motion.duration, easing = SoftEasing),
         )
     }
@@ -324,7 +336,9 @@ private fun Island(
                     } else {
                         null
                     },
-                onClick = { onGesture(prefs.tap, 1) },
+                onClick = {
+                    onGesture(if (peek && !expanded) IslandGesture.TOGGLE else prefs.tap, 1)
+                },
             )
             .islandSwipes { swipe ->
                 when (swipe) {
@@ -340,6 +354,8 @@ private fun Island(
         Box(Modifier.wrapContentSize(Alignment.TopCenter, unbounded = true)) {
             if (expanded) {
                 Expanded(activity, now, expandedWidth, expandedHeight, prefs.contentStyle)
+            } else if (peek) {
+                Peek(activity, restWidth)
             } else {
                 Pill(activity, now, pillWidth)
             }
@@ -441,14 +457,16 @@ private fun LayoutCoordinates.windowRect(): Rect {
 
 private fun expandedHeight(activity: IslandActivity): Dp =
     when {
-        activity.times != null -> 236.dp
-        activity.progress != null -> 200.dp
-        activity.actions.isEmpty() -> 96.dp
-        else -> 170.dp
+        activity.times != null -> 224.dp
+        activity.progress != null -> 188.dp
+        activity.actions.isNotEmpty() -> 150.dp
+        activity.headline != null -> 88.dp
+        else -> 76.dp
     }
 
 @Composable
 private fun Pill(activity: IslandActivity, now: Long, width: Dp) {
+    val short = activity.short(now)
     Row(
         Modifier.size(width, PillHeight).padding(start = 5.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -463,14 +481,51 @@ private fun Pill(activity: IslandActivity, now: Long, width: Dp) {
             activity.icon?.let { Glyph(it, OnAccent, 13.dp) }
         }
         Text(
-            activity.short(now),
+            short,
             modifier = Modifier.widthIn(max = PillSide - 4.dp),
             color = activity.type.color,
-            fontSize = 12.sp,
+            fontSize = if (short.length > 5) 10.sp else 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun Peek(activity: IslandActivity, width: Dp) {
+    Box(Modifier.size(width, PillHeight + PeekRow), contentAlignment = Alignment.BottomCenter) {
+        Row(
+            Modifier.fillMaxWidth().height(PeekRow).padding(start = 12.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier.size(22.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(activity.type.color),
+                contentAlignment = Alignment.Center,
+            ) {
+                activity.icon?.let { Glyph(it, OnAccent, 14.dp) }
+            }
+            Text(
+                activity.title.toString(),
+                modifier = Modifier.widthIn(max = width / 2),
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                activity.subtitle.toString(),
+                modifier = Modifier.weight(1f),
+                color = Subtle,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -483,7 +538,7 @@ private fun Expanded(
     style: IslandContentStyle,
 ) {
     Column(
-        Modifier.size(width, height).padding(20.dp),
+        Modifier.size(width, height).padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Box(Modifier.islandContent(style, 0)) { Header(activity, now) }
@@ -503,8 +558,8 @@ private fun Header(activity: IslandActivity, now: Long) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(56.dp)
-                .clip(RoundedCornerShape(if (activity.type == IslandType.CALL) 28.dp else 18.dp))
+            Modifier.size(44.dp)
+                .clip(RoundedCornerShape(if (activity.type == IslandType.CALL) 22.dp else 14.dp))
                 .background(activity.type.color),
             contentAlignment = Alignment.Center,
         ) {
@@ -517,7 +572,7 @@ private fun Header(activity: IslandActivity, now: Long) {
                     contentScale = ContentScale.Crop,
                 )
             } else {
-                activity.icon?.let { Glyph(it, OnAccent, 30.dp) }
+                activity.icon?.let { Glyph(it, OnAccent, 24.dp) }
             }
         }
         Column(Modifier.weight(1f)) {

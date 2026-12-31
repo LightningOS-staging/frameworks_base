@@ -46,6 +46,8 @@ class LightningIslandState @Inject constructor() {
 
     val hidden = mutableStateMapOf<IslandType, Boolean>()
 
+    var holdCard: () -> Unit = {}
+
     fun set(type: IslandType, activity: IslandActivity?) {
         if (activity == null) {
             activities.remove(type)

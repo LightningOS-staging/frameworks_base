@@ -15,6 +15,10 @@ import android.os.Handler
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
 import android.text.format.DateUtils
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Chronometer as WidgetChronometer
+import android.widget.FrameLayout
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
@@ -27,6 +31,7 @@ import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionCont
 import javax.inject.Inject
 
 private const val CARD_MILLIS = 6_000L
+private const val HELD_CARD_MILLIS = 8_000L
 
 @SysUISingleton
 class IslandNotificationSource
@@ -65,6 +70,10 @@ constructor(
     }
 
     fun start() {
+        state.holdCard = {
+            handler.removeCallbacks(dismissCard)
+            handler.postDelayed(dismissCard, HELD_CARD_MILLIS)
+        }
         protection.registerSensitiveStateListener {
             removeCard()
             refresh()
@@ -186,6 +195,11 @@ constructor(
             val zero = time.zeroElapsedRealtime ?: time.zeroTime?.let { it.toEpochMilli() - wallOffset }
             return Chronometer(time.isTimer, zero ?: 0L, time.pausedDuration?.toMillis())
         }
+        if (category != Notification.CATEGORY_TRANSPORT) {
+            customChronometer(notification)?.let {
+                return it
+            }
+        }
         val timed =
             category == Notification.CATEGORY_ALARM ||
                 category == Notification.CATEGORY_STOPWATCH ||
@@ -194,6 +208,29 @@ constructor(
         val countDown = extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
         return Chronometer(countDown, notification.getWhen() - wallOffset, null)
     }
+
+    private fun customChronometer(notification: Notification): Chronometer? {
+        val remote = notification.contentView ?: notification.bigContentView ?: return null
+        val view =
+            try {
+                remote.apply(context, FrameLayout(context))
+            } catch (ignored: RuntimeException) {
+                return null
+            }
+        val timer = findChronometer(view) ?: return null
+        return Chronometer(timer.isCountDown, timer.base, null)
+    }
+
+    private fun findChronometer(view: View): WidgetChronometer? =
+        when {
+            view.visibility != View.VISIBLE -> null
+            view is WidgetChronometer -> view
+            view is ViewGroup ->
+                (0 until view.childCount).firstNotNullOfOrNull {
+                    findChronometer(view.getChildAt(it))
+                }
+            else -> null
+        }
 
     private fun call(sbn: StatusBarNotification): IslandActivity {
         val notification = sbn.notification
@@ -296,7 +333,9 @@ constructor(
         val chronometer = chronometer(notification)
         val title =
             if (hidden) context.getString(R.string.lightning_island_hidden)
-            else extras.getCharSequence(Notification.EXTRA_TITLE) ?: ""
+            else
+                extras.getCharSequence(Notification.EXTRA_TITLE)
+                    ?: notification.loadHeaderAppName(context)
         return IslandActivity(
             type = IslandType.TIMER,
             packageName = sbn.packageName,
