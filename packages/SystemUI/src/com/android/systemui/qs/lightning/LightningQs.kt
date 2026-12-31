@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -274,8 +275,10 @@ fun LightningQsTheme(qs: LightningQs, content: @Composable () -> Unit) {
         androidColors = androidColors.copy(surfaceEffect1 = card, surfaceEffect2 = raised)
     }
     qs.tint?.let { colors = colors.copy(primary = it, onPrimary = TintInk) }
+    val panel = remember { mutableStateOf<LayoutCoordinates?>(null) }
     MaterialTheme(colorScheme = colors) {
         CompositionLocalProvider(
+            LocalLightningPanel provides panel,
             LocalLightningQs provides qs,
             LocalAndroidColorScheme provides androidColors,
             content = content,

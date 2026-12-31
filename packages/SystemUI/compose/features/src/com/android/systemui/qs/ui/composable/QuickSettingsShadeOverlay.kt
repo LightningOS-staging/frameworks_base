@@ -129,6 +129,7 @@ import com.android.systemui.qs.lightning.isOverlayShown
 import com.android.systemui.qs.lightning.lightningOpening
 import com.android.systemui.qs.lightning.lightningOverpull
 import com.android.systemui.qs.lightning.lightningPageSwipe
+import com.android.systemui.qs.lightning.lightningPanel
 import com.android.systemui.qs.lightning.lightningReveal
 import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
@@ -513,6 +514,7 @@ private fun ContentScope.QuickSettingsLayout(
                 )
                 .then(if (pull != null) Modifier.lightningOverpull(pull) else Modifier)
                 .lightningReveal()
+                .lightningPanel()
                 .padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
     ) {
         if (ShadeDimens.IsFullWidth) {

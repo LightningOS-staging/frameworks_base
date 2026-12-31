@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -76,7 +77,7 @@ import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
 
 private const val COLUMNS = 4
-private const val PAGE_SIZE = 12
+private const val GRID_ROWS = 3
 private const val COLLAPSED_COUNT = 6
 
 @Composable
@@ -100,9 +101,16 @@ fun ContentScope.LightningStackedPanel(
     LaunchedEffect(shown) { if (!shown) arranging = false }
     TileListener(tiles, listening)
 
+    val roomBelow = lightningRoom()
+    val orientation = LocalConfiguration.current.orientation
+    var gridRows by remember(orientation, tiles.size) { mutableIntStateOf(GRID_ROWS) }
+
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.fillMaxWidth(),
+        modifier =
+            modifier.fillMaxWidth().onGloballyPositioned {
+                if (!arranging && gridRows > 1 && it.size.height > roomBelow(it)) gridRows--
+            },
     ) {
         if (arranging) {
             ArrangeBlocks(blocks, onDone = { arranging = false })
@@ -146,6 +154,7 @@ fun ContentScope.LightningStackedPanel(
                                 containerViewModel,
                                 listening,
                                 detailsViewModel,
+                                gridRows,
                             )
                         StackedBlock.SLIDERS -> Sliders(containerViewModel)
                         StackedBlock.MEDIA ->
@@ -272,9 +281,10 @@ private fun ContentScope.ButtonGrid(
     containerViewModel: QuickSettingsContainerViewModel,
     listening: () -> Boolean,
     detailsViewModel: DetailsViewModel?,
+    maxRows: Int,
 ) {
     val labels = LocalLightningQs.current.labels
-    val pages = tiles.chunked(PAGE_SIZE)
+    val pages = tiles.chunked(COLUMNS * maxRows)
     val rows = (pages.first().size + COLUMNS - 1) / COLUMNS
     val rowHeight = if (labels) 80.dp else 60.dp
     val pager = rememberPagerState { pages.size }

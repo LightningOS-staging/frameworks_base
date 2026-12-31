@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,31 +19,51 @@ package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
+import com.android.systemui.common.ui.compose.PagerDots
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.grid.ui.compose.VerticalSpannedGrid
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.qs.lightning.LocalLightningQs
+import com.android.systemui.qs.lightning.lightningOpening
+import com.android.systemui.qs.lightning.lightningPageStarts
+import com.android.systemui.qs.lightning.lightningRoom
 import com.android.systemui.qs.panels.shared.model.SizedTileImpl
 import com.android.systemui.qs.panels.ui.compose.EditTileListState
 import com.android.systemui.qs.panels.ui.compose.PaginatableGridLayout
@@ -100,49 +121,146 @@ constructor(
         val largeTilesSpan = viewModel.columnsWithMediaViewModel.largeSpan
         val largeTiles by viewModel.iconTilesViewModel.largeTilesState
         // Tiles or largeTiles may be updated while this is composed, so listen to any changes
+        val lightningQs = LocalLightningQs.current
+        val style = lightningQs.style
+        val mix = lightningQs.tileMix
         val sizedTiles =
-            remember(tiles, largeTiles, largeTilesSpan) {
-                tiles.map {
-                    SizedTileImpl(it, if (largeTiles.contains(it.spec)) largeTilesSpan else 1)
+            remember(tiles, largeTiles, largeTilesSpan, style, mix) {
+                tiles.mapIndexed { index, it ->
+                    val large =
+                        if (mix) index < 4
+                        else style?.isLarge(index) ?: largeTiles.contains(it.spec)
+                    SizedTileImpl(it, if (large) largeTilesSpan else 1)
                 }
             }
         val squishiness by viewModel.squishinessViewModel.squishiness.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
 
+        val tileRows =
+            remember(sizedTiles, columns) {
+                var row = 0
+                var used = 0
+                sizedTiles.map {
+                    if (used + it.width > columns) {
+                        row++
+                        used = 0
+                    }
+                    used += it.width
+                    row
+                }
+            }
         val bounceables =
             remember(sizedTiles) { List(sizedTiles.size) { BounceableTileViewModel() } }
         val spans by remember(sizedTiles) { derivedStateOf { sizedTiles.fastMap { it.width } } }
-        VerticalSpannedGrid(
-            columns = columns,
-            columnSpacing = dimensionResource(R.dimen.qs_tile_margin_horizontal),
-            rowSpacing = dimensionResource(R.dimen.qs_tile_margin_vertical),
-            spans = spans,
-            keys = { sizedTiles[it].tile.spec },
-            modifier = modifier,
-        ) { spanIndex, column, isFirstInColumn, isLastInColumn ->
-            val it = sizedTiles[spanIndex]
+        val grid: @Composable (Int, Int, Modifier) -> Unit = { from, to, gridModifier ->
+            VerticalSpannedGrid(
+                columns = columns,
+                columnSpacing = dimensionResource(R.dimen.qs_tile_margin_horizontal),
+                rowSpacing = dimensionResource(R.dimen.qs_tile_margin_vertical),
+                spans = spans.subList(from, to),
+                keys = { sizedTiles[from + it].tile.spec },
+                modifier = gridModifier,
+            ) { index, column, isFirstInColumn, isLastInColumn ->
+                val spanIndex = from + index
+                val it = sizedTiles[spanIndex]
 
-            Element(it.tile.spec.toElementKey(enableRevealEffect), Modifier) {
-                Tile(
-                    tile = it.tile,
-                    iconOnly = iconTilesViewModel.isIconTile(it.tile.spec),
-                    squishiness = { squishiness },
-                    tileHapticsViewModelFactory = tileHapticsViewModelFactory,
-                    coroutineScope = scope,
-                    bounceableInfo =
-                        bounceables.bounceableInfo(
-                            it,
-                            index = spanIndex,
-                            column = column,
-                            columns = columns,
-                            isFirstInRow = isFirstInColumn,
-                            isLastInRow = isLastInColumn,
-                        ),
-                    detailsViewModel = detailsViewModel,
-                    isVisible = listening,
-                    requestToggleTextFeedback = textFeedbackViewModel::requestShowFeedback,
-                    enableRevealEffect = enableRevealEffect,
-                )
+                val iconTile =
+                    when {
+                        mix -> spanIndex >= 4
+                        style != null -> !style.isLarge(spanIndex)
+                        else -> iconTilesViewModel.isIconTile(it.tile.spec)
+                    }
+                val custom = mix || style != null
+                val tileModifier =
+                    when {
+                        !custom -> Modifier
+                        iconTile -> Modifier.width(64.dp).height(64.dp)
+                        else ->
+                            style?.height(spanIndex)?.let { height -> Modifier.height(height) }
+                                ?: Modifier
+                    }
+
+                Element(
+                    it.tile.spec.toElementKey(enableRevealEffect),
+                    Modifier.lightningOpening(index + 2, tileRows[spanIndex] - tileRows[from] + 2),
+                ) {
+                    LightningTileColumn(
+                        tile = it.tile,
+                        centered = custom && iconTile,
+                        showLabel = lightningQs.labels,
+                    ) {
+                        Tile(
+                            tile = it.tile,
+                            iconOnly = iconTile || !lightningQs.labels,
+                            modifier = tileModifier,
+                            squishiness = { squishiness },
+                            tileHapticsViewModelFactory = tileHapticsViewModelFactory,
+                            coroutineScope = scope,
+                            bounceableInfo =
+                                bounceables.bounceableInfo(
+                                    it,
+                                    index = spanIndex,
+                                    column = column,
+                                    columns = columns,
+                                    isFirstInRow = isFirstInColumn,
+                                    isLastInRow = isLastInColumn,
+                                ),
+                            detailsViewModel = detailsViewModel,
+                            isVisible = listening,
+                            requestToggleTextFeedback = textFeedbackViewModel::requestShowFeedback,
+                            enableRevealEffect = enableRevealEffect,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (style == null && !mix) {
+            grid(0, sizedTiles.size, modifier)
+        } else {
+            val density = LocalDensity.current
+            val large = CommonTileDefaults.TileHeight
+            val label = MaterialTheme.typography.labelSmall.lineHeight
+            val small =
+                if (lightningQs.labels) with(density) { 68.dp + label.toDp() } else 64.dp
+            val heights =
+                sizedTiles.indices.map { index ->
+                    val wide = if (mix) index < 4 else style?.isLarge(index) == true
+                    with(density) {
+                        (if (wide) style?.height(index) ?: large else small).toPx()
+                    }
+                }
+            val spacing =
+                with(density) { dimensionResource(R.dimen.qs_tile_margin_vertical).toPx() }
+            val roomBelow = lightningRoom()
+            var room by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+            val starts = lightningPageStarts(tileRows, heights, spacing, room)
+            val pager = rememberPagerState { starts.size }
+            val visible = isAlwaysComposedContentVisible()
+            LaunchedEffect(visible) { if (!visible) pager.scrollToPage(0) }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = modifier.onPlaced { room = roomBelow(it) },
+            ) {
+                HorizontalPager(
+                    state = pager,
+                    userScrollEnabled = visible && starts.size > 1,
+                    pageSpacing = 16.dp,
+                    beyondViewportPageCount = starts.size,
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { page ->
+                    val from = starts.getOrElse(page) { 0 }
+                    grid(from, starts.getOrElse(page + 1) { sizedTiles.size }, Modifier)
+                }
+                if (starts.size > 1) {
+                    PagerDots(
+                        pagerState = pager,
+                        activeColor = MaterialTheme.colorScheme.onSurface,
+                        nonActiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .3f),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
             }
         }
 
@@ -299,6 +417,33 @@ constructor(
                     onSetTiles(action.tileSpecs)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LightningTileColumn(
+    tile: TileViewModel,
+    centered: Boolean,
+    showLabel: Boolean,
+    content: @Composable () -> Unit,
+) {
+    if (!centered) {
+        content()
+        return
+    }
+    val state by produceState(tile.currentState, tile) { tile.state.collect { value = it } }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        content()
+        if (showLabel) {
+            Text(
+                text = state.label?.toString().orEmpty(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {},
+            )
         }
     }
 }

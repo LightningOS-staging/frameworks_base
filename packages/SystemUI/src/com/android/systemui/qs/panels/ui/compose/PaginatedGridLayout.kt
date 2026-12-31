@@ -53,6 +53,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.qs.lightning.LocalLightningQs
 import com.android.systemui.qs.panels.dagger.PaginatedBaseLayoutType
 import com.android.systemui.qs.panels.shared.model.LogPagerState
 import com.android.systemui.qs.panels.shared.model.QSPagerLog
@@ -93,9 +94,12 @@ constructor(
             }
 
         val rows = integerResource(R.integer.quick_settings_paginated_grid_num_rows)
+        val lightningQs = LocalLightningQs.current
+        val lightningPages = lightningQs.style != null || lightningQs.tileMix
         val pages =
-            remember(tiles, rows, *delegateGridViewModel.pageKeys) {
-                delegateGridViewModel.splitIntoPages(tiles, rows)
+            remember(tiles, rows, lightningPages, *delegateGridViewModel.pageKeys) {
+                if (lightningPages) listOf(tiles)
+                else delegateGridViewModel.splitIntoPages(tiles, rows)
             }
 
         val pagerState = rememberPagerState(0) { pages.size }

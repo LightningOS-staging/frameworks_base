@@ -100,6 +100,7 @@ import com.android.systemui.qs.lightning.LightningQsTheme
 import com.android.systemui.qs.lightning.LightningStackedPanel
 import com.android.systemui.qs.lightning.LocalLightningQs
 import com.android.systemui.qs.lightning.isSceneShown
+import com.android.systemui.qs.lightning.lightningPanel
 import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.shared.ui.QuickSettings
@@ -479,6 +480,7 @@ private fun ContentScope.QuickSettingsContent(
                             .verticalScroll(scrollState, enabled = isScrollable)
                             .clipScrollableContainer(Orientation.Horizontal)
                             .fillMaxWidth()
+                            .lightningPanel()
                             .wrapContentHeight(unbounded = true)
                             .align(Alignment.TopCenter)
                             .sysuiResTag("expanded_qs_scroll_view")
