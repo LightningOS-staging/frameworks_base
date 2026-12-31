@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -192,6 +193,7 @@ import com.android.wm.shell.fullscreen.FullscreenReconnectHandler;
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.mixed.DragAppHandleTransition;
+import com.android.wm.shell.lightningworkspace.WorkspaceController;
 import com.android.wm.shell.onehanded.OneHandedController;
 import com.android.wm.shell.packageupdate.PackageUpdateController;
 import com.android.wm.shell.packageupdate.PackageUpdateTransitionHandler;
@@ -2531,7 +2533,8 @@ public abstract class WMShellModule {
             DesktopTasksTransitionHandler desktopTasksTransitionHandler,
             DesktopModeShellCommandHandler desktopModeShellCommandHandler,
             DesktopHomeScreenPeekTouchMonitorManager desktopHomeScreenPeekTouchMonitorManager,
-            Optional<DesktopTaskFocusSnapshotHandler> desktopTaskFocusSnapshotHandler) {
+            Optional<DesktopTaskFocusSnapshotHandler> desktopTaskFocusSnapshotHandler,
+            WorkspaceController workspaceController) {
         return new Object();
     }
 
