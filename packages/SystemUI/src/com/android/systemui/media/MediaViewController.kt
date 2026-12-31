@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2025 The AxionAOSP Project
  * Copyright (C) 2025 Lunaris Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -557,6 +558,7 @@ class MediaViewController @Inject constructor(
         if (artworkDrawable === drawable) return
         coroutineScope.launch {
             artworkDrawable = drawable
+            if (drawable != null && scrimState == STATE_SCRIM_VISIBLE) updateMediaArt()
             updateMediaState()
         }
     }

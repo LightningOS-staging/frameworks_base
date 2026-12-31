@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2017 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +19,11 @@ package com.android.systemui.media;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
+import android.app.WallpaperColors;
 import android.content.Context;
+import android.content.theming.ThemeStyle;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -38,6 +43,8 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager;
 import com.android.systemui.media.controls.shared.model.MediaData;
+import com.android.systemui.monet.ColorScheme;
+import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.NotificationPresenter;
 import com.android.systemui.statusbar.StatusBarIconView;
 import com.android.systemui.statusbar.dagger.CentralSurfacesModule;
@@ -346,6 +353,10 @@ public class NotificationMediaManager implements Dumpable {
     @WorkerThread
     private void updateMediaMetaData(List<MediaListener> callbacks) {
         @PlaybackState.State int state = getMediaControllerPlaybackState(mMediaController);
+        final Bitmap artwork = SceneContainerFlag.isEnabled() ? getArtwork(mMediaMetadata) : null;
+        final Integer artworkColor = artwork == null ? null
+                : new ColorScheme(WallpaperColors.fromBitmap(artwork), false, ThemeStyle.CONTENT)
+                        .getAccent1().getS100();
         mHandler.post(() -> {
             for (int i = 0; i < callbacks.size(); i++) {
                 callbacks.get(i).onPrimaryMetadataOrStateChanged(mMediaMetadata, state);
@@ -354,7 +365,24 @@ public class NotificationMediaManager implements Dumpable {
                 MediaSessionManager.Companion.get().onMetadataChanged(mMediaMetadata);
             }
             MediaSessionManager.Companion.get().onPlaybackStateChanged(state);
+            if (artwork != null) {
+                MediaSessionManager.Companion.get().onAlbumArtChanged(
+                        new BitmapDrawable(mContext.getResources(), artwork));
+                MediaSessionManager.Companion.get().onMediaColorsChanged(artworkColor);
+            }
         });
+    }
+
+    private static Bitmap getArtwork(MediaMetadata metadata) {
+        if (metadata == null) {
+            return null;
+        }
+        Bitmap artwork = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+        if (artwork == null) {
+            artwork = metadata.getBitmap(MediaMetadata.METADATA_KEY_ART);
+        }
+        return artwork != null ? artwork
+                : metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
     }
 
     @Override
