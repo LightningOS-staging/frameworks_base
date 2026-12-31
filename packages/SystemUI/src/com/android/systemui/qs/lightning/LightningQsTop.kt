@@ -5,7 +5,11 @@
 
 package com.android.systemui.qs.lightning
 
+import android.content.Intent
 import android.media.AudioManager
+import android.media.session.MediaSessionManager
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
@@ -37,10 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.Dependency
 import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.lifecycle.rememberViewModel
@@ -53,8 +60,10 @@ import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.media.remedia.ui.viewmodel.MediaPlayPauseActionViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaSecondaryActionViewModel
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsShadeOverlayContentViewModel
+import com.android.systemui.res.R
 
 @Composable
 fun LightningQsTop(
@@ -70,7 +79,7 @@ fun LightningQsTop(
         }
     val brightness = containerViewModel.brightnessSliderViewModel
     val showBrightness = containerViewModel.isBrightnessSliderVisible
-    val showMedia = qs.musicCard && containerViewModel.showMedia
+    val showMedia = qs.musicCard
     val deck = qs.top == LIGHTNING_TOP_DECK
     val detail = LocalLightningDetail.current
     val brightnessDetail: (() -> Unit)? =
@@ -148,7 +157,7 @@ fun LightningMediaCard(
         }
     val card = viewModel.cards.getOrNull(viewModel.currentIndex)
     if (card == null) {
-        Box(modifier)
+        LightningIdleMediaCard(square, modifier)
         return
     }
     val material = rememberLightningMaterial()
@@ -196,6 +205,112 @@ fun LightningMediaCard(
             Box(Modifier.weight(1f)) { MediaLabels(card) }
             PlayPause(card.playPauseAction, Modifier.size(40.dp))
             MediaButton(card.navigation.right, Modifier.size(40.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalAnimationGraphicsApi::class)
+@Composable
+fun LightningIdleMediaCard(square: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val audio = remember(context) { context.getSystemService(AudioManager::class.java)!! }
+    val sessions = remember(context) { context.getSystemService(MediaSessionManager::class.java)!! }
+    val material = rememberLightningMaterial()
+    val shape = RoundedCornerShape(24.dp)
+    val open = {
+        val intent =
+            context.packageManager.getLaunchIntentForPackage(
+                sessions.mediaKeyEventSessionPackageName
+            ) ?: Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
+        Dependency.get(ActivityStarter::class.java).postStartActivityDismissingKeyguard(intent, 0)
+    }
+    val play = {
+        if (sessions.mediaKeyEventSessionPackageName.isEmpty()) {
+            open()
+        } else {
+            val now = SystemClock.uptimeMillis()
+            for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                audio.dispatchMediaKeyEvent(
+                    KeyEvent(now, now, action, KeyEvent.KEYCODE_MEDIA_PLAY, 0)
+                )
+            }
+        }
+    }
+    val cardModifier =
+        modifier
+            .clip(shape)
+            .background(LocalAndroidColorScheme.current.surfaceEffect1.lightningMaterial(material))
+            .lightningMaterialRim(material, shape)
+            .clickable(
+                onClickLabel = stringResource(R.string.lightning_media_idle_open),
+                onClick = open,
+            )
+    val art: @Composable () -> Unit = {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_music_note),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+    val labels: @Composable () -> Unit = {
+        Column {
+            Text(
+                text = stringResource(R.string.lightning_media_idle_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(R.string.lightning_media_idle_open),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    val button: @Composable () -> Unit = {
+        IconButton(onClick = play, modifier = Modifier.size(40.dp)) {
+            Icon(
+                painter =
+                    rememberAnimatedVectorPainter(
+                        animatedImageVector =
+                            AnimatedImageVector.animatedVectorResource(R.drawable.ic_media_play),
+                        atEnd = false,
+                    ),
+                contentDescription = stringResource(R.string.lightning_media_idle_play),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+
+    if (square) {
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = cardModifier.padding(13.dp),
+        ) {
+            art()
+            labels()
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { button() }
+        }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = cardModifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            art()
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f)) { labels() }
+            button()
         }
     }
 }

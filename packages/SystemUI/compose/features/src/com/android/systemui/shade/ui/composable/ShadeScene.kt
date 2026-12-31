@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -126,6 +127,11 @@ import com.android.systemui.notifications.ui.composable.rawYSpaceInWindow
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
+import com.android.systemui.qs.lightning.LightningIdleMediaCard
+import com.android.systemui.qs.lightning.LightningQsTheme
+import com.android.systemui.qs.lightning.LightningStackedCollapsed
+import com.android.systemui.qs.lightning.isSceneShown
+import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
@@ -134,6 +140,7 @@ import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
+import com.android.systemui.qs.ui.composable.QsHeaderImage
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.composable.TileRevealFlag
@@ -321,6 +328,7 @@ private fun ContentScope.SingleShade(
     LaunchedEffectWithLifecycle(Unit) { viewModel.detectShadeModeChanges() }
 
     val mediaInRow = viewModel.showMediaInRow
+    val lightningQs = rememberLightningQs(isSceneShown(Scenes.Shade))
 
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
     val shadeComponentsViewModel: QsShadeComponentsViewModel? =
@@ -416,6 +424,7 @@ private fun ContentScope.SingleShade(
             }
 
         ShadePanelScrim(viewModel.isTransparencyEnabled)
+        QsHeaderImage()
         SingleShadeNestedScrollLayout(
             shadeSession = shadeSession,
             viewModel = notificationsPlaceholderViewModel,
@@ -456,69 +465,82 @@ private fun ContentScope.SingleShade(
                             .padding(horizontal = qqsHorizontalMargin),
                     tiles =
                         @Composable {
-                            // Because the ShadeScene is always composed, we need to manually tell
-                            // the tiles when they're actually visible and should be listening, just
-                            // like in the [QuickSettingsContent] Composable.
-                            var listening by remember { mutableStateOf(false) }
-                            LifecycleStartEffect(Unit) {
-                                listening = true
+                            LightningQsTheme(lightningQs) {
+                                // Because the ShadeScene is always composed, we need to manually tell
+                                // the tiles when they're actually visible and should be listening, just
+                                // like in the [QuickSettingsContent] Composable.
+                                var listening by remember { mutableStateOf(false) }
+                                LifecycleStartEffect(Unit) {
+                                    listening = true
 
-                                onStopOrDispose { listening = false }
-                            }
-                            Box(
-                                Modifier.drawPunchHole {
-                                        notificationsPlaceholderViewModel.singleShadeRoundedRect(
-                                            with(density) { animatedScrimCornerRadius.toPx() }
+                                    onStopOrDispose { listening = false }
+                                }
+                                Box(
+                                    Modifier.drawPunchHole {
+                                            notificationsPlaceholderViewModel.singleShadeRoundedRect(
+                                                with(density) { animatedScrimCornerRadius.toPx() }
+                                            )
+                                        }
+                                        // This no-op scrollable is added here for an odd reason. It's
+                                        // here plainly to "mark" this compose node as a "scrollable
+                                        // container" such that child elements within its subtree delay
+                                        // the appearance of their pressed visual indication. This is
+                                        // the background highlight and/or "ripple" effect that shows up
+                                        // when certain elements like buttons or QS tiles are pressed
+                                        // on. The delay is just long enough to make sure that the user
+                                        // has enough time to drag down on the shade scene but not so
+                                        // long that it makes the pressed elements feel unresponsive.
+                                        .noOpScrollable(orientation = Orientation.Vertical)
+                                ) {
+                                    val qqsViewModel =
+                                        rememberViewModel(traceName = "shade_scene_qqs") {
+                                            viewModel.quickQuickSettingsViewModel.create()
+                                        }
+                                    if (viewModel.isQsEnabled && lightningQs.stacked) {
+                                        LightningStackedCollapsed(
+                                            containerViewModel =
+                                                rememberViewModel("LightningStackedCollapsed") {
+                                                    viewModel.qsContainerViewModelFactory.create(
+                                                        supportsBrightnessMirroring = false
+                                                    )
+                                                },
+                                            listening = { listening },
+                                            modifier = Modifier.sysuiResTag("quick_qs_panel"),
+                                        )
+                                    } else if (viewModel.isQsEnabled) {
+                                        val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
+                                        val revealModifier =
+                                            if (enableRevealEffect) {
+                                                val marginBottom =
+                                                    with(LocalDensity.current) {
+                                                        QuickSettingsShade.Dimensions.VerticalPadding
+                                                            .toPx()
+                                                    }
+
+                                                Modifier.motionDriverOnCoordinates("QQSArea") {
+                                                    val scrimOffset =
+                                                        viewModel.scrimViewModel.scrimOffset(it)?.y
+                                                            ?: return@motionDriverOnCoordinates it
+                                                                .findRootCoordinates()
+                                                                .size
+                                                                .height
+                                                                .toFloat()
+
+                                                    scrimOffset - marginBottom
+                                                }
+                                            } else {
+                                                Modifier
+                                            }
+
+                                        QuickQuickSettings(
+                                            qqsViewModel,
+                                            listening = { listening },
+                                            modifier =
+                                                Modifier.sysuiResTag("quick_qs_panel")
+                                                    .then(revealModifier),
+                                            enableRevealEffect = enableRevealEffect,
                                         )
                                     }
-                                    // This no-op scrollable is added here for an odd reason. It's
-                                    // here plainly to "mark" this compose node as a "scrollable
-                                    // container" such that child elements within its subtree delay
-                                    // the appearance of their pressed visual indication. This is
-                                    // the background highlight and/or "ripple" effect that shows up
-                                    // when certain elements like buttons or QS tiles are pressed
-                                    // on. The delay is just long enough to make sure that the user
-                                    // has enough time to drag down on the shade scene but not so
-                                    // long that it makes the pressed elements feel unresponsive.
-                                    .noOpScrollable(orientation = Orientation.Vertical)
-                            ) {
-                                val qqsViewModel =
-                                    rememberViewModel(traceName = "shade_scene_qqs") {
-                                        viewModel.quickQuickSettingsViewModel.create()
-                                    }
-                                if (viewModel.isQsEnabled) {
-                                    val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
-                                    val revealModifier =
-                                        if (enableRevealEffect) {
-                                            val marginBottom =
-                                                with(LocalDensity.current) {
-                                                    QuickSettingsShade.Dimensions.VerticalPadding
-                                                        .toPx()
-                                                }
-
-                                            Modifier.motionDriverOnCoordinates("QQSArea") {
-                                                val scrimOffset =
-                                                    viewModel.scrimViewModel.scrimOffset(it)?.y
-                                                        ?: return@motionDriverOnCoordinates it
-                                                            .findRootCoordinates()
-                                                            .size
-                                                            .height
-                                                            .toFloat()
-
-                                                scrimOffset - marginBottom
-                                            }
-                                        } else {
-                                            Modifier
-                                        }
-
-                                    QuickQuickSettings(
-                                        qqsViewModel,
-                                        listening = { listening },
-                                        modifier =
-                                            Modifier.sysuiResTag("quick_qs_panel")
-                                                .then(revealModifier),
-                                        enableRevealEffect = enableRevealEffect,
-                                    )
                                 }
                             }
                         },
@@ -659,6 +681,16 @@ private fun ContentScope.SingleShade(
                                         )
                                     }
                                 }
+                            } else if (viewModel.isQsEnabled && lightningQs.musicCard) {
+                                LightningIdleMediaCard(
+                                    square = false,
+                                    modifier =
+                                        Modifier.drawPunchHole {
+                                            notificationsPlaceholderViewModel.singleShadeRoundedRect(
+                                                with(density) { animatedScrimCornerRadius.toPx() }
+                                            )
+                                        },
+                                )
                             }
                         } else { // isAlwaysComposedContentVisible() is false
                             // Add an empty box when QQS content is not visible to keep the same

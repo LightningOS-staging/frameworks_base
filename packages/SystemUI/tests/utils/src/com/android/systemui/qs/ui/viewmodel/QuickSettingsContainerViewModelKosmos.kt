@@ -1,5 +1,7 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,6 +21,7 @@ package com.android.systemui.qs.ui.viewmodel
 import com.android.systemui.brightness.ui.viewmodel.brightnessSliderViewModelFactory
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.display.domain.interactor.shadeDisplayTypeRepository
+import com.android.systemui.haptics.msdl.tileHapticsViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.remedia.ui.viewmodel.factory.mediaViewModelFactory
@@ -29,6 +32,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.mediaInRowInLandscapeViewMode
 import com.android.systemui.qs.panels.ui.viewmodel.qsShadeComponentsViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.tileGridViewModelFactory
 import com.android.systemui.shade.ui.viewmodel.shadeHeaderViewModelFactory
+import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.audioStreamSliderViewModelFactory
 
 val Kosmos.quickSettingsContainerViewModelFactory by
     Kosmos.Fixture {
@@ -50,6 +54,8 @@ val Kosmos.quickSettingsContainerViewModelFactory by
                     shadeComponentsViewModelFactory = qsShadeComponentsViewModelFactory,
                     scrimViewModel = notificationScrimViewModel,
                     desktopInteractor = desktopInteractor,
+                    tileHapticsViewModelFactory = tileHapticsViewModelFactory,
+                    audioStreamSliderViewModelFactory = audioStreamSliderViewModelFactory,
                 )
             }
         }

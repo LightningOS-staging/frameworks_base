@@ -1,5 +1,7 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,9 +19,11 @@
 package com.android.systemui.qs.ui.viewmodel
 
 import android.view.Display
+import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.data.repository.DisplayTypeRepository
+import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager.Companion.LOCATION_QS
@@ -34,9 +38,12 @@ import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileGridViewModel
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
+import com.android.systemui.volume.panel.component.volume.domain.model.SliderType
+import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -57,7 +64,17 @@ constructor(
     val shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
     val scrimViewModel: NotificationScrimViewModel,
     private val desktopInteractor: DesktopInteractor,
+    val tileHapticsViewModelFactory: TileHapticsViewModel.Factory,
+    private val audioStreamSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
 ) : HydratedActivatable() {
+
+    fun createStreamSlider(stream: Int, scope: CoroutineScope): AudioStreamSliderViewModel =
+        audioStreamSliderViewModelFactory.create(
+            AudioStreamSliderViewModel.FactoryAudioStreamWrapper(
+                SliderType.Stream(AudioStream(stream)).stream
+            ),
+            scope,
+        )
 
     val isBrightnessSliderVisible by
         shadeDisplayTypeRepository.displayType

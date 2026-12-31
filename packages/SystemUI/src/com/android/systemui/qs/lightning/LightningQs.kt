@@ -46,6 +46,8 @@ private const val KEY_DEPTH = "lightning_qs_depth"
 private const val KEY_OVERPULL = "lightning_qs_overpull"
 private const val KEY_PAGE_SWIPE = "lightning_qs_page_swipe"
 private const val KEY_TILE_MIX = "lightning_qs_tile_mix"
+const val KEY_BLOCKS = "lightning_qs_blocks"
+private const val STYLE_STACKED = 11
 
 const val LIGHTNING_TOP_DECK = 1
 const val LIGHTNING_TOP_FLAT = 2
@@ -65,6 +67,7 @@ private val Keys =
         KEY_PAGE_SWIPE,
         KEY_OVERPULL,
         KEY_DEPTH,
+        KEY_BLOCKS,
     )
 
 private val TintInk = Color(0xFF14161C)
@@ -158,13 +161,17 @@ data class LightningQs(
     val pageSwipe: Boolean = false,
     val overpull: Boolean = false,
     val depth: Boolean = false,
+    val stacked: Boolean = false,
+    val blocks: String? = null,
 ) {
     fun tileRadius(active: Boolean, default: Dp): Dp =
         when (shape) {
             1 -> 99.dp
             2 -> 22.dp
             3 -> 8.dp
-            else -> style?.let { if (active) it.activeRadius else it.radius } ?: default
+            else ->
+                if (stacked) 99.dp
+                else style?.let { if (active) it.activeRadius else it.radius } ?: default
         }
 
     fun iconRadius(default: Dp): Dp =
@@ -172,7 +179,7 @@ data class LightningQs(
             1 -> 99.dp
             2 -> 16.dp
             3 -> 6.dp
-            else -> default
+            else -> if (stacked) 99.dp else default
         }
 }
 
@@ -196,6 +203,8 @@ private fun ContentResolver.readLightningQs(): LightningQs =
         pageSwipe = lightningInt(KEY_PAGE_SWIPE) != 0,
         overpull = lightningInt(KEY_OVERPULL) != 0,
         depth = lightningInt(KEY_DEPTH) != 0,
+        stacked = lightningInt(KEY_STYLE) == STYLE_STACKED,
+        blocks = Settings.System.getStringForUser(this, KEY_BLOCKS, UserHandle.USER_CURRENT),
     )
 
 @Composable

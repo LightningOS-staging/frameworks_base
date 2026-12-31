@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
      SPDX-FileCopyrightText: Evolution X
+     SPDX-FileCopyrightText: 2026 LightningOS
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
@@ -227,4 +228,47 @@
 
     <!-- Label for UI element which writes a clipboard-only screenshot to storage [CHAR LIMIT=30] -->
     <string name="screenshot_save_to_storage_label">Save to storage</string>
+    <string name="lightning_island_previous">Previous</string>
+    <string name="lightning_island_play">Play</string>
+    <string name="lightning_island_pause">Pause</string>
+    <string name="lightning_island_next">Next</string>
+    <string name="lightning_island_output">Media output</string>
+    <string name="lightning_island_answer">Answer</string>
+    <string name="lightning_island_mute">Mute microphone</string>
+    <string name="lightning_island_unmute">Unmute microphone</string>
+    <string name="lightning_island_open">Open</string>
+    <string name="lightning_island_end_call">End call</string>
+    <string name="lightning_island_charged">%1$d%% charged</string>
+    <string name="lightning_island_full_in">Full in %1$s</string>
+    <string name="lightning_island_watts">%1$d W</string>
+    <string name="lightning_island_battery_settings">Battery</string>
+    <string name="lightning_island_recording">Screen recording</string>
+    <string name="lightning_island_stop">Stop</string>
+    <string name="lightning_island_hidden">Hidden</string>
+    <string name="lightning_ringer_sound">Sound</string>
+    <string name="lightning_ringer_vibrate">Vibrate</string>
+    <string name="lightning_ringer_silent">Silent</string>
+    <string name="lightning_torch_low">Low</string>
+    <string name="lightning_torch_medium">Medium</string>
+    <string name="lightning_torch_high">High</string>
+    <string name="lightning_mode_off">Off</string>
+    <string name="lightning_mode_on">On</string>
+    <string name="lightning_dnd_hour">For 1 hour</string>
+    <string name="lightning_dnd_morning">Until morning</string>
+    <string name="lightning_dnd_forever">Until turned off</string>
+    <string name="lightning_game_guard_toast">Swipe down again to open</string>
+    <string name="lightning_stacked_edit_buttons">Edit buttons</string>
+    <string name="lightning_stacked_arrange">Arrange blocks</string>
+    <string name="lightning_stacked_done">Done</string>
+    <string name="lightning_stacked_move_up">Move %1$s up</string>
+    <string name="lightning_stacked_move_down">Move %1$s down</string>
+    <string name="lightning_stacked_pair">Wi-Fi and Bluetooth</string>
+    <string name="lightning_stacked_grid">Button grid</string>
+    <string name="lightning_stacked_sliders">Brightness and volume</string>
+    <string name="lightning_stacked_media">Media player</string>
+    <string name="lightning_stacked_quick">Quick controls</string>
+    <string name="lightning_stacked_bottom">Bottom row</string>
+    <string name="lightning_media_idle_title">Nothing playing</string>
+    <string name="lightning_media_idle_open">Open music app</string>
+    <string name="lightning_media_idle_play">Play</string>
 </resources>

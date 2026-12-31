@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,8 +46,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +64,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.animation.scene.ContentScope
@@ -92,6 +96,11 @@ import com.android.systemui.notifications.ui.composable.StackPlaceholder
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
+import com.android.systemui.qs.lightning.LightningQsTheme
+import com.android.systemui.qs.lightning.LightningStackedPanel
+import com.android.systemui.qs.lightning.LocalLightningQs
+import com.android.systemui.qs.lightning.isSceneShown
+import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsScene.Companion.InternalScenes.Edit
@@ -167,18 +176,22 @@ constructor(
 
         LaunchedEffectWithLifecycle(key1 = Unit) { viewModel.detectShadeModeChanges() }
 
-        QuickSettingsScene(
-            notificationStackScrollView = notificationStackScrollView.get(),
-            viewModel = viewModel,
-            headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
-            notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-            modifier =
-                modifier
-                    .graphicsLayer { alpha = contentAlpha }
-                    .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
-            shadeSession = shadeSession,
-            jankMonitor = jankMonitor,
-        )
+        val lightningQs = rememberLightningQs(isSceneShown(Scenes.QuickSettings))
+
+        LightningQsTheme(lightningQs) {
+            QuickSettingsScene(
+                notificationStackScrollView = notificationStackScrollView.get(),
+                viewModel = viewModel,
+                headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
+                notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
+                modifier =
+                    modifier
+                        .graphicsLayer { alpha = contentAlpha }
+                        .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
+                shadeSession = shadeSession,
+                jankMonitor = jankMonitor,
+            )
+        }
     }
 
     companion object {
@@ -450,6 +463,8 @@ private fun ContentScope.QuickSettingsContent(
             }
         }
 
+        QsHeaderImage()
+
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier =
@@ -483,13 +498,31 @@ private fun ContentScope.QuickSettingsContent(
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    QuickSettingsContent(
-                        viewModel = viewModel.qsContainerViewModel,
-                        mediaInRow = viewModel.qsContainerViewModel.showMediaInRow,
-                        isTransitioningFromQuickSettingsToShade =
-                            isTransitioningFromQuickSettingsToShade,
-                        modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
-                    )
+                    if (LocalLightningQs.current.stacked) {
+                        var listening by remember { mutableStateOf(false) }
+                        LifecycleStartEffect(Unit) {
+                            listening = true
+
+                            onStopOrDispose { listening = false }
+                        }
+                        GridAnchor()
+                        LightningStackedPanel(
+                            containerViewModel = viewModel.qsContainerViewModel,
+                            listening = { listening },
+                            detailsViewModel = null,
+                            modifier =
+                                Modifier.element(QuickSettings.Elements.QuickSettingsContent)
+                                    .padding(horizontal = shadeHorizontalPadding),
+                        )
+                    } else {
+                        QuickSettingsContent(
+                            viewModel = viewModel.qsContainerViewModel,
+                            mediaInRow = viewModel.qsContainerViewModel.showMediaInRow,
+                            isTransitioningFromQuickSettingsToShade =
+                                isTransitioningFromQuickSettingsToShade,
+                            modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
+                        )
+                    }
                 }
             }
 

@@ -1,5 +1,7 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -54,6 +56,8 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.qs.composefragment.ui.GridAnchor
+import com.android.systemui.qs.lightning.LightningIdleMediaCard
+import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
@@ -74,6 +78,7 @@ fun ContentScope.QuickSettingsContent(
     enableRevealEffect: Boolean = TileRevealFlag.isEnabledInSingleShade,
 ) {
     val contentScope = this
+    val musicCard = rememberLightningQs(false).musicCard
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
     val shadeComponentsViewModel: QsShadeComponentsViewModel? =
         if (QsLayoutMode.isEnabled) {
@@ -157,7 +162,9 @@ fun ContentScope.QuickSettingsContent(
             },
         media =
             @Composable {
-                if (isAlwaysComposedContentVisible()) {
+                if (isAlwaysComposedContentVisible() && !viewModel.showMedia) {
+                    LightningIdleMediaCard(square = false)
+                } else if (isAlwaysComposedContentVisible()) {
                     val currentIsTransitioningFromQuickSettingsToShade by
                         rememberUpdatedState(isTransitioningFromQuickSettingsToShade)
                     if (StatusBarHeadline.isEnabled) {
@@ -198,8 +205,8 @@ fun ContentScope.QuickSettingsContent(
                 }
             },
         ordering = shadeComponentsViewModel?.qsShadeComponents,
-        mediaInRow = mediaInRow,
-        showMedia = viewModel.showMedia,
+        mediaInRow = mediaInRow && musicCard,
+        showMedia = musicCard,
         modifier =
             modifier
                 .element(Elements.QuickSettingsContent)

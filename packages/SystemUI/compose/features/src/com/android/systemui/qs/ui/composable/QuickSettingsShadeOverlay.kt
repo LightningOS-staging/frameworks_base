@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +19,7 @@ package com.android.systemui.qs.ui.composable
 
 import android.view.View
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -47,16 +50,21 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -107,6 +115,22 @@ import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpPlaceholder
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.flags.QsDetailedView
+import com.android.systemui.qs.lightning.LightningDepth
+import com.android.systemui.qs.lightning.LightningDetail
+import com.android.systemui.qs.lightning.LightningDetailHost
+import com.android.systemui.qs.lightning.LightningIdleMediaCard
+import com.android.systemui.qs.lightning.LightningQsTheme
+import com.android.systemui.qs.lightning.LightningQsTop
+import com.android.systemui.qs.lightning.LightningStackedPanel
+import com.android.systemui.qs.lightning.LocalLightningDetail
+import com.android.systemui.qs.lightning.LocalLightningPull
+import com.android.systemui.qs.lightning.LocalLightningQs
+import com.android.systemui.qs.lightning.isOverlayShown
+import com.android.systemui.qs.lightning.lightningOpening
+import com.android.systemui.qs.lightning.lightningOverpull
+import com.android.systemui.qs.lightning.lightningPageSwipe
+import com.android.systemui.qs.lightning.lightningReveal
+import com.android.systemui.qs.lightning.rememberLightningQs
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
@@ -171,6 +195,24 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
+        val lightningQs = rememberLightningQs(isOverlayShown(Overlays.QuickSettingsShade))
+        val detail = remember { mutableStateOf<LightningDetail?>(null) }
+        val shown = isOverlayShown(Overlays.QuickSettingsShade)
+        LaunchedEffect(shown) { if (!shown) detail.value = null }
+        val pull = remember { Animatable(0f) }
+        LightningDepth(lightningQs.depth)
+        LightningQsTheme(lightningQs) {
+            CompositionLocalProvider(
+                LocalLightningDetail provides detail,
+                LocalLightningPull provides pull,
+            ) {
+                ShadeContent(modifier)
+            }
+        }
+    }
+
+    @Composable
+    private fun ContentScope.ShadeContent(modifier: Modifier) {
         val coroutineScope = rememberCoroutineScope()
         val contentViewModel =
             rememberViewModel("QuickSettingsShadeOverlayContent", key = coroutineScope) {
@@ -228,7 +270,9 @@ constructor(
                     .blur("QS-Overlay") { animatedBlurRadiusPx }
                     .thenIf(showBrightnessMirror) { Modifier.gesturesDisabled() }
         ) {
+            val detail = LocalLightningDetail.current
             OverlayPanel(
+                modifier = Modifier.thenIf(detail?.value != null) { Modifier.alpha(0f) },
                 panelElement = QuickSettingsShade.Elements.Panel,
                 alignmentOnWideScreens = Alignment.End,
                 statusBarHeightPx = contentViewModel.statusBarHeightPx,
@@ -259,16 +303,27 @@ constructor(
                     }
                 },
             ) {
-                QuickSettingsContainer(
-                    contentViewModel = contentViewModel,
-                    containerViewModel = quickSettingsContainerViewModel,
-                )
+                Box {
+                    QsHeaderImage()
+                    QuickSettingsContainer(
+                        contentViewModel = contentViewModel,
+                        containerViewModel = quickSettingsContainerViewModel,
+                    )
+                }
             }
             SnoozableHeadsUpPlaceholder(
                 tag = "QSShadeOverlay",
                 stackScrollView = notificationStackScrollView.get(),
                 viewModel = hunPlaceholderViewModel,
             )
+            if (detail != null) {
+                LightningDetailHost(
+                    detail = detail,
+                    containerViewModel = quickSettingsContainerViewModel,
+                    contentViewModel = contentViewModel,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
         }
     }
 }
@@ -445,9 +500,20 @@ private fun ContentScope.QuickSettingsLayout(
     audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
     modifier: Modifier = Modifier,
 ) {
+    val lightningQs = LocalLightningQs.current
+    val pull = LocalLightningPull.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
+        modifier =
+            modifier
+                .lightningPageSwipe(
+                    enabled = lightningQs.pageSwipe,
+                    towardsEnd = true,
+                    onSwipe = contentViewModel::showNotifications,
+                )
+                .then(if (pull != null) Modifier.lightningOverpull(pull) else Modifier)
+                .lightningReveal()
+                .padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
     ) {
         if (ShadeDimens.IsFullWidth) {
             QuickSettingsOverlayPrivacyChip(qsContainerViewModel.shadeHeaderViewModel)
@@ -481,6 +547,20 @@ private fun ContentScope.QuickSettingsLayout(
 
         VerticalSeparator(QuickSettingsShade.Dimensions.ToolbarBottomPadding)
 
+        if (lightningQs.stacked) {
+            val shown by
+                rememberUpdatedState(isOverlayShown(Overlays.QuickSettingsShade))
+            LightningStackedPanel(
+                containerViewModel = qsContainerViewModel,
+                listening = { shown },
+                detailsViewModel = qsContainerViewModel.detailsViewModel,
+                modifier =
+                    Modifier.verticalScroll(rememberScrollState())
+                        .padding(bottom = QuickSettingsShade.Dimensions.VerticalPadding),
+            )
+            return@Column
+        }
+
         // Create the QsShadeComponentsViewModel only if layout mode is enabled
         val shadeComponentsViewModel =
             if (QsLayoutMode.isEnabled) {
@@ -493,24 +573,40 @@ private fun ContentScope.QuickSettingsLayout(
 
         QuickSettingsLayoutContent(
             buildNumberViewModelFactory = buildNumberViewModelFactory,
-            showMedia = qsContainerViewModel.showMedia,
+            showMedia = lightningQs.musicCard && lightningQs.top == 0,
             shadeComponentsViewModel = shadeComponentsViewModel,
             media = {
-                Media(
-                    viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
-                    presentationStyle = MediaPresentationStyle.Compact,
-                    behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
-                    onDismissed = qsContainerViewModel::onMediaSwipeToDismiss,
-                    modifier = Modifier,
-                    location = Media.Location.QS,
-                )
+                if (qsContainerViewModel.showMedia) {
+                    Media(
+                        viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
+                        presentationStyle = MediaPresentationStyle.Compact,
+                        behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
+                        onDismissed = qsContainerViewModel::onMediaSwipeToDismiss,
+                        modifier = Modifier,
+                        location = Media.Location.QS,
+                    )
+                } else {
+                    LightningIdleMediaCard(square = false)
+                }
             },
             sliders = {
-                if (qsContainerViewModel.isBrightnessSliderVisible) {
+                if (lightningQs.top != 0) {
                     Box(
                         Modifier.systemGestureExclusionInShade(
                             enabled = { layoutState.transitionState is TransitionState.Idle }
                         )
+                    ) {
+                        LightningQsTop(lightningQs, qsContainerViewModel, contentViewModel)
+                    }
+                    return@QuickSettingsLayoutContent
+                }
+
+                if (qsContainerViewModel.isBrightnessSliderVisible) {
+                    Box(
+                        Modifier.lightningOpening(0)
+                            .systemGestureExclusionInShade(
+                                enabled = { layoutState.transitionState is TransitionState.Idle }
+                            )
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -544,9 +640,10 @@ private fun ContentScope.QuickSettingsLayout(
 
                     VerticalSeparator(QuickSettingsShade.Dimensions.VolumeSliderExtraPadding)
                     Box(
-                        Modifier.systemGestureExclusionInShade(
-                            enabled = { layoutState.transitionState is TransitionState.Idle }
-                        )
+                        Modifier.lightningOpening(1)
+                            .systemGestureExclusionInShade(
+                                enabled = { layoutState.transitionState is TransitionState.Idle }
+                            )
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
