@@ -5468,4 +5468,7 @@
     <!-- Content description for the smartspace paging arrows [CHAR LIMIT=NONE] -->
     <string name="accessibility_smartspace_previous_page">Previous page</string>
     <string name="accessibility_smartspace_next_page">Next page</string>
+    <string name="screenshot_crop_label">Crop</string>
+    <string name="screenshot_pin_label">Pin</string>
+    <string name="screenshot_record_label">Record</string>
 </resources>

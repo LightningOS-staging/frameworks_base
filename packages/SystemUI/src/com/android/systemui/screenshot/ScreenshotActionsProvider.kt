@@ -12,6 +12,9 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 package com.android.systemui.screenshot
@@ -26,6 +29,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
+import com.android.systemui.screenrecord.ScreenRecordUxController
 import com.android.systemui.screenshot.ScreenshotActionsController.Companion.BUTTON_UNINITIALIZED
 import com.android.systemui.screenshot.ui.viewmodel.ActionButton
 import dagger.assisted.Assisted
@@ -71,6 +75,7 @@ constructor(
     actionsFactory: DefaultScreenshotActions.Factory,
     screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     @param:Application private val applicationScope: CoroutineScope,
+    private val screenRecordUxController: ScreenRecordUxController,
     @Assisted val requestId: UUID,
     @Assisted val request: ScreenshotData,
     @Assisted val actionExecutor: ActionExecutor,
@@ -123,6 +128,29 @@ constructor(
             // thumbnail serves the same action.
             actionsCallback.provideActionButton(actions.editButton())
             actionsCallback.provideActionButton(actions.deleteButton(applicationScope))
+        }
+        if (
+            Settings.Secure.getIntForUser(
+                context.contentResolver,
+                "screenshot_capture_tools",
+                0,
+                UserHandle.USER_CURRENT,
+            ) == 1
+        ) {
+            actionsCallback.provideActionButton(actions.cropButton())
+            actionsCallback.provideActionButton(actions.pinButton())
+            actionsCallback.provideActionButton(
+                ActionButton(
+                    actions.resolveIds(
+                        R.drawable.ic_screenrecord,
+                        R.string.screenshot_record_label,
+                        R.string.screenshot_record_label,
+                    )
+                ) {
+                    actionExecutor.viewProxy.requestDismissal(null)
+                    screenRecordUxController.createScreenRecordDialog(null).show()
+                }
+            )
         }
     }
 

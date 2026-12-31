@@ -12,6 +12,9 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 package com.android.systemui.screenshot
@@ -113,6 +116,32 @@ constructor(
             defer { result ->
                 actionExecutor.startSharedTransition(
                     actionIntentCreator.createEdit(result.uri),
+                    result.user,
+                )
+            }
+        }
+
+    fun cropButton() = captureToolButton(R.string.screenshot_crop_label, Intent.ACTION_EDIT)
+
+    fun pinButton() =
+        captureToolButton(
+            R.string.screenshot_pin_label,
+            "com.libremobileos.sidebar.action.PIN",
+        )
+
+    private fun captureToolButton(labelId: Int, action: String) =
+        ActionButton(resolveIds(R.drawable.ic_screenshot_edit, labelId, labelId)) {
+            defer { result ->
+                actionExecutor.startSharedTransition(
+                    Intent(action)
+                        .setClassName(
+                            "com.libremobileos.sidebar",
+                            "com.libremobileos.sidebar.tools.CaptureActivity",
+                        )
+                        .setDataAndType(result.uri, "image/png")
+                        .addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        ),
                     result.user,
                 )
             }
