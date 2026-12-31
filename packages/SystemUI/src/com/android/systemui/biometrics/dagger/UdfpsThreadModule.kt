@@ -13,12 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.biometrics.dagger
 
 import android.os.Handler
-import android.os.HandlerThread
-import com.android.systemui.biometrics.UdfpsDedicatedWindowThread
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import dagger.Module
@@ -33,13 +35,7 @@ object UdfpsThreadModule {
     @SysUISingleton
     @UdfpsUiThread
     fun providesUdfpsUiThreadHandler(@Main mainHandler: Handler): Handler {
-        return if (UdfpsDedicatedWindowThread.isEnabled) {
-            val thread = HandlerThread("udfps.uithread")
-            thread.start()
-            Handler(thread.looper)
-        } else {
-            mainHandler
-        }
+        return mainHandler
     }
 
     @Provides
