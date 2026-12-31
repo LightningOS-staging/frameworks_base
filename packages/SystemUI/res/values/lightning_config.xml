@@ -25,6 +25,9 @@
     <!-- Charging info current divider, if needed -->
     <integer name="config_currentInfoDivider" translatable="false">1000</integer>
 
+    <!-- Highest charging wattage to display, higher values are treated as misreported -->
+    <integer name="config_maxShownChargingWatts" translatable="false">120</integer>
+
     <!-- Update battery info every second when device is charging -->
     <bool name="config_alternateFastchargeInfoUpdate">false</bool>
 

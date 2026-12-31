@@ -15,6 +15,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  *
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.android.header;
 
@@ -22,7 +26,6 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.ImageDecoder;
 import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.BitmapDrawable;
@@ -35,8 +38,6 @@ import android.provider.Settings;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Calendar;
 
 import com.android.systemui.res.R;
@@ -160,79 +161,20 @@ public class FileHeaderProvider implements
 
         mLastLoadedPath = path;
 
-        Uri imageUri = Uri.parse(path);
-        String mime = mContext.getContentResolver().getType(imageUri);
-        boolean isAnimated = "image/gif".equals(mime) || "image/webp".equals(mime);
-
-        if (isAnimated) {
-            if (loadAnimatedImage(imageUri, path)) {
-                return;
-            }
-            if (DEBUG) Log.d(TAG, "Falling back to static image loading");
-        }
-
-        loadStaticImage(imageUri, path);
-    }
-
-    private boolean loadAnimatedImage(Uri imageUri, String path) {
         try {
-            ImageDecoder.Source source =
-                    ImageDecoder.createSource(mContext.getContentResolver(), imageUri);
-            Drawable drawable = ImageDecoder.decodeDrawable(source);
-            
-            if (drawable == null) {
-                Log.w(TAG, "ImageDecoder returned null drawable");
-                return false;
-            }
-            
-            mImage = drawable;
-            
-            if (drawable instanceof AnimatedImageDrawable && mIsEnabled) {
-                AnimatedImageDrawable animDrawable = (AnimatedImageDrawable) drawable;
+            ImageDecoder.Source source = ImageDecoder.createSource(
+                    mContext.getContentResolver(), Uri.parse(path));
+            int screenWidth = mContext.getResources().getDisplayMetrics().widthPixels;
+            mImage = ImageDecoder.decodeDrawable(source, (decoder, info, src) ->
+                    decoder.setTargetSampleSize(
+                            Math.max(1, info.getSize().getWidth() / screenWidth)));
+            if (mImage instanceof AnimatedImageDrawable && mIsEnabled) {
+                AnimatedImageDrawable animDrawable = (AnimatedImageDrawable) mImage;
                 animDrawable.setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
-                if (!animDrawable.isRunning()) {
-                    animDrawable.start();
-                    if (DEBUG) Log.d(TAG, "Animation started for: " + path);
-                }
+                animDrawable.start();
             }
-            
-            if (DEBUG) Log.d(TAG, "Animated image loaded successfully: " + path);
-            return true;
-            
-        } catch (IOException e) {
-            Log.e(TAG, "IOException loading animated image: " + e.getMessage());
-            return false;
-        } catch (Exception e) {
-            Log.e(TAG, "Error loading animated image: " + e.getMessage());
-            return false;
-        }
-    }
-
-    private void loadStaticImage(Uri imageUri, String path) {
-        try (InputStream in = mContext.getContentResolver().openInputStream(imageUri)) {
-            if (in == null) {
-                Log.w(TAG, "Failed to open input stream for: " + path);
-                return;
-            }
-
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inPreferredConfig = Bitmap.Config.ARGB_8888;
-
-            Bitmap bitmap = BitmapFactory.decodeStream(in, null, options);
-            if (bitmap == null) {
-                Log.w(TAG, "Failed to decode bitmap from: " + path);
-                return;
-            }
-
-            mImage = new BitmapDrawable(mContext.getResources(), bitmap);
-            if (DEBUG) Log.d(TAG, "Static image loaded successfully: " + path);
-
-        } catch (OutOfMemoryError e) {
-            Log.e(TAG, "OutOfMemoryError loading static image: " + e.getMessage());
-        } catch (IOException e) {
-            Log.e(TAG, "IOException loading static header image: " + e.getMessage());
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to load static header image: " + e.getMessage());
+        } catch (OutOfMemoryError | Exception e) {
+            Log.e(TAG, "Failed to load header image", e);
         }
     }
 
