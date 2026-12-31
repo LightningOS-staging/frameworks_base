@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +24,7 @@ import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayId
 import com.android.systemui.display.dagger.PerDisplaySingleton
+import com.android.systemui.display.isAlwaysUnlockedDisplay
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardOcclusionInteractor
@@ -156,7 +158,10 @@ constructor(
                 occlusionInteractor.isKeyguardOccluded,
                 isShadeWindowOnThisDisplay,
             ) { isSceneGone, isShadeVisibleOnAnyDisplay, isOccluded, isShadeWindowOnThisDisplay ->
-                if (isOccluded) {
+                if (
+                    isOccluded ||
+                        (!isShadeWindowOnThisDisplay && isAlwaysUnlockedDisplay(thisDisplayId))
+                ) {
                     true
                 } else if (isShadeWindowOnThisDisplay) {
                     isSceneGone && !isShadeVisibleOnAnyDisplay
