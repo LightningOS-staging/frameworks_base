@@ -1,5 +1,6 @@
 /*
      Copyright (C) 2024 the risingOS Android Project
+     Copyright (C) 2026 LightningOS
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
      You may obtain a copy of the License at
@@ -26,6 +27,8 @@ import android.content.res.ColorStateList;
 import android.database.ContentObserver;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
@@ -51,6 +54,7 @@ import android.view.ViewGroup;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import com.android.internal.lightning.LightningMaterial;
 import com.android.settingslib.net.DataUsageController;
 import com.android.settingslib.Utils;
 
@@ -491,7 +495,7 @@ public class LockScreenWidgetsController implements OmniJawsClient.OmniJawsObser
                     ? R.drawable.lockscreen_widget_background_square
                     : R.drawable.lockscreen_widget_background_circle;
         }
-        iv.setBackgroundResource(bgRes);
+        iv.setBackground(mContext.getDrawable(bgRes));
         setButtonActiveState(iv, null, false);
     }
 
@@ -689,6 +693,26 @@ public class LockScreenWidgetsController implements OmniJawsClient.OmniJawsObser
             efab.setBackgroundTintList(ColorStateList.valueOf(bgTint));
             efab.setIconTint(efab == weatherButtonFab ? null : ColorStateList.valueOf(tintColor));
             efab.setTextColor(tintColor);
+        }
+        applyMaterial(iv, bgTint);
+        applyMaterial(efab, bgTint);
+    }
+
+    private void applyMaterial(View view, int color) {
+        final LightningMaterial material = LightningMaterial.get(mContext);
+        if (view == null || material.isStock()
+                || !(view.getBackground() instanceof LayerDrawable)) {
+            return;
+        }
+        final LayerDrawable layers = (LayerDrawable) view.getBackground().mutate();
+        for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+            if (layers.getId(i) != android.R.id.mask
+                    && layers.getDrawable(i) instanceof GradientDrawable) {
+                view.setBackgroundTintList(null);
+                material.apply(mContext, layers, (GradientDrawable) layers.getDrawable(i), color,
+                        LightningMaterial.isBlurAvailable(mContext));
+                return;
+            }
         }
     }
 
@@ -1047,6 +1071,9 @@ public class LockScreenWidgetsController implements OmniJawsClient.OmniJawsObser
             cr.registerContentObserver(Settings.System.getUriFor(LOCKSCREEN_WIDGETS_EXTRAS), false, this);
             cr.registerContentObserver(Settings.System.getUriFor(LOCKSCREEN_WIDGETS_STYLE), false, this);
             cr.registerContentObserver(Settings.System.getUriFor(LOCKSCREEN_WIDGETS_TRANSPARENCY), false, this);
+            for (String setting : LightningMaterial.SETTINGS) {
+                cr.registerContentObserver(Settings.System.getUriFor(setting), false, this);
+            }
             updateSettings();
         }
         void unobserve() {

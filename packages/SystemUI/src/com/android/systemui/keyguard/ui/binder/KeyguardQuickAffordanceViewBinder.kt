@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +21,7 @@ package com.android.systemui.keyguard.ui.binder
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.graphics.drawable.Animatable2
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.util.Size
 import android.view.View
@@ -34,6 +36,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.Lifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.internal.lightning.LightningMaterial
 import com.android.keyguard.logging.KeyguardQuickAffordancesLogger
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.view.LaunchableImageView
@@ -56,6 +59,7 @@ import com.google.android.msdl.domain.MSDLPlayer
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
@@ -162,6 +166,7 @@ constructor(
                                     updateBackground(viewModel, view, isSupported)
                                 },
                             )
+                                .collect()
                         }
                     }
                 }
@@ -184,6 +189,37 @@ constructor(
         view: View,
         isBlurSupported: Boolean,
     ) {
+        val tint = getBackgroundTintList(viewModel, view, isBlurSupported)
+        val surface =
+            ((view.background as? LayerDrawable)?.getDrawable(1) ?: view.background)
+                as? GradientDrawable
+        val material = LightningMaterial.get(view.context)
+        var surfaceTint = tint
+        if (surface != null) {
+            surface.mutate()
+            val color =
+                if (!material.isStock() && tint != null) {
+                    surfaceTint = null
+                    tint.defaultColor
+                } else {
+                    view.context.getColor(
+                        com.android.internal.R.color.materialColorSurfaceContainerHigh
+                    )
+                }
+            val blurred =
+                isBlurSupported && !viewModel.isSelected && !viewModel.isActivated
+            val layers = view.background as? LayerDrawable
+            if (isLockscreenBlurEnabled && layers != null) {
+                (layers.getDrawable(0) as BackgroundBlurDrawable).setBlurRadius(
+                    material.blurRadius(
+                        view.resources.getDimensionPixelSize(R.dimen.keyguard_shortcuts_blur_radius)
+                    )
+                )
+                material.apply(view.context, layers, surface, color, blurred)
+            } else {
+                material.apply(view.context, surface, color, false)
+            }
+        }
         if (isLockscreenBlurEnabled && view.background is LayerDrawable) {
             val blurDrawable =
                 (view.background as LayerDrawable).getDrawable(0) as BackgroundBlurDrawable
@@ -193,9 +229,9 @@ constructor(
             )
             (view.background as LayerDrawable)
                 .getDrawable(1)
-                .setTintList(getBackgroundTintList(viewModel, view, isBlurSupported))
+                .setTintList(surfaceTint)
         } else {
-            view.backgroundTintList = getBackgroundTintList(viewModel, view, isBlurSupported)
+            view.backgroundTintList = surfaceTint
         }
     }
 
