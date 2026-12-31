@@ -144,7 +144,7 @@ constructor(
                 listOf(
                     IslandAction(
                         label = context.getString(R.string.lightning_island_previous),
-                        icon = context.getDrawable(R.drawable.ic_media_prev),
+                        icon = context.getDrawable(R.drawable.ic_lightning_island_prev),
                         run = { controls.skipToPrevious() },
                     ),
                     IslandAction(
@@ -155,20 +155,20 @@ constructor(
                             ),
                         icon =
                             context.getDrawable(
-                                if (playing) R.drawable.ic_media_pause
-                                else R.drawable.ic_media_play
+                                if (playing) R.drawable.ic_lightning_island_pause
+                                else R.drawable.ic_lightning_island_play
                             ),
                         accent = true,
                         run = { if (playing) controls.pause() else controls.play() },
                     ),
                     IslandAction(
                         label = context.getString(R.string.lightning_island_next),
-                        icon = context.getDrawable(R.drawable.ic_media_next),
+                        icon = context.getDrawable(R.drawable.ic_lightning_island_next),
                         run = { controls.skipToNext() },
                     ),
                     IslandAction(
                         label = context.getString(R.string.lightning_island_output),
-                        icon = context.getDrawable(R.drawable.ic_media_home_devices),
+                        icon = context.getDrawable(R.drawable.ic_lightning_island_output),
                         run = {
                             outputDialogManager.createAndShow(
                                 userHandle = userTracker.userHandle,
