@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,8 +18,14 @@
 package com.android.systemui.model
 
 import android.view.Display
+import com.android.systemui.display.isAlwaysUnlockedDisplay
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.log.table.TableLogBufferFactory
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BOUNCER_SHOWING
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DEVICE_DOZING
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_GOING_AWAY
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING_OCCLUDED
 import com.android.systemui.shared.system.QuickStepContract.SystemUiStateFlags
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -77,7 +84,11 @@ constructor(
     }
 
     override val flags: Long
-        get() = override.applyTo(defaultDisplayState.flags)
+        get() {
+            val flags = override.applyTo(defaultDisplayState.flags)
+            return if (isAlwaysUnlockedDisplay(displayId)) flags and PHONE_LOCK_FLAGS.inv()
+            else flags
+        }
 
     override fun setFlag(@SystemUiStateFlags flag: Long, enabled: Boolean): SysUiState {
         val toSet = flagWithOptionalOverrides(flag, enabled, displayId, sceneContainerPlugin)
@@ -88,5 +99,14 @@ constructor(
     @AssistedFactory
     interface Factory {
         fun create(displayId: Int): SysUIStateOverride
+    }
+
+    private companion object {
+        val PHONE_LOCK_FLAGS =
+            SYSUI_STATE_BOUNCER_SHOWING or
+                SYSUI_STATE_DEVICE_DOZING or
+                SYSUI_STATE_STATUS_BAR_KEYGUARD_GOING_AWAY or
+                SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING or
+                SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING_OCCLUDED
     }
 }

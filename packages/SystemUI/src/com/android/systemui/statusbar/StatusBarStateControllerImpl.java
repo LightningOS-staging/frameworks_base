@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2019 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -205,6 +206,15 @@ public class StatusBarStateControllerImpl
 
             mJavaAdapter.alwaysCollectFlow(
                     mShadeInteractorLazy.get().isAnyExpanded(), this::onShadeOrQsExpanded);
+
+            mJavaAdapter.alwaysCollectFlow(
+                    mShadeInteractorLazy.get().isAnyExpanded(),
+                    (Boolean isExpanded) -> ScrimUtils.get().setQsVisible(isExpanded));
+
+            mJavaAdapter.alwaysCollectFlow(
+                    mSceneInteractorLazy.get().getCurrentOverlays(),
+                    (Set<OverlayKey> overlays) -> ScrimUtils.get()
+                            .onPrimaryBouncerShowingChanged(overlays.contains(Overlays.Bouncer)));
         } else {
             // Use `getAnyExpansion()` instead of `isAnyExpanded()`, as the latter will trigger when
             // opening/closing the bouncer.
