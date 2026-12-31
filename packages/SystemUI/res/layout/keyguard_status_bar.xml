@@ -91,7 +91,7 @@
         android:layout_toEndOf="@id/keyguard_agent_icon_placeholder"
         android:layout_toStartOf="@id/system_icons_container"
         android:gravity="center_vertical"
-        android:ellipsize="marquee"
+        android:ellipsize="end"
         android:textDirection="locale"
         android:textAppearance="@style/TextAppearance.StatusBar.Default"
         android:textColor="?attr/wallpaperTextColorSecondary"
