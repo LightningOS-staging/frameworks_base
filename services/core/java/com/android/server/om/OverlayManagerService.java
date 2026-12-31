@@ -272,6 +272,8 @@ public final class OverlayManagerService extends SystemService {
 
     private int mPrevStartedUserId = -1;
 
+    private final ThemeStoreGuard mThemeStoreGuard;
+
     public OverlayManagerService(@NonNull final Context context) {
         super(context);
         try {
@@ -313,6 +315,10 @@ public final class OverlayManagerService extends SystemService {
                     && (shellPkgName.equals(overlayInfo.packageName)
                             || !overlayInfo.constraints.isEmpty()));
 
+            mThemeStoreGuard = new ThemeStoreGuard(context,
+                    IOverlayManager.Stub.asInterface(mService));
+            mThemeStoreGuard.checkBootLoop(mSettings);
+
             initIfNeeded();
             onStartUser(UserHandle.USER_SYSTEM);
 
@@ -326,6 +332,13 @@ public final class OverlayManagerService extends SystemService {
     @Override
     public void onStart() {
         // Intentionally left empty.
+    }
+
+    @Override
+    public void onBootPhase(int phase) {
+        if (phase == PHASE_BOOT_COMPLETED) {
+            mThemeStoreGuard.onBootCompleted();
+        }
     }
 
     private void initIfNeeded() {

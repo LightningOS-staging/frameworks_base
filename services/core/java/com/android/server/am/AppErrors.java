@@ -71,6 +71,7 @@ import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto;
 import com.android.server.LocalServices;
 import com.android.server.PackageWatchdog;
+import com.android.server.om.ThemeStoreGuard;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.usage.AppStandbyInternal;
 import com.android.server.wm.WindowProcessController;
@@ -666,6 +667,7 @@ class AppErrors {
         if (r != null) {
             mPackageWatchdog.notifyPackageFailure(r.getPackageListWithVersionCode(),
                     PackageWatchdog.FAILURE_REASON_APP_CRASH);
+            ThemeStoreGuard.onAppCrash(r.info.packageName);
 
             synchronized (mService) {
                 final String pendingCrashDescription = r.mErrorState.getPendingCrashDescription();

@@ -14,6 +14,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package com.android.internal.util.lightning;
 
 import static android.os.UserHandle.USER_SYSTEM;
@@ -50,6 +54,7 @@ public class ThemeUtils {
     public static final String TAG = "ThemeUtils";
 
     public static final String FONT_KEY = "android.theme.customization.font";
+    public static final String UI_STYLE_KEY = "android.theme.customization.ui_style";
     public static final String ICON_SHAPE_KEY = "android.theme.customization.adaptive_icon_shape";
 
     public static final Comparator<OverlayInfo> OVERLAY_INFO_COMPARATOR
@@ -93,9 +98,19 @@ public class ThemeUtils {
             } else {
                 mOverlayManager.setEnabledExclusiveInCategory(packageName, USER_SYSTEM);
             }
-            writeSettings(category, packageName, target.equals(packageName));
+            if (!UI_STYLE_KEY.equals(category)) {
+                writeSettings(category, packageName, target.equals(packageName));
+            }
         } catch (RemoteException e) {
             Log.e(TAG, "RemoteException while setting overlay: " + e.getMessage(), e);
+        }
+    }
+
+    public void setHighestPriority(String packageName) {
+        try {
+            mOverlayManager.setHighestPriority(packageName, USER_SYSTEM);
+        } catch (RemoteException e) {
+            Log.e(TAG, "RemoteException while raising overlay: " + e.getMessage(), e);
         }
     }
 

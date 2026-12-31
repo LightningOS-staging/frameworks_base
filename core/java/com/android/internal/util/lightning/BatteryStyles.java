@@ -56,16 +56,16 @@ public final class BatteryStyles {
         cells(GROUP_SEGMENTS, 40, 8, 5, i -> circle(4 + i * 8, 4, 3.4f)),
         cells(GROUP_SEGMENTS, 26, 26, 9, i -> circle(4 + i % 3 * 9, 22 - i / 3 * 9, 3.6f)),
         cells(GROUP_SEGMENTS, 34, 22, 12, i -> rect(i / 2 * 6, 12 - i % 2 * 11, 5, 10, 1)),
-        stroke(GROUP_RINGS, 28, 28, "M14 3a11 11 0 1 1-.01 0z", 5).optionalNumber(9, 17.5f),
-        stroke(GROUP_RINGS, 28, 28, "M14 3a11 11 0 1 1-.01 0z", 2).number(9, 17.5f),
+        stroke(GROUP_RINGS, 28, 28, "M14 3a11 11 0 1 1-.01 0z", 5).optionalNumber(11.5f, 18),
+        stroke(GROUP_RINGS, 28, 28, "M14 3a11 11 0 1 1-.01 0z", 2).number(13, 18.7f),
         stroke(GROUP_RINGS, 28, 28, "M14 3a11 11 0 1 1-.01 0z", 4).dash(6.6f, 2)
-                .optionalNumber(9, 17.5f),
+                .optionalNumber(12, 18.3f),
         stroke(GROUP_RINGS, 32, 20, "M3 18a13 13 0 0 1 26 0", 4.5f).round()
-                .optionalNumber(9, 18),
+                .optionalNumber(11, 18),
         stroke(GROUP_RINGS, 28, 28, "M14 8a6 6 0 1 1-.01 0z", 12),
         stroke(GROUP_RINGS, 28, 28,
                 "M14 2C24 2 26 4 26 14S24 26 14 26 2 24 2 14 4 2 14 2", 3.5f)
-                .number(10, 17.5f),
+                .number(13, 18.7f),
         shape(FILL, "M12 1l10 5.5v11L12 23 2 17.5v-11z"),
         shape(FILL, "M12 1l10 4v6c0 6-4 10-10 12C6 21 2 17 2 11V5z"),
         shape(WAVE, "M12 1C16 7 21 11 21 15.5a9 8 0 0 1-18 0C3 11 8 7 12 1z"),
@@ -76,11 +76,11 @@ public final class BatteryStyles {
         shape(FILL, "M12 1l3.2 7 7.6.8-5.7 5.1 1.6 7.5L12 17.6 5.3 21.4l1.6-7.5L1.2 8.8"
                 + " 8.8 8z"),
         stroke(GROUP_LINES, 6, 28, "M3 25V3", 6).round(),
-        stroke(GROUP_NUMBERS, 28, 26, "M3.7 22.75H24.3", 3.5f).round().number(15, 17),
-        new Style(GROUP_NUMBERS, SIDE, 34, 19, rect(0, 0, 34, 19, 7)).corner(7).cut(12, 14),
+        stroke(GROUP_NUMBERS, 28, 26, "M3.7 22.75H24.3", 3.5f).round().number(19, 17),
+        new Style(GROUP_NUMBERS, SIDE, 34, 19, rect(0, 0, 34, 19, 7)).corner(7).cut(14, 14.5f),
         new Style(GROUP_SHAPES, SOLID, 28, 28, path("M14 1l3 2.5 4-.5 1.5 3.5 3.5 1.5-.5 4"
                 + "L28 15l-2.5 3 .5 4-3.5 1.5L21 27l-4-.5-3 2.5-3-2.5-4 .5-1.5-3.5L2 22l.5-4"
-                + "L0 15l2.5-3L2 8l3.5-1.5L7 3l4 .5z")).cut(11, 18),
+                + "L0 15l2.5-3L2 8l3.5-1.5L7 3l4 .5z")).cut(16, 19.8f),
         stroke(GROUP_LINES, 32, 16, "M2.5 4.5H29.5M2.5 12.5H29.5", 5).round(),
         cells(GROUP_RINGS, 28, 28, 12, i -> turn(rect(12.6f, 1, 2.8f, 8, 1.4f), i * 30, 14, 14)),
         shape(FILL, "M12 2l11 20H1z"),
@@ -105,7 +105,7 @@ public final class BatteryStyles {
                 "M14 14a2 2 0 0 1 4 0 5 5 0 0 1-10 0 8 8 0 0 1 16 0 11 11 0 0 1-22 0", 2.6f)
                 .round(),
         stroke(GROUP_RINGS, 28, 28, "M14 2l10.4 6v12L14 26 3.6 20V8z", 3.6f).round()
-                .optionalNumber(9, 17.5f),
+                .optionalNumber(12, 18.3f),
         stroke(GROUP_RINGS, 28, 26, "M14 3l11 20H3z", 3.6f).round(),
         stroke(GROUP_RINGS, 28, 28,
                 "M14 3a11 11 0 1 1-.01 0zM14 8a6 6 0 1 1-.01 0z", 2.5f),
@@ -117,12 +117,12 @@ public final class BatteryStyles {
         cells(GROUP_SEGMENTS, 24, 30, 4,
                 i -> path("M3 " + (29 - i * 7) + "l9-5 9 5")).width(3.2f),
         cells(GROUP_SEGMENTS, 34, 18, 3, i -> rect(i * 12, 0, 10, 18, 3)),
-        new Style(GROUP_NUMBERS, SPLIT, 28, 28, null).number(19, 21),
+        new Style(GROUP_NUMBERS, SPLIT, 28, 28, null).number(22, 22),
         cells(GROUP_NUMBERS, 28, 28, 12, i -> turn(circle(14, 2, 1.6f), i * 30, 14, 14))
-                .number(11, 18),
+                .number(14, 19),
         stroke(GROUP_NUMBERS, 28, 22,
                 "M7 1h14a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H7a6 6 0 0 1-6-6V7a6 6 0 0 1 6-6z", 2)
-                .number(12, 15.5f),
+                .number(16, 16.8f),
     };
 
     private BatteryStyles() {}
@@ -342,7 +342,7 @@ public final class BatteryStyles {
             paint.setColor(0xff000000);
         }
         if (s.kind == SPLIT) {
-            dim(paint, DIM);
+            dim(paint, 0.55f);
             canvas.drawText(text, x, s.numberY, paint);
             dim(paint, 1);
             canvas.save();

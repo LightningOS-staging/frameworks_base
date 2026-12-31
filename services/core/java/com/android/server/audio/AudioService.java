@@ -9179,6 +9179,17 @@ public class AudioService extends IAudioService.Stub
                 || mAudioSystem.isStreamActiveRemotely(stream, delay_ms);
     }
 
+    private int idleVolumeStream() {
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            return mSettings.getSystemIntForUser(mContentResolver,
+                    "lightning_volume_keys_media", 1, UserHandle.USER_CURRENT) != 0
+                    ? DEFAULT_VOL_STREAM_NO_PLAYBACK : AudioSystem.STREAM_RING;
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
     private int getActiveStreamType(int suggestedStreamType) {
         if (mIsSingleVolume
                 && suggestedStreamType == AudioManager.USE_DEFAULT_STREAM_TYPE) {
@@ -9218,7 +9229,7 @@ public class AudioService extends IAudioService.Stub
                         Slog.v(TAG, "getActiveStreamType: Forcing DEFAULT_VOL_STREAM_NO_PLAYBACK("
                                 + DEFAULT_VOL_STREAM_NO_PLAYBACK + ") b/c default");
                     }
-                    return DEFAULT_VOL_STREAM_NO_PLAYBACK;
+                    return idleVolumeStream();
                 }
             } else if (
                     wasStreamActiveRecently(AudioSystem.STREAM_NOTIFICATION, sStreamOverrideDelayMs)) {
@@ -9264,7 +9275,7 @@ public class AudioService extends IAudioService.Stub
                     Slog.v(TAG, "getActiveStreamType: Forcing DEFAULT_VOL_STREAM_NO_PLAYBACK("
                             + DEFAULT_VOL_STREAM_NO_PLAYBACK + ") b/c default");
                 }
-                return DEFAULT_VOL_STREAM_NO_PLAYBACK;
+                return idleVolumeStream();
             }
             break;
         }

@@ -228,6 +228,14 @@
 
     <!-- Label for UI element which writes a clipboard-only screenshot to storage [CHAR LIMIT=30] -->
     <string name="screenshot_save_to_storage_label">Save to storage</string>
+    <string name="lightning_now_playing_title">NOW PLAYING</string>
+    <string name="lightning_now_playing_close">Close player</string>
+    <string name="lightning_now_playing_lyrics">Lyrics</string>
+    <string name="lightning_now_playing_no_lyrics">No lyrics for this song</string>
+    <string name="lightning_now_playing_art">Art</string>
+    <string name="lightning_now_playing_vinyl">Vinyl</string>
+    <string name="lightning_now_playing_ring">Glow ring</string>
+    <string name="lightning_island_next_card">Next card</string>
     <string name="lightning_island_previous">Previous</string>
     <string name="lightning_island_play">Play</string>
     <string name="lightning_island_pause">Pause</string>
