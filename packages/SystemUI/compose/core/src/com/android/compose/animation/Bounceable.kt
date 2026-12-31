@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.compose.animation
 
@@ -240,7 +244,8 @@ private fun MeasureScope.measure(
     when (orientation) {
         Orientation.Horizontal -> {
             val idleWidth = idleSize.width
-            val animatedWidth = (idleWidth + sizePrevious + sizeNext).roundToInt()
+            val animatedWidth =
+                (idleWidth + sizePrevious + sizeNext).roundToInt().coerceAtLeast(0)
             val animatedConstraints =
                 constraints.copy(minWidth = animatedWidth, maxWidth = animatedWidth)
 
@@ -257,7 +262,8 @@ private fun MeasureScope.measure(
 
         Orientation.Vertical -> {
             val idleHeight = idleSize.height
-            val animatedHeight = (idleHeight + sizePrevious + sizeNext).roundToInt()
+            val animatedHeight =
+                (idleHeight + sizePrevious + sizeNext).roundToInt().coerceAtLeast(0)
             val animatedConstraints =
                 constraints.copy(minHeight = animatedHeight, maxHeight = animatedHeight)
 
