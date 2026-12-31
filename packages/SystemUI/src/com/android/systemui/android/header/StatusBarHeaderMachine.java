@@ -1,5 +1,6 @@
 /*
  *  Copyright (C) 2015 The OmniROM Project
+ *  Copyright (C) 2026 LightningOS
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -198,7 +199,6 @@ public class StatusBarHeaderMachine {
 
     public void removeObserver(IStatusBarHeaderMachineObserver observer) {
         mObservers.remove(observer);
-        mSettingsObserver.unobserve();
     }
 
     private void doUpdateStatusHeaderObservers(final boolean force) {
