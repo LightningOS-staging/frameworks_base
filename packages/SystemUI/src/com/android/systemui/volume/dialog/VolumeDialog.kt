@@ -14,6 +14,11 @@
  * limitations under the License.
  */
 
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package com.android.systemui.volume.dialog
 
 import android.content.Context
@@ -30,6 +35,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentDialog
 import androidx.annotation.StyleRes
+import androidx.compose.ui.platform.ComposeView
 import com.android.app.tracing.coroutines.coroutineScopeTraced
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.repeatWhenAttached
@@ -37,10 +43,12 @@ import com.android.systemui.res.R
 import com.android.systemui.volume.Events
 import com.android.systemui.volume.dialog.dagger.factory.VolumeDialogComponentFactory
 import com.android.systemui.volume.dialog.domain.interactor.VolumeDialogVisibilityInteractor
+import com.android.systemui.volume.dialog.lightning.lightningVolumeStyle
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import lineageos.providers.LineageSettings
 
 sealed interface VolumeDialogAnimation {
@@ -64,6 +72,8 @@ constructor(
 ) : ComponentDialog(context, R.style.Theme_SystemUI_Dialog_Volume) {
 
     private var volumePanelOnLeft: Boolean = false
+    private var lightningStyle = 0
+    private val lightningOnLeft = MutableStateFlow(false)
 
     private val volumePanelOnLeftObserver =
         object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -85,6 +95,15 @@ constructor(
 
     private fun applyLayoutAndGravity() {
         val win = window ?: return
+        lightningOnLeft.value = volumePanelOnLeft
+        if (lightningStyle != 0) {
+            win.setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            win.setGravity(Gravity.TOP or Gravity.LEFT)
+            return
+        }
         val side = if (volumePanelOnLeft) Gravity.LEFT else Gravity.RIGHT
         val dialogView = win.decorView
 
@@ -134,6 +153,11 @@ constructor(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lightningStyle = if (isVolumeDialogVertical) lightningVolumeStyle(context) else 0
+        if (lightningStyle != 0) {
+            setLightningContentView()
+            return
+        }
         if (isVolumeDialogVertical) {
             setContentView(R.layout.volume_dialog)
         } else {
@@ -147,6 +171,36 @@ constructor(
                         dialog = this@VolumeDialog,
                         isVolumeDialogVertical = isVolumeDialogVertical,
                         shouldAnimateVisibility = animation is VolumeDialogAnimation.Spring,
+                    )
+                }
+
+                awaitCancellation()
+            }
+        }
+    }
+
+    private fun setLightningContentView() {
+        val root =
+            ComposeView(context).apply {
+                id = R.id.volume_dialog
+                alpha = 0f
+            }
+        setContentView(
+            root,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        root.repeatWhenAttached {
+            coroutineScopeTraced("[Volume]lightning") {
+                val component = componentFactory.create(this)
+                with(component.lightningVolumeBinder()) {
+                    bind(
+                        dialog = this@VolumeDialog,
+                        style = lightningStyle,
+                        onLeft = lightningOnLeft,
+                        shouldAnimate = animation is VolumeDialogAnimation.Spring,
                     )
                 }
 
@@ -189,6 +243,13 @@ constructor(
         }
         return false
     }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
+        if (lightningStyle != 0 && event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+            onTouchEvent(event)
+        } else {
+            super.dispatchTouchEvent(event)
+        }
 
     @AssistedFactory
     interface Factory {
