@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.binder
 
@@ -32,6 +36,7 @@ import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarV
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewVisibilityHelper
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.VoWifiIcon
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon
+import com.android.systemui.statusbar.pipeline.wifi.ui.view.ModernStatusBarWifiView
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWifiViewModel
 import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.InternalCoroutinesApi
@@ -100,6 +105,7 @@ object WifiViewBinder {
                         view.isVisible = wifiIcon is WifiIcon.Visible
                         if (wifiIcon is WifiIcon.Visible) {
                             IconViewBinder.bind(wifiIcon.icon, iconView)
+                            (view as? ModernStatusBarWifiView)?.signalRes = wifiIcon.res
                         }
                     }
                 }

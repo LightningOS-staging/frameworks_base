@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.pipeline.wifi.ui.view
 
@@ -37,6 +41,8 @@ import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWi
  */
 class ModernStatusBarWifiView(context: Context, attrs: AttributeSet?) :
     ModernStatusBarView(context, attrs) {
+
+    var signalRes = 0
 
     override fun toString(): String {
         return "ModernStatusBarWifiView(" +
@@ -70,6 +76,9 @@ class ModernStatusBarWifiView(context: Context, attrs: AttributeSet?) :
 
     public override fun onConfigurationChanged(newConfig: Configuration?) {
         updateDimensions()
+        if (signalRes != 0) {
+            requireViewById<ImageView>(R.id.wifi_signal).setImageResource(signalRes)
+        }
     }
 
     private fun updateDimensions() {

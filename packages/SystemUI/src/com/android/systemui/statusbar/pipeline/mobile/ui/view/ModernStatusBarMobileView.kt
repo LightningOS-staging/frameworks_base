@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.view
 
@@ -22,6 +26,7 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
 import android.widget.ImageView
+import com.android.settingslib.graph.SignalDrawable
 import com.android.keyguard.AlphaOptimizedLinearLayout
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.buildSpec
@@ -56,6 +61,7 @@ class ModernStatusBarMobileView(context: Context, attrs: AttributeSet?) :
 
     public override fun onConfigurationChanged(newConfig: Configuration?) {
         configureLayoutForNewStatusBarIcons()
+        (requireViewById<ImageView>(R.id.mobile_signal).drawable as? SignalDrawable)?.reload()
     }
 
     /**
