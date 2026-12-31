@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 LightningOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="lightning_block_edit">Edit</string>
+    <string name="lightning_block_reset">Reset</string>
+    <string name="lightning_block_glass_clear">Clear</string>
+    <string name="lightning_block_glass_frosted">Frosted</string>
+    <string name="lightning_block_glass_solid">Solid</string>
+    <string name="lightning_block_wifi">Wi-Fi</string>
+    <string name="lightning_block_bluetooth">Bluetooth</string>
+    <string name="lightning_block_shortcuts">Shortcuts</string>
+    <string name="lightning_block_volume">Volume</string>
+    <string name="lightning_block_sound">Sound</string>
+    <string name="lightning_block_cast">Screen cast</string>
+    <string name="lightning_block_controls">Devices</string>
+    <string name="lightning_block_move_left">Move left</string>
+    <string name="lightning_block_move_right">Move right</string>
+    <string name="lightning_block_move_up">Move up</string>
+    <string name="lightning_block_move_down">Move down</string>
+    <string name="lightning_block_wider">Make wider</string>
+    <string name="lightning_block_narrower">Make narrower</string>
+    <string name="lightning_block_taller">Make taller</string>
+    <string name="lightning_block_shorter">Make shorter</string>
+    <string name="lightning_block_brightness">Brightness</string>
+    <string name="lightning_block_dark">Dark</string>
+    <string name="lightning_block_on">On</string>
+    <string name="lightning_block_off">Off</string>
+    <string name="lightning_block_previous">Previous</string>
+    <string name="lightning_block_next">Next</string>
+    <string name="lightning_block_hint">Tap Edit to move and resize</string>
+    <string name="lightning_block_hint_editing">Drag a block to move it, drag the corner to resize</string>
+</resources>
