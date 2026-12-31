@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2017 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -205,6 +206,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
 
     private final DesktopState mDesktopState;
     private final ShadeModeInteractor mShadeModeInteractor;
+    private float mLauncherSwipeDownY;
     private final KeyguardInteractor mKeyguardInteractor;
 
     private ILauncherProxy mLauncherProxy;
@@ -263,6 +265,10 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
                         // If scene framework is enabled, set the scene container window to
                         // visible so we can start dispatching touches to it.
                         mSceneInteractor.get().onRemoteUserInputStarted("launcher swipe");
+                        mLauncherSwipeDownY = event.getY();
+                    }
+                    if (mShadeModeInteractor.isDualShade()) {
+                        event.offsetLocation(0, -mLauncherSwipeDownY);
                     }
                     mStatusBarWinController.getWindowRootView().dispatchTouchEvent(event);
                 } else {
