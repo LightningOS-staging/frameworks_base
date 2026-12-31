@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -82,6 +83,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.modifiers.fadedEndEdge
@@ -124,6 +126,7 @@ fun LargeTileContent(
     isVisible: () -> Boolean = { true },
     accessibilityUiState: AccessibilityUiState? = null,
     iconShape: RoundedCornerShape = RoundedCornerShape(CommonTileDefaults.InactiveIconCornerRadius),
+    iconModifier: Modifier = Modifier,
     textScale: () -> Float = { 1f },
     toggleClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -183,6 +186,7 @@ fun LargeTileContent(
             SmallTileContent(
                 iconProvider = iconProvider,
                 color = colors.icon,
+                modifier = iconModifier,
                 size = { CommonTileDefaults.LargeTileIconSize },
             )
         }
@@ -226,6 +230,7 @@ fun LargeTileLabels(
             style = MaterialTheme.typography.titleSmallEmphasized,
             color = { animatedLabelColor },
             isVisible = isVisible,
+            maxLines = 2,
         )
         if (!TextUtils.isEmpty(secondaryLabel)) {
             TileLabel(
@@ -327,6 +332,7 @@ private fun TileLabel(
     style: TextStyle,
     modifier: Modifier = Modifier,
     isVisible: () -> Boolean = { true },
+    maxLines: Int = 1,
 ) {
     var textSize by remember { mutableIntStateOf(0) }
     val iterations = if (isVisible()) TILE_MARQUEE_ITERATIONS else 0
@@ -335,19 +341,20 @@ private fun TileLabel(
         text = text,
         color = color,
         style = style,
-        maxLines = 1,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
         onTextLayout = { textSize = it.size.width },
         modifier =
-            modifier
-                .fillMaxWidth()
-                .fadedEndEdge(
-                    edgeWidth = TileLabelBlurWidth,
-                    showFade = { width -> textSize > width },
-                )
-                .basicMarquee(
-                    iterations = iterations,
-                    initialDelayMillis = TILE_INITIAL_DELAY_MILLIS,
-                ),
+            modifier.fillMaxWidth().thenIf(maxLines == 1) {
+                Modifier.fadedEndEdge(
+                        edgeWidth = TileLabelBlurWidth,
+                        showFade = { width -> textSize > width },
+                    )
+                    .basicMarquee(
+                        iterations = iterations,
+                        initialDelayMillis = TILE_INITIAL_DELAY_MILLIS,
+                    )
+            },
     )
 }
 

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,11 +14,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 @file:OptIn(ExperimentalFoundationApi::class)
 
 package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Resources
 import android.os.Trace
@@ -25,9 +31,13 @@ import android.service.quicksettings.Tile.STATE_ACTIVE
 import android.service.quicksettings.Tile.STATE_INACTIVE
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
@@ -55,12 +65,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -89,7 +102,19 @@ import com.android.systemui.common.ui.compose.gestures.handleMouseClick
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.lightning.material.lightningMaterial
+import com.android.systemui.lightning.material.lightningMaterialRim
+import com.android.systemui.lightning.material.rememberLightningMaterial
 import com.android.systemui.qs.flags.QsDetailedView
+import com.android.systemui.qs.lightning.LightningDetail
+import com.android.systemui.qs.lightning.LightningModeTiles
+import com.android.systemui.qs.lightning.LightningNetworkTiles
+import com.android.systemui.qs.lightning.LightningQs
+import com.android.systemui.qs.lightning.LocalLightningDetail
+import com.android.systemui.qs.lightning.LocalLightningQs
+import com.android.systemui.qs.lightning.lightningIconPop
+import com.android.systemui.qs.lightning.lightningTap
+import com.android.systemui.qs.lightning.lightningTones
 import com.android.systemui.qs.panels.ui.compose.BounceableInfo
 import com.android.systemui.qs.panels.ui.compose.Tooltip
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.ActiveIconCornerRadius
@@ -172,7 +197,25 @@ fun ContentScope.Tile(
                 tile.state.collect { value = it.toIconProvider() }
             }
 
-        val colors = TileDefaults.getColorForState(uiState, iconOnly)
+        val lightningQs = LocalLightningQs.current
+        val detail = LocalLightningDetail.current
+        val context = LocalContext.current
+        val keyguard =
+            remember(context) { context.getSystemService(KeyguardManager::class.java)!! }
+        val tileColors =
+            lightningTileColors(
+                uiState,
+                iconOnly,
+                tile.spec.spec,
+                TileDefaults.getColorForState(uiState, iconOnly),
+            )
+        val material = rememberLightningMaterial()
+        val colors =
+            if (uiState.visualState == STATE_ACTIVE) tileColors
+            else
+                tileColors.copy(
+                    background = tileColors.background.lightningMaterial(material)
+                )
         val hapticsViewModel: TileHapticsViewModel =
             rememberViewModel(traceName = "TileHapticsViewModel") {
                 tileHapticsViewModelFactory.create(tile)
@@ -183,6 +226,15 @@ fun ContentScope.Tile(
         val animatedColor by animateColorAsState(colors.background, label = "QSTileBackgroundColor")
         val isDualTarget = uiState.handlesToggleClick
         val interactionSource = remember { MutableInteractionSource() }
+        val tapProgress = remember { Animatable(1f) }
+        val playTap: () -> Unit = {
+            if (lightningQs.tap != 0) {
+                coroutineScope.launch {
+                    tapProgress.snapTo(0f)
+                    tapProgress.animateTo(1f, tween(450, easing = LinearEasing))
+                }
+            }
+        }
 
         // Bounce the tile's container if it is toggleable and is not a large
         // dual target tile. These don't toggle on main click.
@@ -217,6 +269,9 @@ fun ContentScope.Tile(
             contentRevealModifier = Modifier
         }
 
+        val outlineWidth = dimensionResource(R.dimen.lightning_ui_outline_width)
+        val outlineColor = MaterialTheme.colorScheme.onSurface
+
         val expandable =
             if (dynamicTargetResolutionEnabled()) tile.expandable
             else remember { Expandable.empty() }
@@ -234,6 +289,18 @@ fun ContentScope.Tile(
                 modifier =
                     modifier
                         .then(surfaceRevealModifier)
+                        .lightningTap(lightningQs.tap, tapProgress.asState(), tileShape)
+                        .lightningTileSkin(
+                            lightningQs,
+                            lightningQs.style?.border?.invoke(MaterialTheme.colorScheme),
+                            uiState.visualState == STATE_ACTIVE,
+                            tileShape,
+                            colors.background,
+                        )
+                        .thenIf(outlineWidth > 0.dp) {
+                            Modifier.border(outlineWidth, outlineColor, tileShape)
+                        }
+                        .lightningMaterialRim(material, tileShape)
                         .indication(
                             interactionSource = interactionSource,
                             indication =
@@ -252,19 +319,27 @@ fun ContentScope.Tile(
                             currentBounceableInfo.nextTile,
                             orientation = Orientation.Horizontal,
                             bounceEnd = currentBounceableInfo.bounceEnd,
-                            interactionSource = interactionSource.takeIf { bounceContainer },
+                            interactionSource = interactionSource.takeIf {
+                                bounceContainer && lightningQs.tap == 0
+                            },
                         ),
             ) { expandable ->
                 // Use main click on long press for small, available dual target tiles.
                 // Open settings otherwise.
                 val useLongClickToSettings = !(iconOnly && isDualTarget && isClickable)
+                val spec = tile.spec.spec
+                val modeCard =
+                    detail?.takeIf { lightningQs.tileModes && spec in LightningModeTiles }
+                val networkPanel = lightningQs.tileModes && spec in LightningNetworkTiles
                 val longClick: (() -> Unit)? =
                     {
                             hapticsViewModel.setTileInteractionState(
                                 TileHapticsViewModel.TileInteractionState.LONG_CLICKED
                             )
 
-                            if (useLongClickToSettings) {
+                            if (modeCard != null && !keyguard.isKeyguardLocked) {
+                                modeCard.value = LightningDetail.Tile(spec)
+                            } else if (useLongClickToSettings && !networkPanel) {
                                 tile.settingsClick(expandable)
                             } else {
                                 val hasDetails =
@@ -275,13 +350,19 @@ fun ContentScope.Tile(
                                 }
                             }
                         }
-                        .takeIf { !useLongClickToSettings || uiState.handlesSettingsClick }
+                        .takeIf {
+                            modeCard != null ||
+                                networkPanel ||
+                                !useLongClickToSettings ||
+                                uiState.handlesSettingsClick
+                        }
 
                 val isTileEnabled = isClickable || longClick != null
                 TileContainer(
                     interactionSource = interactionSource,
                     onClick = onClick@{
                             if (!isClickable) return@onClick
+                            playTap()
 
                             if (iconOnly && isDualTarget) {
                                 tile.toggleClick()
@@ -304,7 +385,7 @@ fun ContentScope.Tile(
                             coroutineScope.launch {
                                 // Bounce the content of the tile if we're not animating the
                                 // container.
-                                if (!bounceContainer) {
+                                if (!bounceContainer && lightningQs.tap == 0) {
                                     currentBounceableInfo.bounceable.animateContentBounce(iconOnly)
                                 }
                             }
@@ -325,9 +406,11 @@ fun ContentScope.Tile(
                             iconProvider = iconProvider,
                             color = colors.icon,
                             modifier =
-                                contentRevealModifier.bounceScale {
-                                    currentBounceableInfo.bounceable.iconBounceScale
-                                },
+                                contentRevealModifier
+                                    .bounceScale {
+                                        currentBounceableInfo.bounceable.iconBounceScale
+                                    }
+                                    .lightningIconPop(lightningQs.tap, tapProgress.asState()),
                         )
                     } else {
                         val iconShape by TileDefaults.animateIconShapeAsState(uiState)
@@ -336,6 +419,7 @@ fun ContentScope.Tile(
                                     hapticsViewModel.setTileInteractionState(
                                         TileHapticsViewModel.TileInteractionState.CLICKED
                                     )
+                                    playTap()
                                     tile.toggleClick()
                                 }
                                 .takeIf { isDualTarget }
@@ -346,6 +430,8 @@ fun ContentScope.Tile(
                             sideDrawable = uiState.sideDrawable,
                             colors = colors,
                             iconShape = iconShape,
+                            iconModifier =
+                                Modifier.lightningIconPop(lightningQs.tap, tapProgress.asState()),
                             toggleClick = secondaryClick,
                             onLongClick = longClick,
                             accessibilityUiState = uiState.accessibilityUiState,
@@ -648,20 +734,19 @@ private object TileDefaults {
 
     @Composable
     fun iconRadius(uiState: TileUiState): Dp {
-        return when (uiState.visualState) {
-            STATE_ACTIVE -> ActiveIconCornerRadius
-            STATE_INACTIVE -> InactiveIconCornerRadius
-            else -> InactiveIconCornerRadius
-        }
+        return LocalLightningQs.current.iconRadius(
+            if (uiState.visualState == STATE_ACTIVE) ActiveIconCornerRadius
+            else InactiveIconCornerRadius
+        )
     }
 
     @Composable
     fun tileRadius(uiState: TileUiState): Dp {
-        return when (uiState.visualState) {
-            STATE_ACTIVE -> ActiveTileCornerRadius
-            STATE_INACTIVE -> InactiveTileCornerRadius
-            else -> InactiveTileCornerRadius
-        }
+        val active = uiState.visualState == STATE_ACTIVE
+        return LocalLightningQs.current.tileRadius(
+            active,
+            if (active) ActiveTileCornerRadius else InactiveTileCornerRadius,
+        )
     }
 
     @Composable
@@ -681,16 +766,66 @@ private object TileDefaults {
     fun animateShapeAsState(targetValue: Dp, label: String): State<RoundedCornerShape> {
         val animatedCornerRadius by animateDpAsState(targetValue = targetValue, label = label)
 
-        return remember {
+        val skew = resources().getFloat(R.dimen.lightning_ui_corner_skew)
+
+        return remember(skew) {
             val corner =
                 object : CornerSize {
                     override fun toPx(shapeSize: Size, density: Density): Float {
                         return with(density) { animatedCornerRadius.toPx() }
                     }
                 }
-            mutableStateOf(RoundedCornerShape(corner))
+            val small =
+                object : CornerSize {
+                    override fun toPx(shapeSize: Size, density: Density): Float {
+                        return corner.toPx(shapeSize, density) * skew
+                    }
+                }
+            mutableStateOf(RoundedCornerShape(corner, small, corner, small))
         }
     }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun lightningTileColors(
+    uiState: TileUiState,
+    iconOnly: Boolean,
+    spec: String,
+    default: TileColors,
+): TileColors {
+    val lightningQs = LocalLightningQs.current
+    val style = lightningQs.style ?: return default
+    if (uiState.visualState != STATE_ACTIVE) return default
+    val scheme = MaterialTheme.colorScheme
+    val tones = scheme.lightningTones()
+    val (tone, onTone) =
+        if (style.toned && lightningQs.tint == null) tones[spec.hashCode().mod(tones.size)]
+        else scheme.primary to scheme.onPrimary
+    return TileColors(
+        background = tone,
+        iconBackground =
+            if (uiState.handlesToggleClick && !iconOnly) onTone.copy(alpha = .15f) else tone,
+        label = onTone,
+        secondaryLabel = onTone,
+        icon = onTone,
+    )
+}
+
+private fun Modifier.lightningTileSkin(
+    lightningQs: LightningQs,
+    border: Color?,
+    active: Boolean,
+    shape: Shape,
+    color: Color,
+): Modifier {
+    val style = lightningQs.style ?: return this
+    return thenIf(style.glow && active) {
+            Modifier.shadow(12.dp, shape, clip = false, ambientColor = color, spotColor = color)
+        }
+        .thenIf(border != null) {
+            Modifier.border(style.borderWidth, border!!, shape)
+        }
 }
 
 /**
