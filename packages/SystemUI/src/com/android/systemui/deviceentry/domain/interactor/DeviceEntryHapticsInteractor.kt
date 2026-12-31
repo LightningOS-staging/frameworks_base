@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +16,8 @@
  */
 package com.android.systemui.deviceentry.domain.interactor
 
+import android.provider.Settings.System.FP_ERROR_VIBRATE
+import android.provider.Settings.System.FP_SUCCESS_VIBRATE
 import android.provider.Settings.System.LOCKSCREEN_SOUNDS_ENABLED
 import com.android.keyguard.logging.BiometricUnlockLogger
 import com.android.systemui.Flags
@@ -125,17 +128,16 @@ constructor(
      * occurs on successful face authentication but only if the lockscreen is bypassed.
      */
     val playSuccessHapticOnDeviceEntry: Flow<Unit> =
-        if (Flags.msdlFeedback()) {
-            merge(
+        (if (Flags.msdlFeedback()) {
+                merge(
                     playSuccessHapticOnDeviceEntryFromBiometricSource,
                     playSuccessHapticOnDeviceEntryFromDeviceEntryIcon,
                 )
-                .dumpWhileCollecting("playSuccessHaptic")
-        } else {
-            playSuccessHapticOnDeviceEntryFromBiometricSource.dumpWhileCollecting(
-                "playSuccessHaptic"
-            )
-        }
+            } else {
+                playSuccessHapticOnDeviceEntryFromBiometricSource
+            })
+            .filter { isFingerprintHapticEnabled(FP_SUCCESS_VIBRATE) }
+            .dumpWhileCollecting("playSuccessHaptic")
 
     private val playErrorHapticForBiometricFailure: Flow<Unit> =
         merge(
@@ -158,9 +160,13 @@ constructor(
             }
             // map to Unit
             .map {}
+            .filter { isFingerprintHapticEnabled(FP_ERROR_VIBRATE) }
             .dumpWhileCollecting("playErrorHaptic")
 
     private val recentPowerButtonPressThresholdMs = 400L
+
+    private fun isFingerprintHapticEnabled(key: String): Boolean =
+        systemSettings.getIntForUser(key, 1, selectedUserInteractor.getSelectedUserId()) == 1
 
     fun isEntrySoundEnabled(): Boolean =
         systemSettings.getIntForUser(
