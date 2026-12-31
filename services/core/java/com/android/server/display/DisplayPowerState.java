@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.server.display;
 
@@ -124,10 +128,11 @@ final class DisplayPowerState {
         if (mColorFade != null) {
             mColorFade.dismiss();
         }
-        if (mode == DisplayPowerController.SCREEN_OFF_FADE) {
-            mColorFade = new ColorFade(Display.DEFAULT_DISPLAY, mContext);
-        } else {
+        if (mode == DisplayPowerController.SCREEN_OFF_CRT
+                || mode == DisplayPowerController.SCREEN_OFF_SCALE) {
             mColorFade = new ElectronBeam(Display.DEFAULT_DISPLAY);
+        } else {
+            mColorFade = new ColorFade(Display.DEFAULT_DISPLAY, mContext, mode);
         }
     }
 

@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package android.hardware.display;
 
@@ -508,6 +512,11 @@ public abstract class DisplayManagerInternal {
      * @return The displayId that should be mirrored or INVALID_DISPLAY if mirroring is not enabled.
      */
     public abstract int getDisplayIdToMirror(int displayId);
+
+    /**
+     * Returns the desktop display that shell mirrors instead of the default one.
+     */
+    public abstract int getShellDesktopDisplayId();
 
     /**
      * Receives early interactivity changes from power manager.

@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.server.display;
 
@@ -2197,6 +2201,32 @@ public final class DisplayManagerService extends SystemService {
         return mContext.checkCallingPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private int getShellDesktopDisplayId() {
+        if (Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                "lightning_dex_scrcpy", 1, UserHandle.USER_CURRENT) == 0) {
+            return Display.INVALID_DISPLAY;
+        }
+        final int[] desktopId = {Display.INVALID_DISPLAY};
+        synchronized (mSyncRoot) {
+            mLogicalDisplayMapper.forEachLocked(display -> {
+                if (desktopId[0] == Display.INVALID_DISPLAY && isDesktopDisplayLocked(display)) {
+                    desktopId[0] = display.getDisplayIdLocked();
+                }
+            }, /* includeDisabled= */ false);
+        }
+        return desktopId[0];
+    }
+
+    private boolean isDesktopDisplayLocked(LogicalDisplay display) {
+        final DisplayDeviceInfo info =
+                display.getPrimaryDisplayDeviceLocked().getDisplayDeviceInfoLocked();
+        final boolean external = info.type == Display.TYPE_EXTERNAL
+                || info.type == Display.TYPE_OVERLAY
+                || (info.type == Display.TYPE_WIFI
+                        && (info.flags & DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH) != 0);
+        return external && display.canHostTasksLocked();
+    }
+
     private int createVirtualDisplayInternal(VirtualDisplayConfig virtualDisplayConfig,
             IVirtualDisplayCallback callback, IMediaProjection projection,
             IVirtualDevice virtualDevice, DisplayWindowPolicyController dwpc, String packageName,
@@ -2544,6 +2574,14 @@ public final class DisplayManagerService extends SystemService {
                 shouldClearDisplayWindowSettings = true;
             }
 
+            final VirtualDisplayConfig.MirroringDisplayConfig mirroring =
+                    virtualDisplayConfig.getMirroringDisplayConfig();
+            final int shellDesktopId = ownerUid == Process.SHELL_UID
+                    && (flags & VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR) != 0
+                    && (mirroring == null
+                            || mirroring.getDisplayIdToMirror() == Display.DEFAULT_DISPLAY)
+                    ? getShellDesktopDisplayId() : Display.INVALID_DISPLAY;
+
             synchronized (mSyncRoot) {
                 displayId =
                         createVirtualDisplayLocked(
@@ -2558,6 +2596,11 @@ public final class DisplayManagerService extends SystemService {
                                 flags,
                                 virtualDisplayConfig,
                                 includeContentFromAllUids);
+                if (displayId != Display.INVALID_DISPLAY
+                        && shellDesktopId != Display.INVALID_DISPLAY) {
+                    mVirtualDisplayAdapter.setDisplayIdToMirror(
+                            callback.asBinder(), shellDesktopId);
+                }
                 if (displayId != Display.INVALID_DISPLAY && virtualDevice != null && dwpc != null) {
                     mDisplayWindowPolicyControllers.put(
                             displayId, Pair.create(virtualDevice, dwpc));
@@ -6236,6 +6279,12 @@ public final class DisplayManagerService extends SystemService {
             final int callingUid = Binder.getCallingUid();
             final long token = Binder.clearCallingIdentity();
             try {
+                if (callingUid == Process.SHELL_UID && displayId == Display.DEFAULT_DISPLAY) {
+                    final int desktopId = getShellDesktopDisplayId();
+                    if (desktopId != Display.INVALID_DISPLAY) {
+                        return getDisplayInfoInternal(desktopId, callingUid);
+                    }
+                }
                 return getDisplayInfoInternal(displayId, callingUid);
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -7724,6 +7773,11 @@ public final class DisplayManagerService extends SystemService {
                 }
                 return null;
             }
+        }
+
+        @Override
+        public int getShellDesktopDisplayId() {
+            return DisplayManagerService.this.getShellDesktopDisplayId();
         }
 
         @Override

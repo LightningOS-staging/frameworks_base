@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.server.display;
 
@@ -450,6 +454,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     static final int SCREEN_OFF_FADE = 0;
     static final int SCREEN_OFF_CRT = 1;
     static final int SCREEN_OFF_SCALE = 2;
+    static final int SCREEN_OFF_IRIS = 3;
 
     // True if this DisplayPowerController has been stopped and should no longer be running.
     private boolean mStopped;
@@ -1034,6 +1039,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     return ScreenStateAnimator.MODE_FADE;
                 }
             default:
+                if (mScreenOffAnimation >= SCREEN_OFF_IRIS && displayState == Display.STATE_OFF) {
+                    return ScreenStateAnimator.MODE_COOL_DOWN;
+                }
                 return ScreenStateAnimator.MODE_FADE;
         }
     }

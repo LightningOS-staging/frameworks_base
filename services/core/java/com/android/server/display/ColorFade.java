@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.server.display;
 
@@ -117,6 +121,8 @@ final class ColorFade implements ScreenStateAnimator {
     private final int[] mGLBuffers = new int[2];
     private int mTexCoordLoc, mVertexLoc, mTexUnitLoc, mProjMatrixLoc, mTexMatrixLoc;
     private int mOpacityLoc, mGammaLoc;
+    private int mLevelLoc, mSizeLoc, mStyleLoc;
+    private final int mStyle;
     private int mProgram;
 
     // Vertex and corresponding texture coordinates.
@@ -147,8 +153,18 @@ final class ColorFade implements ScreenStateAnimator {
         this(displayId, context, LocalServices.getService(DisplayManagerInternal.class));
     }
 
+    ColorFade(int displayId, Context context, int style) {
+        this(displayId, context, LocalServices.getService(DisplayManagerInternal.class), style);
+    }
+
     @VisibleForTesting
     ColorFade(int displayId, Context context, DisplayManagerInternal displayManagerInternal) {
+        this(displayId, context, displayManagerInternal, DisplayPowerController.SCREEN_OFF_FADE);
+    }
+
+    private ColorFade(int displayId, Context context,
+            DisplayManagerInternal displayManagerInternal, int style) {
+        mStyle = style;
         mDisplayId = displayId;
         mDisplayManagerInternal = displayManagerInternal;
         mDejankFrames = loadDejankFrames(context);
@@ -325,6 +341,9 @@ final class ColorFade implements ScreenStateAnimator {
         mOpacityLoc = GLES20.glGetUniformLocation(mProgram, "opacity");
         mGammaLoc = GLES20.glGetUniformLocation(mProgram, "gamma");
         mTexUnitLoc = GLES20.glGetUniformLocation(mProgram, "texUnit");
+        mLevelLoc = GLES20.glGetUniformLocation(mProgram, "level");
+        mSizeLoc = GLES20.glGetUniformLocation(mProgram, "size");
+        mStyleLoc = GLES20.glGetUniformLocation(mProgram, "style");
 
         GLES20.glUseProgram(mProgram);
         GLES20.glUniform1i(mTexUnitLoc, 0);
@@ -504,7 +523,7 @@ final class ColorFade implements ScreenStateAnimator {
             double sign = cos < 0 ? -1 : 1;
             float opacity = (float) -Math.pow(one_minus_level, 2) + 1;
             float gamma = (float) ((0.5d * sign * Math.pow(cos, 2) + 0.5d) * 0.9d + 0.1d);
-            drawFaded(opacity, 1.f / gamma);
+            drawFaded(level, opacity, 1.f / gamma);
             if (checkGlErrors("drawFrame")) {
                 return false;
             }
@@ -516,7 +535,7 @@ final class ColorFade implements ScreenStateAnimator {
         return showSurface(1.0f);
     }
 
-    private void drawFaded(float opacity, float gamma) {
+    private void drawFaded(float level, float opacity, float gamma) {
         if (DEBUG) {
             Slog.d(TAG, "drawFaded: opacity=" + opacity + ", gamma=" + gamma);
         }
@@ -528,6 +547,9 @@ final class ColorFade implements ScreenStateAnimator {
         GLES20.glUniformMatrix4fv(mTexMatrixLoc, 1, false, mTexMatrix, 0);
         GLES20.glUniform1f(mOpacityLoc, opacity);
         GLES20.glUniform1f(mGammaLoc, gamma);
+        GLES20.glUniform1f(mLevelLoc, level);
+        GLES20.glUniform2f(mSizeLoc, mDisplayWidth, mDisplayHeight);
+        GLES20.glUniform1i(mStyleLoc, mStyle);
 
         // Use textures
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);

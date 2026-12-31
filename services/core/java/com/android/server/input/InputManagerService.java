@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.server.input;
 
@@ -1114,10 +1118,12 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         final int pid = Binder.getCallingPid();
+        final int callingUid = Binder.getCallingUid();
         final long ident = Binder.clearCallingIdentity();
         final boolean injectIntoUid = targetUid != Process.INVALID_UID;
         final int result;
         try {
+            redirectShellEventToDesktop(event, callingUid);
             result = mNative.injectInputEvent(event, injectIntoUid,
                     targetUid, mode, INJECTION_TIMEOUT_MILLIS,
                     WindowManagerPolicyConstants.FLAG_DISABLE_KEY_REPEAT);
@@ -1143,6 +1149,17 @@ public class InputManagerService extends IInputManager.Stub
             default:
                 Slog.w(TAG, "Input event injection from pid " + pid + " failed.");
                 return false;
+        }
+    }
+
+    private void redirectShellEventToDesktop(InputEvent event, int callingUid) {
+        if (callingUid != Process.SHELL_UID || mDisplayManagerInternal == null
+                || event.getDisplayId() > Display.DEFAULT_DISPLAY) {
+            return;
+        }
+        final int desktopId = mDisplayManagerInternal.getShellDesktopDisplayId();
+        if (desktopId > Display.DEFAULT_DISPLAY) {
+            event.setDisplayId(desktopId);
         }
     }
 
