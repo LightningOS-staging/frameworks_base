@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2016 The Android Open Source Project
+ * Copyright (C) 2026 LightningOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -48,6 +49,7 @@ import static android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP;
 import static android.content.Intent.FLAG_ACTIVITY_TASK_ON_HOME;
 import static android.content.pm.ActivityInfo.DOCUMENT_LAUNCH_ALWAYS;
 import static android.content.pm.ActivityInfo.FLAG_SHOW_FOR_ALL_USERS;
+import static android.content.pm.ActivityInfo.LAUNCH_MULTIPLE;
 import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_INSTANCE;
 import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_INSTANCE_PER_TASK;
 import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_TASK;
@@ -3350,7 +3352,23 @@ class ActivityStarter {
             intentActivity = null;
         }
 
+        if (intentActivity != null && shouldLaunchNewInstanceOnDisplay(intentActivity)) {
+            intentActivity = null;
+        }
+
         return intentActivity != null ? intentActivity.getTask() : null;
+    }
+
+    private boolean shouldLaunchNewInstanceOnDisplay(ActivityRecord existing) {
+        final DisplayContent target = mPreferredTaskDisplayArea.getDisplayContent();
+        if (target.isDefaultDisplay || !target.isSystemDecorationsSupported()
+                || existing.getDisplayId() != DEFAULT_DISPLAY
+                || (mLaunchMode != LAUNCH_MULTIPLE && mLaunchMode != LAUNCH_SINGLE_TOP)) {
+            return false;
+        }
+        return (mOptions != null && mOptions.getLaunchDisplayId() == target.getDisplayId())
+                || (mSourceRecord != null
+                        && mSourceRecord.getDisplayId() == target.getDisplayId());
     }
 
     /**
