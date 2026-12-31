@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 LightningOS
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 package com.android.systemui.statusbar.notification.stack;
 
@@ -220,6 +224,10 @@ public class NotificationStackScrollLayout
 
     private Runnable mFinishScrollingCallback;
     private int mTouchSlop;
+    private Runnable mPageSwipeListener;
+    private float mPageSwipeDownX;
+    private float mPageSwipeDownY;
+    private boolean mPageSwiping;
     private float mSlopMultiplier;
     private int mMinimumVelocity;
     private int mMaximumVelocity;
@@ -4345,7 +4353,46 @@ public class NotificationStackScrollLayout
     }
 
     @Override
+    public void setPageSwipeListener(@Nullable Runnable listener) {
+        mPageSwipeListener = listener;
+    }
+
+    private boolean handlePageSwipe(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            mPageSwiping = false;
+            mPageSwipeDownX = ev.getX();
+            mPageSwipeDownY = ev.getY();
+            return false;
+        }
+        if (mPageSwipeListener == null) {
+            return false;
+        }
+        float towardsStart = (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 : -1)
+                * (ev.getX() - mPageSwipeDownX);
+        if (mPageSwiping) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_UP
+                    && towardsStart > 60 * getResources().getDisplayMetrics().density) {
+                mPageSwipeListener.run();
+            }
+            return true;
+        }
+        if (ev.getActionMasked() == MotionEvent.ACTION_MOVE && towardsStart > mTouchSlop
+                && towardsStart > 2 * Math.abs(ev.getY() - mPageSwipeDownY)) {
+            mPageSwiping = true;
+            MotionEvent cancel = MotionEvent.obtain(ev);
+            cancel.setAction(ACTION_CANCEL);
+            dispatchTouchEventToSceneAndChildren(cancel);
+            cancel.recycle();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (handlePageSwipe(ev)) {
+            return true;
+        }
         closeMotoCompactPreviewIfOutsideTouch(ev);
         final boolean collapseStack = handleLockscreenStackCollapseTouch(ev);
         MotionEvent dispatchedEvent = ev;

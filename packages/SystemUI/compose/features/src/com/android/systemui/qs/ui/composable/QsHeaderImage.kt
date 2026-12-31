@@ -8,6 +8,7 @@ package com.android.systemui.qs.ui.composable
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Matrix
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.provider.Settings
@@ -75,9 +76,17 @@ fun QsHeaderImage(modifier: Modifier = Modifier) {
     val shadow = remember(refresh) { context.headerSetting("status_bar_custom_header_shadow", 0) }
 
     AndroidView(
-        factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
+        factory = {
+            ImageView(it).apply {
+                scaleType = ImageView.ScaleType.MATRIX
+                addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                    (view as ImageView).cropFromTop()
+                }
+            }
+        },
         update = {
             it.setImageDrawable(drawable)
+            it.cropFromTop()
             it.imageAlpha = (255 - shadow).coerceIn(0, 255)
         },
         modifier =
@@ -97,6 +106,18 @@ fun QsHeaderImage(modifier: Modifier = Modifier) {
                     )
                 },
     )
+}
+
+private fun ImageView.cropFromTop() {
+    val image = drawable ?: return
+    if (image.intrinsicWidth <= 0 || image.intrinsicHeight <= 0) return
+    val scale =
+        maxOf(width.toFloat() / image.intrinsicWidth, height.toFloat() / image.intrinsicHeight)
+    imageMatrix =
+        Matrix().apply {
+            setScale(scale, scale)
+            postTranslate((width - image.intrinsicWidth * scale) / 2f, 0f)
+        }
 }
 
 private fun Context.headerSetting(key: String, default: Int): Int =

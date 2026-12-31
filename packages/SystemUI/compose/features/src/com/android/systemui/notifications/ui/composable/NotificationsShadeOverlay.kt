@@ -165,6 +165,14 @@ constructor(
 
         LaunchedEffectWithLifecycle(Unit) { viewModel.detectIsShadeTouchable() }
 
+        DisposableEffectWithLifecycle(lightningQs.pageSwipe) {
+            val stack = stackScrollView.get()
+            if (lightningQs.pageSwipe) {
+                stack.setPageSwipeListener { viewModel.showQuickSettings() }
+            }
+            onDispose { stack.setPageSwipeListener(null) }
+        }
+
         val targetBlurRadiusPx: Float by
             remember(layoutState) {
                 derivedStateOf { viewModel.calculateTargetBlurRadius(layoutState.transitionState) }

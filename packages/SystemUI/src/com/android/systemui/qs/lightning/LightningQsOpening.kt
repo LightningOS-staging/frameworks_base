@@ -42,12 +42,12 @@ private const val ROWS = 7
 
 private fun openingSpec(opening: Int, index: Int): AnimationSpec<Float> =
     when (opening) {
-        AURA -> tween(500, 60 + index * 25, CubicBezierEasing(.2f, 1.35f, .4f, 1f))
+        AURA -> tween(350, index * 15, CubicBezierEasing(.2f, 1.35f, .4f, 1f))
         SLIDE -> tween(380, 0, CubicBezierEasing(.2f, .8f, .2f, 1f))
         SCALE -> tween(320, index * 12, CubicBezierEasing(.2f, 1.2f, .4f, 1f))
         REVEAL -> tween(550)
-        DROP -> tween(500, index * 12)
-        ROWS -> tween(500, index * 45, CubicBezierEasing(.2f, 1.25f, .4f, 1f))
+        DROP -> tween(350, index * 10)
+        ROWS -> tween(350, index * 30, CubicBezierEasing(.2f, 1.25f, .4f, 1f))
         else -> tween(400)
     }
 

@@ -260,21 +260,28 @@ fun ContentScope.isSceneShown(scene: SceneKey): Boolean {
 @Composable
 fun LightningQsTheme(qs: LightningQs, content: @Composable () -> Unit) {
     val style = qs.style
-    var colors = MaterialTheme.colorScheme
-    var androidColors = LocalAndroidColorScheme.current
-    if (style != null) {
-        val card = style.card(colors)
-        val raised = colors.onSurface.copy(alpha = .14f).compositeOver(card)
-        colors =
-            colors.copy(
-                surfaceContainer = card,
-                surfaceContainerHigh = raised,
-                surfaceContainerHighest = raised,
-                secondaryContainer = raised,
-            )
-        androidColors = androidColors.copy(surfaceEffect1 = card, surfaceEffect2 = raised)
-    }
-    qs.tint?.let { colors = colors.copy(primary = it, onPrimary = TintInk) }
+    val baseColors = MaterialTheme.colorScheme
+    val baseAndroidColors = LocalAndroidColorScheme.current
+    val (colors, androidColors) =
+        remember(style, qs.tint, baseColors, baseAndroidColors) {
+            var colors = baseColors
+            var androidColors = baseAndroidColors
+            if (style != null) {
+                val card = style.card(colors)
+                val raised = colors.onSurface.copy(alpha = .14f).compositeOver(card)
+                colors =
+                    colors.copy(
+                        surfaceContainer = card,
+                        surfaceContainerHigh = raised,
+                        surfaceContainerHighest = raised,
+                        secondaryContainer = raised,
+                    )
+                androidColors =
+                    androidColors.copy(surfaceEffect1 = card, surfaceEffect2 = raised)
+            }
+            qs.tint?.let { colors = colors.copy(primary = it, onPrimary = TintInk) }
+            colors to androidColors
+        }
     val panel = remember { mutableStateOf<LayoutCoordinates?>(null) }
     MaterialTheme(colorScheme = colors) {
         CompositionLocalProvider(
