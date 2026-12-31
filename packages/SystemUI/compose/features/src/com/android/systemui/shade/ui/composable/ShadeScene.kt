@@ -327,8 +327,8 @@ private fun ContentScope.SingleShade(
 
     LaunchedEffectWithLifecycle(Unit) { viewModel.detectShadeModeChanges() }
 
-    val mediaInRow = viewModel.showMediaInRow
     val lightningQs = rememberLightningQs(isSceneShown(Scenes.Shade))
+    val mediaInRow = viewModel.showMediaInRow && lightningQs.musicCard
 
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
     val shadeComponentsViewModel: QsShadeComponentsViewModel? =
@@ -546,7 +546,11 @@ private fun ContentScope.SingleShade(
                         },
                     media = {
                         if (isAlwaysComposedContentVisible()) {
-                            if (viewModel.isQsEnabled && viewModel.showMedia) {
+                            if (
+                                viewModel.isQsEnabled &&
+                                    viewModel.showMedia &&
+                                    lightningQs.musicCard
+                            ) {
                                 val expansion = {
                                     if (Flags.mediaComposeCompressedDefaultTransition()) {
                                         val state = layoutState.transitionState

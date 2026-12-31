@@ -48,6 +48,14 @@ java_library {
     },
 }
 
+filegroup {
+    name: "LightningEffectPreviews",
+    srcs: [
+        "src/com/android/systemui/biometrics/FingerprintTouchEffectView.kt",
+        "src/com/android/systemui/charging/ChargingAnimationView.kt",
+    ],
+}
+
 java_library {
     name: "SystemUI-tags",
     strict_deps: "error",
