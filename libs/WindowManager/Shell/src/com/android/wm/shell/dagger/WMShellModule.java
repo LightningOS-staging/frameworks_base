@@ -193,6 +193,7 @@ import com.android.wm.shell.fullscreen.FullscreenReconnectHandler;
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.mixed.DragAppHandleTransition;
+import com.android.wm.shell.lightningfloat.FloatController;
 import com.android.wm.shell.lightningworkspace.WorkspaceController;
 import com.android.wm.shell.onehanded.OneHandedController;
 import com.android.wm.shell.packageupdate.PackageUpdateController;
@@ -2534,7 +2535,8 @@ public abstract class WMShellModule {
             DesktopModeShellCommandHandler desktopModeShellCommandHandler,
             DesktopHomeScreenPeekTouchMonitorManager desktopHomeScreenPeekTouchMonitorManager,
             Optional<DesktopTaskFocusSnapshotHandler> desktopTaskFocusSnapshotHandler,
-            WorkspaceController workspaceController) {
+            WorkspaceController workspaceController,
+            FloatController floatController) {
         return new Object();
     }
 
